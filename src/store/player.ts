@@ -68,6 +68,7 @@ function remember(address: Address, pending: PendingChest | null) {
 }
 
 function disconnect(message = '') {
+  void connected?.close?.().catch(() => undefined); // ends a WalletConnect session; injected wallets have nothing to close
   stopWatching?.();
   stopWatching = undefined;
   connected = null;
