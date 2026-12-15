@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { C, MUTED, W, button, fadeIn, fadeTo, header, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
 import { connectPlayer, disconnectPlayer, player, readLeaders, refreshPlayer, saveRankedResults, walletQueue } from '../store/player';
 import { arenaFor, session, shortAddr } from '../store/session';
+import { applyActiveDeck, deckProblem, loadBook, saveBook } from '../store/decks';
 import type { Mode } from '../game/modes';
 
 export class Lobby extends Phaser.Scene {
@@ -56,26 +57,41 @@ export class Lobby extends Phaser.Scene {
       label(this, W / 2, 296, player.error || 'Create an account to climb the ladder', 22, MUTED);
     }
 
-    button(this, W / 2, 408, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good, enabled: !player.busy });
-    button(this, W / 2, 500, 'Ranked vs AI', () => this.play('pve'), { w: 560, enabled: !player.busy && !player.loading });
-    button(this, W / 2, 592, 'Ranked PVP', () => this.play('pvp'), { w: 560, enabled: !player.busy && !player.loading });
+    this.deckPicker();
+    button(this, W / 2, 448, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good, enabled: !player.busy });
+    button(this, W / 2, 540, 'Ranked vs AI', () => this.play('pve'), { w: 560, enabled: !player.busy && !player.loading });
+    button(this, W / 2, 632, 'Ranked PVP', () => this.play('pvp'), { w: 560, enabled: !player.busy && !player.loading });
     const address = player.address;
     const pending = address ? walletQueue(address).pending.length : 0;
-    if (pending && address) button(this, W / 2, 679, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
+    if (pending && address) button(this, W / 2, 712, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
       { w: 510, h: 64, size: 24, enabled: Boolean(account?.hasAccount) && !player.busy });
-    if (this.notice) label(this, W / 2, 729, this.notice, 21, '#edbe73');
-    label(this, W / 2, 777, 'Top 10', 29);
+    if (this.notice) label(this, W / 2, 762, this.notice, 21, '#edbe73');
+    label(this, W / 2, 805, 'Top 10', 29);
     this.leaders.forEach(({ player: address, trophies }, i) => {
       const mine = address.toLowerCase() === player.address?.toLowerCase();
-      const y = 817 + i * 31;
+      const y = 843 + i * 30;
       label(this, 140, y, `${i + 1}. ${shortAddr(address)}${mine ? ' (you)' : ''}`, 21, mine ? '#edbe73' : MUTED).setOrigin(0, 0.5);
       label(this, 580, y, String(trophies), 21, MUTED).setOrigin(1, 0.5);
     });
-    if (this.leaderState === 'error') button(this, W / 2, 842, 'Retry leaderboard', () => {
+    if (this.leaderState === 'error') button(this, W / 2, 870, 'Retry leaderboard', () => {
       this.leaderState = 'loading'; this.render(); void this.loadLeaders();
     }, { w: 340, h: 60, size: 24 });
-    else if (!this.leaders.length) label(this, W / 2, 826, this.leaderState === 'loading' ? 'Loading…' : 'No ranked players yet', 22, MUTED);
+    else if (!this.leaders.length) label(this, W / 2, 850, this.leaderState === 'loading' ? 'Loading…' : 'No ranked players yet', 22, MUTED);
     tabBar(this, 'Lobby');
+  }
+
+  /** Tap to cycle through your saved decks that are usable; the choice is saved per wallet. */
+  private deckPicker() {
+    const book = loadBook();
+    const usable = book.decks.flatMap((d, i) => (d && deckProblem(d.heroes) === null ? [i] : []));
+    const cur = applyActiveDeck(book);
+    const text = cur ? `Deck: ${cur.name}  ▸` : usable.length ? 'Deck: pick one  ▸' : 'Deck: starter  (make more in Team)';
+    button(this, W / 2, 372, text, () => {
+      if (!usable.length) return this.scene.start('Team');
+      book.active = usable[(usable.indexOf(book.active) + 1) % usable.length];
+      saveBook(book);
+      this.render();
+    }, { w: 560, h: 56, size: 24, color: C.panelLight, enabled: !player.busy });
   }
 
   private async connect() {
@@ -91,6 +107,7 @@ export class Lobby extends Phaser.Scene {
       if (!player.account || player.error) return toast(this, player.error || 'Could not check this account.');
       if (!player.account.hasAccount) return this.scene.start('CreateAccount');
     }
+    applyActiveDeck();
     session.mode = mode;
     session.opponent = null;
     fadeTo(this, mode === 'pvp' ? 'Opponents' : 'Battle');

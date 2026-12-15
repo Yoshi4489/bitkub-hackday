@@ -43,6 +43,22 @@ On KUB Testnet the final mobile-size browser flow saved a [ranked win](https://t
 
 Ranked results are player-reported. The contract checks account and opponent eligibility, caps the submission rate, accepts each replay hash once, and publishes the replay bytes for independent verification. The match simulation runs off-chain.
 
+## Redeploy only the Market (auctions)
+
+`Market.sol` gained timed auctions (decision 27). To roll out a new Market without touching `BrassHours` or `HeroNFT`:
+
+```
+cd contracts
+npx hardhat run scripts/deploy-market.cjs --network kubTestnet                       # dry run: reads the chain, sends nothing
+CONFIRM_DEPLOY=1 npx hardhat run scripts/deploy-market.cjs --network kubTestnet      # deploys (key in .env.testnet.local)
+```
+
+- It reads `game` and `nft` from `src/chain/deployments.json`, checks that they point at each other, and uses the game's **owner as the fee treasury** (override with `MARKET_TREASURY`).
+- It reports what the old Market still holds. The Market cannot move assets, so nothing is migrated: sellers cancel and withdraw on the old address, which is kept under `legacyMarkets`. The testnet Market held nothing (0 listings, 0 heroes, 0 KUB) when checked on 15 Dec, so no migration is needed there.
+- A confirmed deploy checks the new contract (`heroNFT`, `treasury`, `FEE_BPS`, `auctionCount`) before it writes the new `market` address into `deployments.json` and regenerates `src/chain/abi.ts`. It uses a legacy transaction with `eth_gasPrice` and a journal, so a re-run waits for the same transaction instead of deploying twice.
+- Rehearse it without a public network: `HARDHAT_CHAIN_ID=25925 npx hardhat node`, then `npx hardhat run scripts/rehearse-market-deploy.cjs --network kubLocal`.
+- Check the whole auction on the real testnet afterwards: from the repo root, `npx vite-node scripts/e2e-auction.ts` (seller, buyer and rival; spends a little testnet KUB and sweeps the rest back).
+
 ## Mainnet deploy (agreed values, decision 20)
 
 No direct hero sales (shop hero prices are 0). The Shop page sells chests instead. Run from `contracts/` in your own terminal, with the funded mainnet key set only in that shell:

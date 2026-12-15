@@ -178,6 +178,17 @@ async function confirmedWrite(send: (adapter: Adapter) => Promise<Hex>) {
   });
 }
 
+/** Market and auction actions: one wallet action at a time, wait for every transaction, then refresh the heroes. */
+export function marketAction<R extends { ok: boolean; txHashes?: Hex[] }>(run: (adapter: Adapter) => Promise<R>) {
+  return exclusive(async () => {
+    const { adapter } = requireConnection();
+    const result = await run(adapter);
+    if (result.ok) for (const hash of result.txHashes ?? []) await waitForTransaction(hash);
+    await refreshPlayer();
+    return result;
+  });
+}
+
 export const createAccount = (payment: Payment) => confirmedWrite((adapter) => adapter.createAccount(payment));
 export const saveDefense = (deck: number[]) => confirmedWrite((adapter) => adapter.setDefenseDeck(deck));
 

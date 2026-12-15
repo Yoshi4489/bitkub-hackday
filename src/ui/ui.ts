@@ -111,6 +111,7 @@ const TABS = [
   { name: 'Team', scene: 'Team' },
   { name: 'Lobby', scene: 'Lobby' },
   { name: 'Shop', scene: 'Shop' },
+  { name: 'Auction', scene: 'Auction' },
 ];
 
 export function tabBar(scene: Scene, active: string) {

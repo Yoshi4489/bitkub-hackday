@@ -30,7 +30,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
 - [x] Shop contract side: `buyChest` (0.5 KUB / 0.25 USDT), hero prices 0 (decisions 20, 21); Shop page sells chests
-- [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
+- [x] Auction contract: `Market.sol` timed auctions (create, bid, settle, cancel), 25 Hardhat tests including a full lifecycle (win, chest, hero NFT, auction, outbid, anti-snipe, settle, withdraw)
 
 ### Korn: UI/UX
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
@@ -43,7 +43,8 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [x] Wire scenes to `src/sim/`, `src/game/`, and `src/chain/`. Remove the placeholder sim, mock chest store, and placeholder prices.
 - [x] Show Brass Hours hero names and game terminology (steam and Clocktower).
 - [x] Load the 12 hero sprites, Clocktower, and arena art from `public/assets/`.
-- [ ] Proposed: Auction screen if time allows
+- [x] Auction screen on the real adapter (branch `features/auction-live`), merged with custom decks and chest rewards, `deploy-market.cjs` (dry run verified on testnet, rehearsal verified locally)
+- [ ] **Needs approval:** deploy the new Market to KUB Testnet (`CONFIRM_DEPLOY=1 npx hardhat run scripts/deploy-market.cjs --network kubTestnet` in `contracts/`), then run `npx vite-node scripts/e2e-auction.ts` and record the result
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling
@@ -57,3 +58,4 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes
 
 - [x] Battlefield: loading screen, football-field arena, sim obstacles (replay v3), battle HUD, result screen with stats (features/battlefield)
+- [x] Custom decks: up to 5 saved battle decks with rename/edit/delete, Rush and Fortress templates, deck picker in Lobby, validation and tests (features/custom-decks)
