@@ -1,9 +1,8 @@
-// Lobby: wallet status, rank and arena, play buttons, chests and the top 10.
+// Lobby: wallet status, rank and arena, play buttons and the top 10. Chests live in the Shop tab.
 import Phaser from 'phaser';
 import { C, MUTED, W, button, header, label, tabBar, toast, withWallet } from '../ui/ui';
 import { chain, type Leader } from '../store/chain-stub';
 import { arenaFor, session, shortAddr, type Mode } from '../store/session';
-import { CHEST_MAX, chestTotal, winsToNextChest } from '../store/chests';
 
 export class Lobby extends Phaser.Scene {
   private leaders: Leader[] = [];
@@ -46,19 +45,15 @@ export class Lobby extends Phaser.Scene {
     button(this, W / 2, 420, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good });
     button(this, W / 2, 520, 'Ranked vs AI', () => this.play('ranked-pve'), { w: 560 });
     button(this, W / 2, 620, 'Ranked PVP', () => this.play('ranked-pvp'), { w: 560 });
-    const pending = session.pending.length ? `  ·  ${session.pending.length} unsaved` : '';
-    const n = winsToNextChest(chain.wins);
-    const chestText = chain.hasAccount
-      ? `🎁 Chests ${chestTotal(chain.chests)}/${CHEST_MAX}  ·  next in ${n} win${n > 1 ? 's' : ''}${pending}`
-      : '🎁 Chest shop';
-    button(this, W / 2, 720, chestText, () => this.scene.start('Shop'), { w: 560, color: C.panelLight, size: 28 });
+    const unsaved = session.pending.length;
+    if (unsaved) label(this, W / 2, 690, `${unsaved} ranked result${unsaved > 1 ? 's' : ''} not saved yet: save after your next match`, 20, '#ffcc80');
 
     // Top 10
-    label(this, W / 2, 805, 'Top 10', 30);
-    if (!this.leaders.length) label(this, W / 2, 850, 'Loading…', 22, MUTED);
+    label(this, W / 2, 760, 'Top 10', 30);
+    if (!this.leaders.length) label(this, W / 2, 805, 'Loading…', 22, MUTED);
     this.leaders.forEach((l, i) => {
       const me = l.address === chain.account;
-      const y = 845 + i * 31;
+      const y = 805 + i * 33;
       label(this, 140, y, `${i + 1}. ${shortAddr(l.address)}${me ? ' (you)' : ''}`, 22, me ? '#ffcc80' : MUTED).setOrigin(0, 0.5);
       label(this, 580, y, `🏆 ${l.trophies}`, 22, me ? '#ffcc80' : MUTED).setOrigin(1, 0.5);
     });

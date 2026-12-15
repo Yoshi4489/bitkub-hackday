@@ -30,7 +30,7 @@ bitkub-hackday/
       sim.test.ts           determinism and win-rule tests
     scenes/                 Phaser scenes                                                       (Korn)
       Boot.ts               preload assets
-      Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, chests, top 10
+      Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, top 10 (chests are in Shop)
       Team.ts               collection, 8-slot battle deck, defense deck
       Battle.ts             the match: lanes, hand, chili bar, unit rendering          (Korn)
       Result.ts             win or loss, trophies, save to chain
