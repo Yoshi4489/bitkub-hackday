@@ -2,7 +2,8 @@
 // Tap a slot, then tap a hero in the collection to put it there.
 import Phaser from 'phaser';
 import { HEROES } from '../sim';
-import { C, MUTED, W, button, header, heroCard, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
+import { W, heroCard, showPlayerChanges, toast, withWallet } from '../ui/ui';
+import { BG, CREAM, SOFT, background, box, btn, tabs, titleBar, txt } from '../ui/blackGold';
 import { player, refreshPlayer, saveDefense } from '../store/player';
 import { ownedHeroes, session } from '../store/session';
 
@@ -49,21 +50,23 @@ export class Team extends Phaser.Scene {
 
   private render() {
     this.children.removeAll(true);
-    header(this, 'Team');
+    background(this);
+    titleBar(this, 'TEAM');
 
     const tab = (x: number, text: string, mode: 'battle' | 'defense') =>
-      button(this, x, 160, text, () => { this.editing = mode; this.slot = 0; this.render(); }, {
-        w: 210, h: 70, size: 26, color: this.editing === mode ? C.accent : C.panelLight,
+      btn(this, x, 160, 210, 66, text, () => { this.editing = mode; this.slot = 0; this.render(); }, {
+        size: 25, dark: this.editing !== mode,
       });
     tab(125, 'Battle deck', 'battle');
     tab(345, 'Defense deck', 'defense');
-    button(this, 580, 160, 'Save defense', () => this.saveDefense(), {
-      w: 230, h: 70, size: 24, color: C.good,
+    btn(this, 580, 160, 230, 66, 'Save defense', () => this.saveDefense(), {
+      size: 24,
       enabled: this.editing === 'defense' && Boolean(player.account?.hasAccount) &&
         !player.busy && this.defense.every((id) => ownedHeroes().includes(id)),
     });
 
-    // 8 slots in two rows
+    // 8 slots in two rows, on a yellow-framed tray
+    box(this, W / 2, 400, W - 30, 380, BG.plate, 22, BG.yellow, 3, 0.9);
     this.deck.forEach((heroId, i) => {
       heroCard(this, 120 + (i % 4) * 160, 300 + Math.floor(i / 4) * 190, heroId, {
         w: 140, h: 170, selected: i === this.slot,
@@ -71,20 +74,20 @@ export class Team extends Phaser.Scene {
       });
     });
     const avg = this.deck.reduce((sum, h) => sum + HEROES[h].cost, 0) / this.deck.length;
-    label(this, W / 2, 590, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg steam ${avg.toFixed(1)}`, 24, MUTED);
-    label(this, W / 2, 650, player.error || this.info, 23);
+    txt(this, W / 2, 620, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg steam ${avg.toFixed(1)}`, 24, '#ffc400', { head: true });
+    txt(this, W / 2, 662, player.error || this.info, 22, CREAM, { wrap: W - 60 });
 
     // Collection
     ownedHeroes().forEach((heroId, i) => {
-      heroCard(this, 120 + (i % 4) * 160, 750 + Math.floor(i / 4) * 135, heroId, {
+      heroCard(this, 120 + (i % 4) * 160, 765 + Math.floor(i / 4) * 135, heroId, {
         w: 140, h: 125,
         onClick: () => this.place(heroId),
       });
     });
-    if (player.address) button(this, W / 2, 1123, player.loading ? 'Refreshing heroes…' : 'Refresh heroes',
-      () => { void refreshPlayer(); }, { w: 330, h: 57, size: 23, enabled: !player.loading && !player.busy, color: C.panelLight });
+    if (player.address) btn(this, W / 2, 1126, 330, 52, player.loading ? 'Refreshing heroes…' : 'Refresh heroes',
+      () => { void refreshPlayer(); }, { size: 22, dark: true, enabled: !player.loading && !player.busy });
 
-    tabBar(this, 'Team');
+    tabs(this, 'Team');
   }
 
   private place(heroId: number) {
