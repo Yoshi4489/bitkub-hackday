@@ -110,7 +110,7 @@ bitkub-hackday/
 
 ## Environment and config
 
-- `.env.example` lists names only: `VITE_NETWORK`, `VITE_WC_PROJECT_ID`, `VITE_NIGHTMARKET_ADDRESS`, `VITE_HERONFT_ADDRESS`, `DEPLOYER_PRIVATE_KEY` (local only, never committed), `KUB_RPC_URL`, `KUB_TESTNET_RPC_URL`.
+- `.env.example` lists names only: `VITE_NETWORK`, `VITE_WC_PROJECT_ID`, `VITE_BRASSHOURS_ADDRESS`, `VITE_HERONFT_ADDRESS`, `DEPLOYER_PRIVATE_KEY` (local only, never committed), `KUB_RPC_URL`, `KUB_TESTNET_RPC_URL`.
 - Mainnet is chain 96, testnet is 25925. Legacy transactions only, with `gasPrice` read from the chain.
 - Dependencies, approved: `phaser`, `viem`, `vite`, `typescript`, `hardhat@2`, `@openzeppelin/contracts@5.0.2`, and a Hardhat 2 compatible test toolbox. Ask before adding anything else.
 
