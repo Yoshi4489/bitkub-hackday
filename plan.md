@@ -21,6 +21,7 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 
 ### Yoshi: game system
 - [x] 15 Dec 14:10 release blockers: Vite entry so `npm run build` works, contract rate limit and published replays, ResultQueue rewrite (per wallet, batches of 20, one flush at a time, bad results set aside), ranked deck ownership check (`checkRankedDeck`), regression tests (53 vitest, 12 hardhat)
+- [x] 15 Dec 14:20 testnet smoke test passed on KUB Testnet (25925): create account, run sim match, submit replay, trophies 0 to 30, chest +1, top ten updated, replay verified off-chain (about 124k gas per result)
 - [ ] Scenes must call `checkRankedDeck` before ranked matches and `startRankedPve(..., player)` / `startPvp(..., player)` with the wallet address, and use `ResultQueue.forWallet(address)`
 - [ ] Replace the placeholder `src/main.ts` with the real scenes (Korn)
 - [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, chili, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
