@@ -22,7 +22,7 @@ export class Lobby extends Phaser.Scene {
 
   private render() {
     this.children.removeAll(true);
-    header(this, 'Night Market Duel', 'Lane duel on KUB Chain');
+    header(this, 'Brass Hours Duel', 'Lane duel on KUB Chain');
 
     // Wallet row
     const who = chain.account ? `Wallet ${shortAddr(chain.account)}` : 'No wallet: Practice is free';

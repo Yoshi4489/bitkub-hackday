@@ -1,6 +1,6 @@
 # Plan (15 Dec 2026, Asia/Bangkok)
 
-Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spec.md), folder layout and owners in [docs/project-structure.md](docs/project-structure.md). Roles: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling.
+Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec.md), folder layout and owners in [docs/project-structure.md](docs/project-structure.md). Roles: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling.
 
 ## Milestones
 | Time | Milestone | Done when |
@@ -17,31 +17,36 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 ## Tasks
 ### Now (all)
 - [ ] Yoshi confirms the still-proposed owners in docs/project-structure.md (video, cover, form text, final submission)
-- [x] Record the "implementation start" decision in docs/decision-log.md (decision 17)
+- [x] Record the "implementation start" decision in docs/decision-log.md (entry 17)
 
 ### Yoshi: game system
-- [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, chili, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
-- [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): NightMarket and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
+- [x] 15 Dec 14:10 release blockers: Vite entry so `npm run build` works, contract rate limit and published replays, ResultQueue rewrite (per wallet, batches of 20, one flush at a time, bad results set aside), ranked deck ownership check (`checkRankedDeck`), regression tests (53 vitest, 12 hardhat)
+- [x] 15 Dec 14:20 testnet smoke test passed on KUB Testnet (25925): create account, run sim match, submit replay, trophies 0 to 30, chest +1, top ten updated, replay verified off-chain (about 124k gas per result)
+- [ ] Scenes must call `checkRankedDeck` before ranked matches and `startRankedPve(..., player)` / `startPvp(..., player)` with the wallet address, and use `ResultQueue.forWallet(address)`
+- [ ] Replace the placeholder `src/main.ts` with the real scenes (Korn)
+- [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, steam, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
+- [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): BrassHours and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
-- [ ] Shop contract side: `buyChest(tier)`, `openChest(tier)`, earn rule (decision 19, rules in `src/store/chests.ts`)
+- [x] Shop contract side: `buyChest` (0.5 KUB / 0.25 USDT), hero prices 0 (decisions 20, 21); Shop page sells chests
 - [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
 
 ### Korn: UI/UX
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
-- [ ] **Vercel deploy (confirmed)** linked to `main`, after `korn-ui` is merged
+- [ ] **Vercel deploy (confirmed)** linked to `main`
 - [x] Battle scene with touch controls and portrait layout, on a placeholder sim (`src/scenes/sim-placeholder.ts`)
-- [ ] Swap the placeholder for Yoshi's `src/sim/` when it lands (one import in `Battle.ts`)
-- [x] **Named by Yoshi:** Shop, chest system (earned chests, opening animation), Lobby, against a mock chain (`src/store/chain-stub.ts`)
+- [x] **Named by Yoshi:** Shop (sells chests, shows odds), chest opening animation, Lobby, against a mock chain (`src/store/chain-stub.ts`)
 - [x] Proposed: Team, Create account, Result scenes, PVP opponent picker
-- [ ] Swap `chain-stub.ts` for the real `src/chain/` and `wallet.ts` (Yoshi, Frong)
+- [ ] Agree decisions 23 (map and placement) and 24 (chest tiers) with Yoshi
+- [ ] Wire scenes to `src/sim/` and `src/game/` + `src/chain/`, then delete `sim-placeholder.ts` and `chain-stub.ts`
+- [ ] Rename UI text to Brass Hours Duel terms (steam, Clocktower, hero names) per decision 22
 - [ ] Load Frong's sprites in `Boot.ts` as `hero_<id>`
 - [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling
-- [ ] Choose the art direction (Brass Hours library or night-market spirits) and update THEME.md
+- [x] Art direction chosen: Brass Hours (decision 22). THEME.md is the guide
 - [ ] **Named by Yoshi:** 12 characters, towers (with damage states), map (4 arena backgrounds and lane layout). 2D sprites, rendered from 3D models if used
 - [ ] Proposed: card frames, UI art, chest art
 - [ ] **Confirmed:** sound effects and music
