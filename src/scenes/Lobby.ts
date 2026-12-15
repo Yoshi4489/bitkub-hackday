@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { C, MUTED, W, button, fadeIn, fadeTo, header, label, tabBar, toast, withWallet } from '../ui/ui';
 import { chain, type Leader } from '../store/chain-stub';
 import { arenaFor, session, shortAddr, type Mode } from '../store/session';
+import { applyActiveDeck, deckProblem, loadBook, saveBook } from '../store/decks';
 
 export class Lobby extends Phaser.Scene {
   private leaders: Leader[] = [];
@@ -43,23 +44,38 @@ export class Lobby extends Phaser.Scene {
     }
 
     // Play buttons
-    button(this, W / 2, 420, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good });
-    button(this, W / 2, 520, 'Ranked vs AI', () => this.play('ranked-pve'), { w: 560 });
-    button(this, W / 2, 620, 'Ranked PVP', () => this.play('ranked-pvp'), { w: 560 });
+    this.deckPicker();
+    button(this, W / 2, 470, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good });
+    button(this, W / 2, 570, 'Ranked vs AI', () => this.play('ranked-pve'), { w: 560 });
+    button(this, W / 2, 670, 'Ranked PVP', () => this.play('ranked-pvp'), { w: 560 });
     const unsaved = session.pending.length;
-    if (unsaved) label(this, W / 2, 690, `${unsaved} ranked result${unsaved > 1 ? 's' : ''} not saved yet: save after your next match`, 20, '#ffcc80');
+    if (unsaved) label(this, W / 2, 735, `${unsaved} ranked result${unsaved > 1 ? 's' : ''} not saved yet: save after your next match`, 20, '#ffcc80');
 
     // Top 10
-    label(this, W / 2, 760, 'Top 10', 30);
-    if (!this.leaders.length) label(this, W / 2, 805, 'Loading…', 22, MUTED);
+    label(this, W / 2, 790, 'Top 10', 30);
+    if (!this.leaders.length) label(this, W / 2, 835, 'Loading…', 22, MUTED);
     this.leaders.forEach((l, i) => {
       const me = l.address === chain.account;
-      const y = 805 + i * 33;
+      const y = 835 + i * 33;
       label(this, 140, y, `${i + 1}. ${shortAddr(l.address)}${me ? ' (you)' : ''}`, 22, me ? '#ffcc80' : MUTED).setOrigin(0, 0.5);
       label(this, 580, y, `🏆 ${l.trophies}`, 22, me ? '#ffcc80' : MUTED).setOrigin(1, 0.5);
     });
 
     tabBar(this, 'Lobby');
+  }
+
+  /** Tap to cycle through your saved decks that are usable; the choice is saved. */
+  private deckPicker() {
+    const book = loadBook();
+    const usable = book.decks.flatMap((d, i) => (d && deckProblem(d.heroes) === null ? [i] : []));
+    const cur = applyActiveDeck(book);
+    const text = cur ? `Deck: ${cur.name}  ▸` : usable.length ? 'Deck: pick one  ▸' : 'Deck: starter  (make more in Team)';
+    button(this, W / 2, 385, text, () => {
+      if (!usable.length) return this.scene.start('Team');
+      book.active = usable[(usable.indexOf(book.active) + 1) % usable.length];
+      saveBook(book);
+      this.render();
+    }, { w: 560, h: 56, size: 24, color: C.panelLight });
   }
 
   private async connect() {
@@ -73,6 +89,7 @@ export class Lobby extends Phaser.Scene {
       if (!chain.account) return;
       if (!chain.hasAccount) return this.scene.start('CreateAccount');
     }
+    applyActiveDeck();
     session.mode = mode;
     session.opponent = null;
     fadeTo(this, mode === 'ranked-pvp' ? 'Opponents' : 'Battle');

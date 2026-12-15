@@ -44,7 +44,7 @@ Four screens behind a bottom tab bar on mobile: **Team, Lobby, Shop, Auction**.
 
 | Page | What it shows | Chain calls | Priority |
 | --- | --- | --- | --- |
-| Team setup | Hero collection (6 starters plus owned NFTs), an 8-slot battle deck, a defense deck for PVP, hero stats | `defenseDeck`, `setDefenseDeck`, the wallet's hero NFTs | Must |
+| Team setup | Hero collection (6 starters plus owned NFTs), up to 5 saved battle decks (see Custom decks), a defense deck for PVP, hero stats | `defenseDeck`, `setDefenseDeck`, the wallet's hero NFTs | Must |
 | Lobby | Rank and arena, Practice, Ranked PVE, Ranked PVP with the opponent list, chests ready to open, top 10 | `trophies`, `chests`, `topTen`, `playerAt`, `openChest`, `submitMatches` | Must |
 | Shop | Fixed-price Rare and Epic heroes, paid in KUB or USDT | `buyHero` | Should |
 | Auction | Players sell heroes to each other. Fixed-price listings first, timed bidding only if time remains | `Market.sol` | Stretch |
@@ -69,6 +69,16 @@ function withdraw() external;                                 // pull payment fo
 ```
 
 **Cost.** Team and Lobby are already in the core plan. The Shop adds about 50 minutes across the team. The market adds about 2 hours, so it is the first thing cut.
+
+## Custom decks
+
+- Players keep **up to 5 named battle decks**. Each deck is exactly 8 heroes, in any mix of the 12 heroes. There are no Attack or Defense hero types, so any hero can sit in any deck. Duplicates are allowed, as in the starter deck.
+- Rules are the existing ones: 8 slots, known hero ids, and you must own every hero (the 6 starters plus your NFTs). A deck that breaks a rule can be edited but cannot be chosen. No card or balance changes.
+- Two optional starter templates, built only from free heroes: **Rush** (Cog Imp, Amber Fox and Rivet Sprite heavy, avg 2.9 steam) and **Fortress** (Boiler Golem and Brass Crab heavy, avg 3.1 steam). Picking one copies it into an empty slot.
+- Create, rename (16 characters), edit and delete in Team. Edits save at once. The deck marked with a star is the one used for matches; Lobby has a button that cycles through your usable decks, and the first deck you create becomes the active one.
+- Decks are stored in this browser (`localStorage`, one book per wallet address, `bhd.decks.<address>`). They are not on-chain, so they do not follow you to another device.
+- The on-chain **defense deck** (what rivals face in ranked PVP) is separate and unchanged: it is still one deck, edited in its own tab and saved with one transaction.
+- Ranked results still pass through `checkRankedDeck`, so an unowned hero is rejected even if local storage is edited.
 
 ## PVE and PVP
 

@@ -55,3 +55,4 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes
 
 - [x] Battlefield: loading screen, football-field arena, sim obstacles (replay v3), battle HUD, result screen with stats (features/battlefield)
+- [x] Custom decks: up to 5 saved battle decks with rename/edit/delete, Rush and Fortress templates, deck picker in Lobby, validation and tests (features/custom-decks)
