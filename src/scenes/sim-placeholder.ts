@@ -1,13 +1,18 @@
 // TEMPORARY stand-in for src/sim/ (owned by Yoshi), so the Battle scene can be built now.
 // Follows the match rules in docs/game-spec.md, trimmed: only the Fast, Slow and Ranged traits.
-// Placement (decision 18): pick a card, then tap a point on your half of the field.
-// The hero appears on the nearest lane at that depth and walks that lane. No randomness.
-// Battle.ts only uses createMatch, playCard, step and HEROES, so switching to the real sim
-// means changing one import. Delete this file once src/sim/ lands.
+// Map and movement (decision 18):
+// - One road leaves each stall and splits into 3 lanes in the middle, then joins again.
+// - Pick a card, then tap a spot on your half. The hero appears there, walks to the nearest
+//   lane, and follows it toward the rival stall.
+// - If an enemy comes within AGGRO range, the hero leaves the lane to chase and fight it,
+//   then returns to its lane. No randomness, so the same inputs always give the same match.
+// Battle.ts only uses the exports below, so switching to the real sim means changing one import.
+// Delete this file once src/sim/ lands.
 
 export type Lane = 0 | 1 | 2;
 export type Side = 0 | 1; // 0 = player (bottom), 1 = rival (top)
-export type PlayerInput = { tick: number; heroId: number; lane: Lane; pos: number };
+/** x, y in field units: x 0..FIELD_W across, y 0..FIELD_LEN from your stall to the rival's. */
+export type PlayerInput = { tick: number; heroId: number; x: number; y: number };
 export type Rarity = 'Common' | 'Rare' | 'Epic' | 'Legendary';
 
 export type Hero = {
@@ -16,8 +21,8 @@ export type Hero = {
   cost: number;
   hp: number;
   atk: number;
-  range: number; // lane units: melee 8, ranged 25
-  speed: number; // lane units per second
+  range: number; // field units: melee 8, ranged 25
+  speed: number; // field units per second
   trait: string;
   color: number; // placeholder colour until Frong's sprites arrive
 };
@@ -39,25 +44,52 @@ export const HEROES: Hero[] = [
 
 export const TICKS_PER_SECOND = 20;
 export const MATCH_TICKS = 120 * TICKS_PER_SECOND;
-export const LANE_LENGTH = 100;
 export const STALL_HP = 1000;
 export const CHILI_MAX = 10;
 export const CHILI_EVERY = 28; // 1.4 s
 const CHILI_START = 5;
 const AI_EVERY = 40; // 2 s
 const ATTACK_EVERY = 20; // 1 attack per second
-/** A side may deploy from its own stall up to this far along the lane (its half, minus a gap). */
-export const DEPLOY_MAX = 45;
-const SPAWN_MIN = 4;
-/** Clamps a requested lane position into the side's deploy zone, or returns null if it is outside. */
-export function deployPos(side: Side, pos: number): number | null {
-  const own = side === 0 ? pos : LANE_LENGTH - pos; // distance from your own stall
-  if (own > DEPLOY_MAX) return null;
-  const clamped = Math.max(SPAWN_MIN, own);
-  return side === 0 ? clamped : LANE_LENGTH - clamped;
+
+// Field geometry, in field units (1 unit is the same length across and along, so distances are fair)
+export const FIELD_LEN = 100;
+export const FIELD_W = 106;
+export const CENTER_X = FIELD_W / 2;
+export const LANE_X = [20, CENTER_X, FIELD_W - 20];
+export const ROAD = 15; // the single road runs this far out of each stall
+export const BEND = 12; // then bends out to its lane over this distance
+export const DEPLOY_MAX = 45; // you deploy from your stall up to here (your half, minus a gap)
+export const AGGRO = 26; // a hero chases enemies this close (just past ranged reach)
+const EDGE = 4;
+
+/** x of a lane's path at depth y. On the road near either stall all lanes share the centre. */
+export function laneX(lane: number, y: number): number {
+  const d = Math.min(y, FIELD_LEN - y);
+  if (d <= ROAD) return CENTER_X;
+  if (d >= ROAD + BEND) return LANE_X[lane];
+  return CENTER_X + ((LANE_X[lane] - CENTER_X) * (d - ROAD)) / BEND;
 }
 
-export type Unit = { id: number; side: Side; heroId: number; lane: Lane; pos: number; hp: number; cooldown: number };
+/** The lane whose path passes closest to (x, y). On the shared road, the lane column nearest x. */
+export function nearestLane(x: number, y: number): Lane {
+  let best: Lane = 0;
+  let bestD = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const d = Math.abs(laneX(i, y) - x) + Math.abs(LANE_X[i] - x) * 0.001; // tie-break by column
+    if (d < bestD) { bestD = d; best = i as Lane; }
+  }
+  return best;
+}
+
+/** Clamps a tap into the side's deploy zone, or returns null if it is on the rival's half. */
+export function deployPoint(side: Side, x: number, y: number): { x: number; y: number } | null {
+  const own = side === 0 ? y : FIELD_LEN - y; // distance from your own stall
+  if (own > DEPLOY_MAX) return null;
+  const cy = Math.max(EDGE, own);
+  return { x: Math.min(FIELD_W - EDGE, Math.max(EDGE, x)), y: side === 0 ? cy : FIELD_LEN - cy };
+}
+
+export type Unit = { id: number; side: Side; heroId: number; lane: Lane; x: number; y: number; hp: number; cooldown: number };
 
 export type MatchState = {
   tick: number;
@@ -85,21 +117,23 @@ export function createMatch(playerDeck: number[], rivalDeck: number[]): MatchSta
   };
 }
 
-/** Plays the card in hand slot `slot` on `lane` at lane position `pos` (snapped into the deploy zone).
- *  Returns false if there is not enough chili or `pos` is on the rival's half. */
-export function playCard(s: MatchState, side: Side, slot: number, lane: Lane, pos: number): boolean {
+/** Plays the card in hand slot `slot` at (x, y), clamped into the deploy zone.
+ *  The hero takes the lane nearest that point, unless `lane` is given (the scripted rival uses it).
+ *  Returns false if there is not enough chili or the point is on the rival's half. */
+export function playCard(s: MatchState, side: Side, slot: number, x: number, y: number, lane?: Lane): boolean {
   const heroId = s.hands[side][slot];
   const hero = HEROES[heroId];
-  const at = deployPos(side, pos);
+  const at = deployPoint(side, x, y);
   if (s.over || hero === undefined || at === null || s.chili[side] < hero.cost) return false;
   s.chili[side] -= hero.cost;
-  s.units.push({ id: s.nextId++, side, heroId, lane, pos: at, hp: hero.hp, cooldown: 0 });
+  s.units.push({ id: s.nextId++, side, heroId, lane: lane ?? nearestLane(at.x, at.y), x: at.x, y: at.y, hp: hero.hp, cooldown: 0 });
   s.hands[side][slot] = s.queues[side].shift()!;
   s.queues[side].push(heroId);
-  if (side === 0) s.inputs.push({ tick: s.tick, heroId, lane, pos: at });
+  if (side === 0) s.inputs.push({ tick: s.tick, heroId, x: at.x, y: at.y });
   return true;
 }
 
+/** The scripted rival plays its cheapest affordable hero at its stall, on your busiest lane. */
 function rivalTurn(s: MatchState) {
   const hand = s.hands[1];
   let best = -1;
@@ -110,7 +144,16 @@ function rivalTurn(s: MatchState) {
   const counts = [0, 0, 0];
   for (const u of s.units) if (u.side === 0) counts[u.lane]++;
   const lane = counts.indexOf(Math.max(...counts)) as Lane;
-  playCard(s, 1, best, lane, LANE_LENGTH); // at its own stall
+  playCard(s, 1, best, CENTER_X, FIELD_LEN, lane);
+}
+
+function moveToward(u: Unit, tx: number, ty: number, dist: number) {
+  const dx = tx - u.x;
+  const dy = ty - u.y;
+  const len = Math.hypot(dx, dy);
+  if (len <= dist) { u.x = tx; u.y = ty; return; }
+  u.x += (dx / len) * dist;
+  u.y += (dy / len) * dist;
 }
 
 export function step(s: MatchState) {
@@ -122,28 +165,37 @@ export function step(s: MatchState) {
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const hero = HEROES[u.heroId];
-    const dir = u.side === 0 ? 1 : -1;
+    const fwd = u.side === 0 ? 1 : -1;
+    const stepLen = hero.speed / TICKS_PER_SECOND;
     if (u.cooldown > 0) u.cooldown--;
 
+    // 1. Nearest enemy within aggro range, in any lane
     let target: Unit | null = null;
     let dist = Infinity;
     for (const e of s.units) {
-      if (e.side === u.side || e.lane !== u.lane || e.hp <= 0) continue;
-      const d = (e.pos - u.pos) * dir;
-      if (d >= 0 && d < dist) { dist = d; target = e; }
+      if (e.side === u.side || e.hp <= 0) continue;
+      const d = Math.hypot(e.x - u.x, e.y - u.y);
+      if (d <= AGGRO && d < dist) { dist = d; target = e; }
     }
-    const stallDist = u.side === 0 ? LANE_LENGTH - u.pos : u.pos;
+    const stallDist = u.side === 0 ? FIELD_LEN - u.y : u.y;
 
-    if (target && dist <= hero.range) {
-      if (u.cooldown === 0) { target.hp -= hero.atk; u.cooldown = ATTACK_EVERY; }
-    } else if (!target && stallDist <= hero.range) {
+    if (target) {
+      if (dist <= hero.range) {
+        if (u.cooldown === 0) { target.hp -= hero.atk; u.cooldown = ATTACK_EVERY; }
+      } else {
+        moveToward(u, target.x, target.y, stepLen);
+      }
+    } else if (stallDist <= hero.range) {
+      // 2. Hit the rival stall
       if (u.cooldown === 0) {
         const foe = u.side === 0 ? 1 : 0;
         s.stallHp[foe] = Math.max(0, s.stallHp[foe] - hero.atk);
         u.cooldown = ATTACK_EVERY;
       }
     } else {
-      u.pos = Math.min(LANE_LENGTH, Math.max(0, u.pos + (dir * hero.speed) / TICKS_PER_SECOND));
+      // 3. Walk to a point a little ahead on its own lane: this joins the lane, then follows it
+      const ty = Math.min(FIELD_LEN, Math.max(0, u.y + fwd * 4));
+      moveToward(u, laneX(u.lane, ty), ty, stepLen);
     }
   }
   s.units = s.units.filter((u) => u.hp > 0);

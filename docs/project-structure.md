@@ -101,7 +101,7 @@ bitkub-hackday/
 
 1. **Sim to scenes and chain (Yoshi to Korn):**
    ```ts
-   type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2; pos: number }; // pos 0 to 45 (decision 18)
+   type PlayerInput = { tick: number; heroId: number; x: number; y: number }; // 2D field, y 0 to 45 (decision 18)
    type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
    runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[]): MatchResult;
    ```

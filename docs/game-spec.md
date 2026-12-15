@@ -93,13 +93,13 @@ Both modes use the same deterministic sim and the same decks. PVE means a script
 
 ## How a match works
 
-- **Board:** 3 lanes. Each side has a **tower** (the night-market stall) at its end with 1,000 HP.
+- **Board (decision 18):** a 2D field, 106 units across and 100 long. One road leaves each side's **tower** (the night-market stall, 1,000 HP), splits into 3 lanes in the middle, and joins again before the rival stall.
 - **Time:** 120 seconds. At the end, the side with more stall HP wins. A tie counts as a loss.
 - **Chili:** you start with 5, the maximum is 10, and you gain 1 every 1.4 seconds.
 - **Deck:** 8 heroes. You see 4 in hand. Playing one draws the next from the queue.
-- **Playing a hero (decision 18):** tap a card, then tap a spot on your own half (lane position 0 to 45). The hero costs its chili, appears on the nearest lane at that depth, and walks up that lane. A preview circle shows where it will land.
-- **Fighting:** a hero attacks the nearest enemy ahead in its lane. If none is left, it hits the stall. Melee range is 8, ranged is 25, on a lane 0 to 100 long.
-- **Opponent:** a scripted AI deck. Every 2 seconds it plays its cheapest affordable hero at its own stall, on the lane where you have the most units.
+- **Playing a hero:** tap a card, then tap any spot on your own half (depth 0 to 45). The hero costs its chili, appears there, walks to the nearest lane and follows it. A preview shows the landing spot and the lane it will join.
+- **Fighting:** if an enemy is within 26 units, a hero leaves its lane to chase the nearest one and attacks it in range. With no enemy near, it follows its lane and hits the stall at the end. Melee range is 8, ranged is 25.
+- **Opponent:** a scripted AI deck. Every 2 seconds it plays its cheapest affordable hero at its own stall, sent to the lane where you have the most units.
 - **Deterministic:** the sim runs at 20 ticks per second with no randomness. Same inputs always give the same result, so any match can be replayed and checked.
 
 ## Heroes (12, starting numbers to tune)
@@ -220,7 +220,7 @@ contracts/        NightMarket.sol, HeroNFT.sol
 **The interface Yoshi (sim) and Korn (scenes) must agree on:**
 
 ```ts
-type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2; pos: number }; // pos: 0 to 45, your own half
+type PlayerInput = { tick: number; heroId: number; x: number; y: number }; // field units, y 0 to 45 is your half
 type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
 runMatch(deck: number[], opponentDeckId: number, inputs: PlayerInput[]): MatchResult;
 ```

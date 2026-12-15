@@ -1,31 +1,37 @@
-// The match: 3 lanes, both stalls, the chili bar and a 4-card hand.
-// Clash-style placement (decision 18): tap a card, then tap a spot on your half.
-// The hero appears on the nearest lane at that depth and walks up that lane.
+// The match: one road out of each stall splitting into 3 lanes, the chili bar and a 4-card hand.
+// Placement (decision 18): tap a card, then tap a spot on your half. The hero appears there,
+// walks to the nearest lane and follows it, and leaves the lane to chase enemies that come close.
 // The sim runs at a fixed 20 ticks per second.
 import Phaser from 'phaser';
 import {
-  CHILI_EVERY, CHILI_MAX, DEPLOY_MAX, HEROES, LANE_LENGTH, MATCH_TICKS, STALL_HP, TICKS_PER_SECOND,
-  createMatch, deployPos, placeholderHash, playCard, step, type Lane, type MatchState,
+  BEND, CHILI_EVERY, CHILI_MAX, DEPLOY_MAX, FIELD_LEN, HEROES, MATCH_TICKS, ROAD, STALL_HP, TICKS_PER_SECOND,
+  createMatch, deployPoint, laneX, nearestLane, placeholderHash, playCard, step, type MatchState,
 } from './sim-placeholder';
 import { C, MUTED, W, button, heroCard, label, toast } from '../ui/ui';
 import { PRACTICE_DECK, session } from '../store/session';
 
-const LANE_X = [140, 360, 580];
-const LANE_W = 150;
-const TOP_Y = 200; // lane position 100 (rival stall)
-const BOTTOM_Y = 880; // lane position 0 (player stall)
+const TOP_Y = 200; // field y = FIELD_LEN (rival stall)
+const BOTTOM_Y = 880; // field y = 0 (player stall)
+const SCALE = (BOTTOM_Y - TOP_Y) / FIELD_LEN; // pixels per field unit, same across and along
+const ROAD_W = 76;
 const STEP_MS = 1000 / TICKS_PER_SECOND;
-const posToY = (p: number) => BOTTOM_Y - (p / LANE_LENGTH) * (BOTTOM_Y - TOP_Y);
-const yToPos = (y: number) => ((BOTTOM_Y - y) / (BOTTOM_Y - TOP_Y)) * LANE_LENGTH;
+const px = (x: number) => x * SCALE;
+const py = (y: number) => BOTTOM_Y - y * SCALE;
 
-/** Snaps a tap to the nearest lane and a lane position inside the player's deploy zone. */
-function snap(x: number, y: number): { lane: Lane; pos: number; ok: boolean } {
-  let lane: Lane = 0;
-  LANE_X.forEach((lx, i) => {
-    if (Math.abs(lx - x) < Math.abs(LANE_X[lane] - x)) lane = i as Lane;
-  });
-  const pos = deployPos(0, yToPos(y));
-  return { lane, pos: pos ?? DEPLOY_MAX, ok: pos !== null };
+/** Where a tap would deploy: the clamped point, the lane it joins, and whether it is allowed. */
+function aimAt(sx: number, sy: number) {
+  const fx = sx / SCALE;
+  const fy = (BOTTOM_Y - sy) / SCALE;
+  const at = deployPoint(0, fx, fy);
+  const pt = at ?? { x: fx, y: DEPLOY_MAX };
+  return { x: pt.x, y: pt.y, lane: nearestLane(pt.x, pt.y), ok: at !== null };
+}
+
+/** Points along a lane's path, from your stall to the rival's. */
+function lanePath(lane: number) {
+  return [0, ROAD, ROAD + BEND, FIELD_LEN - ROAD - BEND, FIELD_LEN - ROAD, FIELD_LEN].map(
+    (y) => new Phaser.Math.Vector2(px(laneX(lane, y)), py(y)),
+  );
 }
 
 export class Battle extends Phaser.Scene {
@@ -33,6 +39,7 @@ export class Battle extends Phaser.Scene {
   private g!: Phaser.GameObjects.Graphics;
   private zoneG!: Phaser.GameObjects.Graphics;
   private ghost!: Phaser.GameObjects.Arc;
+  private aimG!: Phaser.GameObjects.Graphics;
   private acc = 0;
   private selected: number | null = null;
   private handKey = '';
@@ -62,6 +69,7 @@ export class Battle extends Phaser.Scene {
 
     this.drawField();
     this.zoneG = this.add.graphics();
+    this.aimG = this.add.graphics().setDepth(2);
     this.g = this.add.graphics();
     this.ghost = this.add.circle(0, 0, 30, 0xffffff, 0.45).setStrokeStyle(4, 0xffffff, 0.9).setVisible(false).setDepth(3);
 
@@ -71,7 +79,7 @@ export class Battle extends Phaser.Scene {
       .setInteractive();
     field.on('pointerdown', (p: Phaser.Input.Pointer) => this.aim(p));
     field.on('pointermove', (p: Phaser.Input.Pointer) => this.aim(p));
-    field.on('pointerout', () => this.ghost.setVisible(false));
+    field.on('pointerout', () => this.hideAim());
     field.on('pointerup', (p: Phaser.Input.Pointer) => this.deploy(p));
 
     button(this, 60, 45, '✕', () => this.scene.start('Lobby'), { w: 80, h: 64, color: C.panelLight, size: 30 });
@@ -80,31 +88,47 @@ export class Battle extends Phaser.Scene {
     label(this, W - 90, 45, modeName, 24, MUTED);
     this.hpText = [label(this, W / 2, 930, '', 26).setDepth(2), label(this, W / 2, 145, '', 26).setDepth(2)];
     this.chiliText = label(this, 60, 1008, '', 28).setOrigin(0, 0.5).setDepth(2);
-    this.hintText = label(this, W / 2, posToY(70), 'Tap a card, then tap your side of the field', 24, MUTED).setAlpha(0.7);
+    this.hintText = label(this, W / 2, py(70), 'Tap a card, then tap your side of the field', 24, MUTED).setAlpha(0.7);
   }
 
-  /** Shows where the selected hero would land. */
+  private hideAim() {
+    this.ghost.setVisible(false);
+    this.aimG.clear();
+  }
+
+  /** Shows where the selected hero would land, and the lane it will walk to. */
   private aim(p: Phaser.Input.Pointer) {
-    if (this.selected === null) return this.ghost.setVisible(false);
-    const s = snap(p.worldX, p.worldY);
+    if (this.selected === null) return this.hideAim();
+    const a = aimAt(p.worldX, p.worldY);
     const hero = HEROES[this.state.hands[0][this.selected]];
+    const color = a.ok ? hero.color : 0xe53935;
     this.ghost
-      .setPosition(LANE_X[s.lane], posToY(s.pos))
-      .setFillStyle(s.ok ? hero.color : 0xe53935, 0.45)
-      .setStrokeStyle(4, s.ok ? 0xffffff : 0xe53935, 0.9)
+      .setPosition(px(a.x), py(a.y))
+      .setFillStyle(color, 0.45)
+      .setStrokeStyle(4, a.ok ? 0xffffff : 0xe53935, 0.9)
       .setVisible(true);
+    this.aimG.clear();
+    if (!a.ok) return;
+    this.aimG.lineStyle(10, C.accent, 0.35);
+    this.aimG.strokePoints(lanePath(a.lane).filter((pt) => pt.y <= py(a.y)));
+    const joinX = px(laneX(a.lane, a.y + 4));
+    const joinY = py(a.y + 4);
+    this.aimG.lineStyle(3, 0xffffff, 0.7);
+    this.aimG.lineBetween(px(a.x), py(a.y), joinX, joinY);
+    this.aimG.fillStyle(0xffffff, 0.9);
+    this.aimG.fillCircle(joinX, joinY, 6);
   }
 
   private deploy(p: Phaser.Input.Pointer) {
-    this.ghost.setVisible(false);
-    if (this.selected === null) return toast(this, 'Pick a card first', posToY(50));
-    const s = snap(p.worldX, p.worldY);
-    if (!s.ok) return toast(this, 'Deploy on your half of the field', posToY(50));
-    if (!playCard(this.state, 0, this.selected, s.lane, s.pos)) return toast(this, 'Not enough chili', posToY(50));
+    this.hideAim();
+    if (this.selected === null) return toast(this, 'Pick a card first', py(50));
+    const a = aimAt(p.worldX, p.worldY);
+    if (!a.ok) return toast(this, 'Deploy on your half of the field', py(50));
+    if (!playCard(this.state, 0, this.selected, a.x, a.y)) return toast(this, 'Not enough chili', py(50));
     this.selected = null;
     this.hintText.setVisible(false);
     // Small landing ring so the drop feels placed
-    const ring = this.add.circle(LANE_X[s.lane], posToY(s.pos), 30).setStrokeStyle(4, C.accent).setDepth(3);
+    const ring = this.add.circle(px(a.x), py(a.y), 30).setStrokeStyle(4, C.accent).setDepth(3);
     this.tweens.add({ targets: ring, scale: 2, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
   }
 
@@ -130,15 +154,20 @@ export class Battle extends Phaser.Scene {
     this.scene.start('Result', { won, stallHp: [...s.stallHp], replayHash });
   }
 
-  /** Lanes and the halfway line. Drawn once. */
+  /** The road out of each stall, the 3 lanes, and the halfway line. Drawn once. */
   private drawField() {
     const g = this.add.graphics();
-    for (const x of LANE_X) {
-      g.fillStyle(C.panelLight, 1);
-      g.fillRect(x - LANE_W / 2, TOP_Y, LANE_W, BOTTOM_Y - TOP_Y);
+    for (const [width, color] of [[ROAD_W + 10, 0x0d0a1a], [ROAD_W, C.panelLight]]) {
+      for (let lane = 0; lane < 3; lane++) {
+        const pts = lanePath(lane);
+        g.lineStyle(width, color, 1);
+        g.strokePoints(pts);
+        g.fillStyle(color, 1);
+        pts.forEach((pt) => g.fillCircle(pt.x, pt.y, width / 2));
+      }
     }
     g.fillStyle(0x0d0a1a, 0.8);
-    g.fillRect(0, posToY(50) - 6, W, 12);
+    g.fillRect(0, py(FIELD_LEN / 2) - 4, W, 8);
   }
 
   private draw() {
@@ -149,7 +178,7 @@ export class Battle extends Phaser.Scene {
     // Deploy zone while a card is selected
     this.zoneG.clear();
     if (this.selected !== null) {
-      const zoneTop = posToY(DEPLOY_MAX);
+      const zoneTop = py(DEPLOY_MAX);
       this.zoneG.fillStyle(C.accent, 0.12);
       this.zoneG.fillRect(0, zoneTop, W, BOTTOM_Y - zoneTop);
       this.zoneG.lineStyle(4, C.accent, 0.8);
@@ -169,8 +198,8 @@ export class Battle extends Phaser.Scene {
     for (const u of s.units) {
       alive.add(u.id);
       const hero = HEROES[u.heroId];
-      const x = LANE_X[u.lane] + ((u.id % 3) - 1) * 22;
-      const y = posToY(u.pos);
+      const x = px(u.x);
+      const y = py(u.y);
       g.fillStyle(hero.color, 1);
       g.fillCircle(x, y, 26);
       g.lineStyle(5, u.side === 0 ? C.player : C.rival, 1);
