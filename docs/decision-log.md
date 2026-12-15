@@ -12,6 +12,11 @@
 | 7 | USDT bonus only if core done by ~15:00; skip Solana | Bonus counts only after base criteria; cross-chain is too risky | 10:52 |
 | 8 | Live phone demo with pre-funded wallet plus backup video | Pitch guide recommends it | 10:55 |
 | 9 | Code freeze 16:30 | Leaves time for deploy, video and form before 17:40 | proposed 10:47, accepted with summary 10:57 |
+| 10 | Concept: **Night Market Duel**, a 2D lane card battler (see [game-spec.md](game-spec.md)) | Yoshi chose it from the options in [idea-options.md](idea-options.md) | 13:20 |
+| 11 | Modes: PVE (scripted AI, free practice with no wallet) and async PVP (opponent is another player's saved defense deck) | PVP without a realtime server | 13:22 |
+| 12 | Onboarding: connect wallet, then create an account by paying a **one-time fee** in KUB or USDT. The account grants the 6 starter heroes. Replaces the earlier Day Pass idea. | Yoshi asked for a deposit-first account. A fee avoids holding player funds | 13:24, wording of "fee" proposed by Claude |
+| 13 | Pages: Team setup, Lobby, Shop, Auction (priority: Team and Lobby must, Shop should, Auction stretch) | Yoshi's page list; scope cut for the timeline | 13:26 |
+| 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 
 ## Rejected
 | Option | Why |
@@ -21,15 +26,23 @@
 | Fully on-chain gameplay | Too many wallet pop-ups on mobile |
 | Server relayer sending txs for players | Judges may see it as less on-chain; adds a backend |
 | Plain Canvas with no library | Would need hand-written scenes and collision |
+| Battle royale with pay-per-kill payouts | Real-money wager risk and needs realtime multiplayer |
+| Refundable deposit held by the contract | Custody of player funds, extra attack surface and legal risk |
+| Paid random chests | Loot-box and gambling risk, rules unverified |
+| Real-time PVP in the MVP | Needs a relay server, matchmaking and sync (2 to 3 extra hours) |
+| Spin Siege, Ghost Royale, Fort Siege, Dive or Bank, Durian Drop and others | Not chosen. Kept in [idea-options.md](idea-options.md) |
 
 ## Open questions
 | Question | Owner |
 | --- | --- |
-| Game concept | Team, next step (brainstorm) |
+| Art direction: Thai night-market spirits (spec) or the Brass Hours art library added in `Art/` and `THEME.md` | Team |
+| Account fee amount in KUB and USDT | Team |
+| Real Entropy call for chest rolls (read the Durian Entropy kit) | Person B |
+| Is a paid-entry game allowed? | Ask organizers |
 | Names for Persons A, B, C | Team |
 | Getting KUB, KUB Wallet, USDT, Developer Center account | Person C, urgent |
 | Is code written before the event allowed? | Ask organizers |
 | Pitch length and Q&A format | Ask organizers |
 | How the +500 booster fits under the 1,500 cap | Ask organizers |
 | Must the player's own wallet send the game tx? | Ask a mentor |
-| Implementation start | Team approval after concept |
+| Implementation start (AGENTS.md says no application code until this is recorded here) | Team approval, concept is now chosen |

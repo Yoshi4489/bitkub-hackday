@@ -2,7 +2,9 @@
 
 A lightweight 2D browser game for casual players. You play off-chain, then save your score to an on-chain leaderboard on **KUB Mainnet**. Built in one day with AI for the AI Arcade hackathon (15 Dec 2026, Bangkok).
 
-> Status: planning. The game concept is not chosen yet, and no code exists yet.
+> Status: planning. The concept is **Night Market Duel**, a 2D lane card battler with PVE and async PVP, accounts, ranked ladder, chests, shop and auction. No code exists yet.
+>
+> Read [docs/game-spec.md](docs/game-spec.md) for the full design, and [docs/idea-options.md](docs/idea-options.md) for the other ideas we discussed.
 
 ## Objectives
 - Ship a playable, polished game that works on mobile and desktop before **17:40** (Asia/Bangkok).
@@ -18,6 +20,8 @@ A lightweight 2D browser game for casual players. You play off-chain, then save 
 ## Docs
 | File | What it holds |
 | --- | --- |
+| [docs/game-spec.md](docs/game-spec.md) | Night Market Duel: rules, heroes, accounts, pages, contracts, build plan |
+| [docs/idea-options.md](docs/idea-options.md) | Ideas we considered and why |
 | [docs/event-requirements.md](docs/event-requirements.md) | Official hackathon rules, confirmed vs unverified |
 | [docs/project-constraints.md](docs/project-constraints.md) | Our agreed internal constraints and scope |
 | [docs/decision-log.md](docs/decision-log.md) | Decisions, rejected options, open questions |
