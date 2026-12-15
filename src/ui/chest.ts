@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
+import { hex, PALETTE } from '../theme';
 import { ring } from './fx';
 
-const INK = 0x100f18, BRONZE = 0x814224, GOLD = 0xe99a42, LIGHT = 0xffdf92, JADE = 0x77ffec;
+const INK = hex(PALETTE.smoke), IRON = hex(PALETTE.castIron), SEPIA = hex(PALETTE.sepia);
+const GOLD = hex(PALETTE.brass), LIGHT = hex(PALETTE.polishedBrass), AMBER = hex(PALETTE.amber);
+const IVORY = hex(PALETTE.ivory);
 
 function clockFace(g: Phaser.GameObjects.Graphics, radius: number) {
   for (let i = 0; i < 60; i++) {
@@ -19,46 +22,53 @@ export function chestModel(scene: Phaser.Scene, x: number, y: number, scale = 1)
   const lid = scene.add.graphics();
   for (const [part, top, height, radius] of [[body, 0, 72, 8], [lid, -64, 64, 26]] as const) {
     const corners = { tl: radius, tr: radius, bl: 5, br: 5 };
+    part.fillStyle(INK, 0.65).fillRoundedRect(-108, top + 6, 226, height, corners);
     part.fillStyle(INK).fillRoundedRect(-113, top, 226, height, corners);
-    part.fillStyle(BRONZE).fillRoundedRect(-110, top + 2, 220, height - 4, corners);
+    part.fillStyle(SEPIA).fillRoundedRect(-110, top + 2, 220, height - 4, corners);
     part.fillStyle(GOLD).fillRoundedRect(-108, top + 3, 216, height - 9, corners);
-    part.fillStyle(0x103142).fillRoundedRect(-102, top + 8, 204, height - 17, corners);
-    part.fillStyle(0x23616a).fillRoundedRect(-99, top + 10, 198, height - 27, corners);
-    part.fillStyle(0x3d9592).fillRoundedRect(-90, top + 13, 180, 6, 3);
+    part.fillStyle(INK).fillRoundedRect(-102, top + 8, 204, height - 17, corners);
+    part.fillStyle(IRON).fillRoundedRect(-99, top + 10, 198, height - 27, corners);
+    part.fillStyle(SEPIA).fillRoundedRect(-90, top + 13, 180, 3, 1);
     for (const side of [-1, 1]) {
       const cx = side * 73;
       part.fillStyle(INK).fillRect(cx - 13, top, 26, height);
-      part.fillStyle(BRONZE).fillRect(cx - 11, top + 1, 22, height - 3);
+      part.fillStyle(SEPIA).fillRect(cx - 11, top + 1, 22, height - 3);
       part.fillStyle(GOLD).fillRect(cx - 10, top + 2, 17, height - 7);
       part.fillStyle(LIGHT).fillRect(cx - 9, top + 3, 4, height - 9);
       for (const cy of [top + 12, top + height - 15]) {
-        part.fillStyle(BRONZE).fillCircle(cx, cy, 4);
+        part.fillStyle(SEPIA).fillCircle(cx, cy, 4);
         part.fillStyle(LIGHT).fillCircle(cx - 1, cy - 1, 2);
       }
       const px = side * 46, py = top + height / 2;
-      part.fillStyle(LIGHT).fillTriangle(px, py - 10, px - 6, py, px, py + 10);
-      part.fillStyle(GOLD).fillTriangle(px, py - 10, px + 6, py, px, py + 10);
+      part.fillStyle(LIGHT).fillTriangle(px - 7, py - 10, px + 7, py - 10, px, py);
+      part.fillStyle(GOLD).fillTriangle(px - 7, py + 10, px + 7, py + 10, px, py);
     }
   }
-  body.fillStyle(JADE).fillRect(-106, 1, 212, 2);
+  for (const width of [12, 6, 2]) {
+    body.fillStyle(AMBER, 2 / width).fillRect(-106, 2 - width / 2, 212, width);
+  }
   const dial = scene.add.graphics();
-  for (const [r, color] of [[39, INK], [36, BRONZE], [34, GOLD], [31, LIGHT], [28, INK]]) {
+  for (const [r, color] of [[39, INK], [36, GOLD], [34, LIGHT], [32, SEPIA], [29, INK]]) {
     dial.fillStyle(color).fillCircle(0, 0, r);
   }
   clockFace(dial, 26);
   const hands = scene.add.graphics();
-  hands.lineStyle(3, JADE).lineBetween(-10, -9, 0, 0).lineBetween(0, 0, 13, -14);
-  hands.fillStyle(LIGHT).fillCircle(0, 0, 4);
+  hands.lineStyle(3, LIGHT).lineBetween(-10, -9, 0, 0).lineBetween(0, 0, 13, -14);
+  hands.fillStyle(AMBER).fillCircle(0, 0, 4);
   const lock = scene.add.container(0, 0, [dial, hands]);
   const root = scene.add.container(x, y, [lid, body, lock]).setScale(scale);
   return { root, lid, lock, hands };
 }
 
 export function idleChest(scene: Phaser.Scene, x: number, y: number, scale: number) {
+  const light = scene.add.graphics({ x, y });
+  for (let radius = 245; radius >= 50; radius -= 10) {
+    light.fillStyle(AMBER, 0.045).fillCircle(-10, -8, radius);
+  }
   const halo = scene.add.graphics({ x, y }).setAlpha(0.58);
   clockFace(halo, 204);
   halo.lineStyle(2, GOLD, 0.5).strokeCircle(0, 0, 212).strokeCircle(0, 0, 170);
-  const shadow = scene.add.ellipse(x, y + 139, 344, 25, INK, 0.75);
+  const shadow = scene.add.ellipse(x + 9, y + 139, 344, 25, INK, 0.75);
   const chest = chestModel(scene, x, y, scale);
   const breathe = { duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' };
   scene.tweens.add({ targets: shadow, scaleX: 0.8, alpha: 0.35, ...breathe });
@@ -67,7 +77,7 @@ export function idleChest(scene: Phaser.Scene, x: number, y: number, scale: numb
   for (let i = 0; i < 10; i++) {
     const px = x + (i % 2 ? 1 : -1) * (137 + i * 14);
     const py = y + Math.sin(i * 4) * 120;
-    const spark = scene.add.star(px, py, 4, 2, 10, i % 3 ? LIGHT : JADE).setAlpha(0);
+    const spark = scene.add.star(px, py, 4, 2, 10, i % 3 ? LIGHT : AMBER).setAlpha(0);
     scene.tweens.add({ targets: spark, alpha: 1, y: py - 30, angle: 90, delay: i * 230, ...breathe });
   }
 }
@@ -119,7 +129,7 @@ export function playChestOpen(scene: Phaser.Scene, x: number, y: number, color: 
     n++;
     const amp = 4 + n * 4;
     scene.tweens.add({
-      targets: chest.root, angle: { from: -amp, to: amp }, duration: Math.max(40, 95 - n * 12), yoyo: true, repeat: 3 + n,
+      targets: chest.root, angle: { from: -amp, to: amp }, duration: Math.max(40, 95 - n * 12), yoyo: true, repeat: 1 + n,
       onComplete: () => {
         ring(scene, x, y, color, 40, 120 + n * 40);
         if (n < 2 + Math.ceil(intensity / 2)) scene.time.delayedCall(120, shake); else pop();
@@ -132,8 +142,8 @@ export function playChestOpen(scene: Phaser.Scene, x: number, y: number, color: 
     scene.cameras.main.shake(300, 0.006 * intensity);
     chest.root.setAngle(0);
     scene.tweens.add({ targets: chest.lid, y: -58, scaleY: -0.32, duration: 330, ease: 'Back.easeOut' });
-    [40, 90, 150].forEach((r, i) => ring(scene, x, y - 30, i === 1 ? 0xffffff : color, r / 3, r * 3));
-    burst(scene, x, y - 40, [0xffd37a, 0xfff3c4, color, 0xffffff], 18 + intensity * 10);
+    [40, 90, 150].forEach((r, i) => ring(scene, x, y - 30, i === 1 ? IVORY : color, r / 3, r * 3));
+    burst(scene, x, y - 40, [GOLD, LIGHT, color, IVORY], 18 + intensity * 10);
     rays(scene, x, y - 60, color);
     scene.tweens.add({ targets: chest.root, y: y + 260, alpha: 0, duration: 700, delay: 500, ease: 'Quad.easeIn' });
     onReveal(x, y - 60);
