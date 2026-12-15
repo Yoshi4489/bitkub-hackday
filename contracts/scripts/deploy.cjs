@@ -1,7 +1,7 @@
 const { network, artifacts } = require("hardhat");
 const { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } = require("node:fs");
 const { resolve } = require("node:path");
-const { createPublicClient, createWalletClient, defineChain, getAddress, http, parseEther } = require("viem");
+const { createPublicClient, createWalletClient, defineChain, getAddress, http, keccak256, parseEther, stringToHex } = require("viem");
 const { privateKeyToAccount } = require("viem/accounts");
 const { chainDirectory, exportAbis } = require("./export-abi.cjs");
 
@@ -24,9 +24,8 @@ async function deploy() {
   const { chainId, url } = network.config;
   const testnet = chainId === 25925;
   if (!testnet && chainId !== 96) throw new Error("Choose kubTestnet or kubMainnet.");
-  if (testnet && !process.env.DEPLOYER_PRIVATE_KEY && existsSync(".env.testnet.local")) {
-    process.loadEnvFile(".env.testnet.local");
-  }
+  const envPath = testnet ? ".env.testnet.local" : ".env.mainnet.local";
+  if (existsSync(envPath)) process.loadEnvFile(envPath);
   const key = process.env.DEPLOYER_PRIVATE_KEY;
   if (!key || !/^0x[0-9a-f]{64}$/i.test(key)) throw new Error("Set DEPLOYER_PRIVATE_KEY locally before deploying.");
   const account = privateKeyToAccount(key);
@@ -39,10 +38,10 @@ async function deploy() {
     value("CHEST_USDT_UNITS", testnet ? "2500" : undefined),
   ];
   const shopPrices = [
-    value("RARE_KUB_WEI", testnet ? parseEther("0.02").toString() : undefined),
-    value("RARE_USDT_UNITS", testnet ? "20000" : undefined),
-    value("EPIC_KUB_WEI", testnet ? parseEther("0.04").toString() : undefined),
-    value("EPIC_USDT_UNITS", testnet ? "40000" : undefined),
+    value("RARE_KUB_WEI", testnet ? "0" : undefined),
+    value("RARE_USDT_UNITS", testnet ? "0" : undefined),
+    value("EPIC_KUB_WEI", testnet ? "0" : undefined),
+    value("EPIC_USDT_UNITS", testnet ? "0" : undefined),
   ];
 
   const chain = defineChain({
@@ -60,8 +59,11 @@ async function deploy() {
 
   const dir = resolve(".deployments");
   mkdirSync(dir, { recursive: true });
-  const journalPath = resolve(dir, `${chainId}-${account.address}.json`);
   const config = [owner, accountKub, accountUsdt, reserve, ...chestPrices, ...shopPrices].map(String);
+  const names = testnet ? ["TestnetUSDT", "TestnetEntropy", "BrassHours", "Market"] : ["BrassHours", "Market"];
+  const artifactHashes = await Promise.all(names.map(async (name) => keccak256((await artifacts.readArtifact(name)).bytecode)));
+  const release = keccak256(stringToHex(JSON.stringify([config, artifactHashes]))).slice(2, 18);
+  const journalPath = resolve(dir, `${chainId}-${account.address}-${release}.json`);
   const journal = existsSync(journalPath)
     ? JSON.parse(readFileSync(journalPath, "utf8"))
     : { config, transactions: {} };

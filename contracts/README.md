@@ -15,12 +15,14 @@ Run `npm run deploy:testnet` with a funded testnet signer. Set `DEPLOYER_PRIVATE
 
 Testnet uses the test token and entropy stand-in. Use `TestnetUSDT.mint(address, amount)` to fund a test account in six-decimal units. Reveal a test chest after its target block with `TestnetEntropy.reveal(id)`.
 
-For `npm run deploy:mainnet`, provide the mainnet signer and set all seven pricing and reserve variables explicitly.
+For `npm run deploy:mainnet`, provide the mainnet signer and set all pricing and reserve variables explicitly. The ignored `contracts/.env.mainnet.local` file can hold these values and the signer key. The deployer uses a separate journal for each combination of bytecode and settings.
 
 | Variable | Units |
 | --- | --- |
 | `ACCOUNT_KUB_WEI` | KUB wei |
 | `ACCOUNT_USDT_UNITS` | USDT base units, six decimals |
+| `CHEST_KUB_WEI` | KUB wei |
+| `CHEST_USDT_UNITS` | USDT base units, six decimals |
 | `RARE_KUB_WEI` | KUB wei |
 | `RARE_USDT_UNITS` | USDT base units, six decimals |
 | `EPIC_KUB_WEI` | KUB wei |
