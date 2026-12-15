@@ -9,7 +9,7 @@ import {HeroNFT} from "./HeroNFT.sol";
 import {IDurianEntropy} from "./IDurianEntropy.sol";
 import {Leaderboard} from "./Leaderboard.sol";
 
-contract NightMarket is Ownable, ReentrancyGuard {
+contract BrassHours is Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
     using Leaderboard for Leaderboard.Board;
 

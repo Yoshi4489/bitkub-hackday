@@ -89,7 +89,7 @@ describe('market', () => {
     expect(r).toMatchObject({ ok: true });
     if (r.ok) expect(r.txHashes).toHaveLength(2); // approve + list
     const [l] = await loadListings(chain);
-    expect(l.heroName).toBe('Canal Naga');
+    expect(l.heroName).toBe('Pipe Serpent');
     expect(l.mine).toBe(true);
     expect((await buyListing(chain, l)).ok).toBe(false); // own listing
 

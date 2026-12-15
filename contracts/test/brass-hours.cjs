@@ -43,7 +43,7 @@ async function contract(name, address) {
   };
 }
 
-describe("Night Market Duel", function () {
+describe("Brass Hours Duel", function () {
   let accounts, owner, alice, bob, token, entropy, game, nft, market;
 
   beforeEach(async function () {
@@ -51,7 +51,7 @@ describe("Night Market Duel", function () {
     [owner, alice, bob] = accounts;
     token = await deploy(owner, "TestnetUSDT");
     entropy = await deploy(owner, "TestnetEntropy");
-    game = await deploy(owner, "NightMarket", [token.address, entropy.address, owner, kubFee, usdtFee]);
+    game = await deploy(owner, "BrassHours", [token.address, entropy.address, owner, kubFee, usdtFee]);
     nft = await contract("HeroNFT", getAddress(await game.read("heroNFT")));
     market = await deploy(owner, "Market", [nft.address, owner]);
     await game.write(owner, "setMinMatchSeconds", [0]); // rate limit has its own tests below

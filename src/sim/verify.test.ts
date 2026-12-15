@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SCRIPTED_DECKS } from './decks';
 import { canonicalReplay } from './hash';
 import { STARTER_DECK } from './heroes';
-import { createMatch, matchResult, runMatch, step, MATCH_TICKS, STALL_HP } from './sim';
+import { createMatch, matchResult, runMatch, step, MATCH_TICKS, TOWER_HP } from './sim';
 import { botMatch } from './testkit';
 import { playCard, startMatch, verifyReplay } from './index';
 import type { MatchConfig } from './types';
@@ -65,11 +65,11 @@ describe('invalid decks and inputs', () => {
     ]);
     expect(junk.replayHash).toBe(base.replayHash);
   });
-  it('zero chili: a card is refused until chili arrives', () => {
+  it('zero steam: a card is refused until steam arrives', () => {
     const m = startMatch(cfg());
-    m.state.sides[0].chili = 0;
+    m.state.sides[0].steam = 0;
     const card = m.state.sides[0].hand[0];
-    expect(playCard(m, card, 0)).toEqual({ ok: false, reason: 'Not enough chili' });
+    expect(playCard(m, card, 0)).toEqual({ ok: false, reason: 'Not enough steam' });
     expect(m.state.inputs).toHaveLength(0);
     expect(playCard(m, 99, 0).ok).toBe(false); // not in hand
   });
@@ -82,20 +82,20 @@ describe('match ending', () => {
     for (let i = 0; i < ticks && !s.over; i++) step(s);
     return s;
   };
-  it('a broken enemy stall ends the match early with a player win', () => {
-    const s = run((m) => (m.sides[1].stallHp = 0), 1);
-    expect(matchResult(s)).toMatchObject({ won: true, reason: 'stall' });
+  it('a broken enemy tower ends the match early with a player win', () => {
+    const s = run((m) => (m.sides[1].towerHp = 0), 1);
+    expect(matchResult(s)).toMatchObject({ won: true, reason: 'tower' });
   });
-  it('a broken player stall is a loss', () => {
-    expect(matchResult(run((m) => (m.sides[0].stallHp = 0), 1))).toMatchObject({ won: false, reason: 'stall' });
+  it('a broken player tower is a loss', () => {
+    expect(matchResult(run((m) => (m.sides[0].towerHp = 0), 1))).toMatchObject({ won: false, reason: 'tower' });
   });
-  it('both stalls broken on the same tick is a loss for the player', () => {
-    expect(matchResult(run((m) => ((m.sides[0].stallHp = 0), (m.sides[1].stallHp = 0)), 1))).toMatchObject({ won: false, reason: 'stall' });
+  it('both towers broken on the same tick is a loss for the player', () => {
+    expect(matchResult(run((m) => ((m.sides[0].towerHp = 0), (m.sides[1].towerHp = 0)), 1))).toMatchObject({ won: false, reason: 'tower' });
   });
-  it('at 120 s the higher stall wins, and an exact tie is a loss', () => {
-    const win = run((m) => ((m.tick = MATCH_TICKS - 1), (m.sides[1].stallHp = STALL_HP - 1)), 1);
+  it('at 120 s the higher tower wins, and an exact tie is a loss', () => {
+    const win = run((m) => ((m.tick = MATCH_TICKS - 1), (m.sides[1].towerHp = TOWER_HP - 1)), 1);
     expect(matchResult(win)).toMatchObject({ won: true, reason: 'time', ticks: MATCH_TICKS });
-    const lose = run((m) => ((m.tick = MATCH_TICKS - 1), (m.sides[0].stallHp = STALL_HP - 1)), 1);
+    const lose = run((m) => ((m.tick = MATCH_TICKS - 1), (m.sides[0].towerHp = TOWER_HP - 1)), 1);
     expect(matchResult(lose)).toMatchObject({ won: false, reason: 'time' });
     const tie = run((m) => (m.tick = MATCH_TICKS - 1), 1);
     expect(matchResult(tie)).toMatchObject({ won: false, reason: 'time' });
@@ -103,7 +103,7 @@ describe('match ending', () => {
   it('no result before the end, and step() after the end changes nothing', () => {
     const s = createMatch(cfg());
     expect(matchResult(s)).toBeNull();
-    s.sides[1].stallHp = 0;
+    s.sides[1].towerHp = 0;
     step(s);
     const t = s.tick;
     step(s);

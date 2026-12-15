@@ -6,9 +6,9 @@ import type { Lane, MatchState, Side } from './types';
 
 /** Ticks between decisions, by AI level. */
 export const AI_THINK_EVERY = [50, 40, 30] as const;
-/** Chili the AI saves up to before it attacks (when not defending), by level. */
+/** Steam the AI saves up to before it attacks (when not defending), by level. */
 const PUSH_AT = [0, 7, 9] as const;
-/** An enemy this close to the AI's stall counts as a threat. */
+/** An enemy this close to the AI's tower counts as a threat. */
 const THREAT_DISTANCE = 55;
 
 export interface AiMove {
@@ -30,10 +30,10 @@ export function aiDecide(state: MatchState, side: Side, rand: () => number, leve
   if (state.tick < 10 || (state.tick - 10) % every !== 0) return null;
 
   const me = state.sides[side];
-  const affordable = me.hand.filter((id) => hero(id).cost <= me.chili);
+  const affordable = me.hand.filter((id) => hero(id).cost <= me.steam);
   if (affordable.length === 0) return null;
 
-  const myStall = side === 0 ? 0 : 100;
+  const myTower = side === 0 ? 0 : 100;
   const enemyCount = [0, 0, 0];
   const threat = [0, 0, 0];
   const mine = [0, 0, 0];
@@ -42,7 +42,7 @@ export function aiDecide(state: MatchState, side: Side, rand: () => number, leve
     if (u.side === side) mine[u.lane] += u.hp;
     else {
       enemyCount[u.lane]++;
-      if (Math.abs(u.pos - myStall) <= THREAT_DISTANCE) threat[u.lane] += u.hp;
+      if (Math.abs(u.pos - myTower) <= THREAT_DISTANCE) threat[u.lane] += u.hp;
     }
   }
 
@@ -63,8 +63,8 @@ export function aiDecide(state: MatchState, side: Side, rand: () => number, leve
     return { heroId: level === 2 && tank !== undefined ? tank : priciest, lane: worst };
   }
 
-  // Push: save chili, then hit the weakest-defended lane.
-  if (me.chili >= PUSH_AT[level]) {
+  // Push: save steam, then hit the weakest-defended lane.
+  if (me.steam >= PUSH_AT[level]) {
     return { heroId: priciest, lane: pickLane(enemyCount, 'min', rand) };
   }
   return null;

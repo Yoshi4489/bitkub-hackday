@@ -7,7 +7,7 @@ import { keccak256, stringToHex } from 'viem';
 
 export type Address = `0x${string}`;
 
-export const MAX_BATCH = 20; // NightMarket.MAX_BATCH
+export const MAX_BATCH = 20; // BrassHours.MAX_BATCH
 
 export interface MatchSubmission {
   replayHash: Address;
@@ -26,7 +26,7 @@ export interface Listing {
 }
 
 export interface GameChain {
-  // Account and ladder (NightMarket.sol)
+  // Account and ladder (BrassHours.sol)
   account(): Address | null; // connected wallet, or null
   hasAccount(addr: Address): Promise<boolean>;
   trophies(addr: Address): Promise<number>;

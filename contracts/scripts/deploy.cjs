@@ -30,7 +30,7 @@ async function deploy() {
   const key = process.env.DEPLOYER_PRIVATE_KEY;
   if (!key || !/^0x[0-9a-f]{64}$/i.test(key)) throw new Error("Set DEPLOYER_PRIVATE_KEY locally before deploying.");
   const account = privateKeyToAccount(key);
-  const owner = getAddress(process.env.NIGHT_MARKET_OWNER || account.address);
+  const owner = getAddress(process.env.BRASS_HOURS_OWNER || account.address);
   const accountKub = value("ACCOUNT_KUB_WEI", testnet ? parseEther("0.01").toString() : undefined);
   const accountUsdt = value("ACCOUNT_USDT_UNITS", testnet ? "10000" : undefined);
   const reserve = value("ENTROPY_RESERVE_WEI", testnet ? parseEther("0.02").toString() : undefined);
@@ -97,8 +97,8 @@ async function deploy() {
 
   const usdt = testnet ? await create("TestnetUSDT", []) : getAddress(MAINNET_USDT);
   const entropy = testnet ? await create("TestnetEntropy", []) : getAddress(MAINNET_ENTROPY);
-  const game = await create("NightMarket", [usdt, entropy, account.address, accountKub, accountUsdt]);
-  const { abi } = await artifacts.readArtifact("NightMarket");
+  const game = await create("BrassHours", [usdt, entropy, account.address, accountKub, accountUsdt]);
+  const { abi } = await artifacts.readArtifact("BrassHours");
   const nft = getAddress(await client.readContract({ address: game, abi, functionName: "heroNFT" }));
 
   const write = (label, functionName, args, amount) => send(label, (fees) =>

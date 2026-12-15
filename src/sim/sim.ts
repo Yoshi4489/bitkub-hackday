@@ -12,17 +12,17 @@ export const TICK_RATE = 20; // ticks per second
 export const MATCH_SECONDS = 120;
 export const MATCH_TICKS = MATCH_SECONDS * TICK_RATE;
 export const LANE_LENGTH = 100;
-export const STALL_HP = 1000;
-export const START_CHILI = 5;
-export const MAX_CHILI = 10;
-export const CHILI_TICKS = 28; // +1 chili every 1.4 s
+export const TOWER_HP = 1000;
+export const START_STEAM = 5;
+export const MAX_STEAM = 10;
+export const STEAM_TICKS = 28; // +1 steam every 1.4 s
 export const HAND_SIZE = 4;
 export const DECK_SIZE = 8;
-export const SPAWN_OFFSET = 3; // units spawn this far in front of their stall
-/** Each stall shoots the nearest enemy hero within this distance of it. */
-export const STALL_RANGE = 20;
-export const STALL_DAMAGE = 30;
-export const STALL_ATTACK_EVERY = 20;
+export const SPAWN_OFFSET = 3; // units spawn this far in front of their tower
+/** Each tower shoots the nearest enemy hero within this distance of it. */
+export const TOWER_RANGE = 20;
+export const TOWER_DAMAGE = 30;
+export const TOWER_ATTACK_EVERY = 20;
 export const STUN_CHANCE = 0.3;
 export const STUN_TICKS = 20;
 export const REFLECT_DAMAGE = 10;
@@ -31,7 +31,7 @@ export const SPLASH_RADIUS = 10;
 export const STOMP_RADIUS = 15;
 export const AURA_MULT = 1.2;
 
-const stallPos = (side: Side) => (side === 0 ? 0 : LANE_LENGTH);
+const towerPos = (side: Side) => (side === 0 ? 0 : LANE_LENGTH);
 const dirOf = (side: Side) => (side === 0 ? 1 : -1);
 const other = (side: Side): Side => (side === 0 ? 1 : 0);
 
@@ -55,9 +55,9 @@ export function validateDeck(deck: readonly number[]): string | null {
 function makeSide(deck: number[], state: MatchState): SideState {
   const order = shuffle([...deck], () => nextRandom(state));
   return {
-    stallHp: STALL_HP,
-    chili: START_CHILI,
-    chiliProgress: 0,
+    towerHp: TOWER_HP,
+    steam: START_STEAM,
+    steamProgress: 0,
     hand: order.slice(0, HAND_SIZE),
     queue: order.slice(HAND_SIZE),
     deck: [...deck],
@@ -91,7 +91,7 @@ export function canPlay(state: MatchState, side: Side, heroId: number, lane: num
   if (lane !== 0 && lane !== 1 && lane !== 2) return 'Bad lane';
   const s = state.sides[side];
   if (!s.hand.includes(heroId)) return 'Card not in hand';
-  if (s.chili < hero(heroId).cost) return 'Not enough chili';
+  if (s.steam < hero(heroId).cost) return 'Not enough steam';
   return null;
 }
 
@@ -101,7 +101,7 @@ export function applyPlay(state: MatchState, side: Side, heroId: number, lane: L
   if (err) return err;
   const s = state.sides[side];
   const h = hero(heroId);
-  s.chili -= h.cost;
+  s.steam -= h.cost;
   s.hand.splice(s.hand.indexOf(heroId), 1);
   s.queue.push(heroId);
   s.hand.push(s.queue.shift()!);
@@ -222,14 +222,14 @@ function hitUnit(state: MatchState, u: Unit, target: Unit) {
   }
 }
 
-function hitStall(state: MatchState, u: Unit) {
+function hitTower(state: MatchState, u: Unit) {
   const h = hero(u.heroId);
   let dmg = attackPower(state, u);
   if (h.trait === 'charge') dmg *= 2;
   u.charged = false;
   const side = other(u.side);
-  state.sides[side].stallHp = Math.max(0, state.sides[side].stallHp - dmg);
-  state.events.push({ t: 'stall', tick: state.tick, from: u.uid, side, dmg });
+  state.sides[side].towerHp = Math.max(0, state.sides[side].towerHp - dmg);
+  state.events.push({ t: 'tower', tick: state.tick, from: u.uid, side, dmg });
 }
 
 function stepUnit(state: MatchState, u: Unit) {
@@ -242,7 +242,7 @@ function stepUnit(state: MatchState, u: Unit) {
   const h = hero(u.heroId);
   const dir = dirOf(u.side);
   const near = nearestEnemy(state, u);
-  const stallDist = Math.abs(stallPos(other(u.side)) - u.pos);
+  const towerDist = Math.abs(towerPos(other(u.side)) - u.pos);
 
   if (near && near.d <= h.range) {
     if (u.cooldown === 0) {
@@ -252,10 +252,10 @@ function stepUnit(state: MatchState, u: Unit) {
     }
     return;
   }
-  if (stallDist <= h.range) {
+  if (towerDist <= h.range) {
     if (u.cooldown === 0) {
       if (h.trait === 'heal') heal(state, u);
-      hitStall(state, u);
+      hitTower(state, u);
       u.cooldown = h.attackEvery;
     }
     return;
@@ -265,30 +265,30 @@ function stepUnit(state: MatchState, u: Unit) {
 
   let move = h.speed / TICK_RATE;
   if (near) move = Math.min(move, near.d - h.range);
-  move = Math.min(move, stallDist - h.range);
+  move = Math.min(move, towerDist - h.range);
   if (move > 0) u.pos = Math.min(LANE_LENGTH, Math.max(0, u.pos + dir * move));
 }
 
-function stepStalls(state: MatchState) {
-  // Stalls fire on a fixed beat derived from the tick, so MatchState stays plain data.
-  if (state.tick % STALL_ATTACK_EVERY !== 0) return;
+function stepTowers(state: MatchState) {
+  // Towers fire on a fixed beat derived from the tick, so MatchState stays plain data.
+  if (state.tick % TOWER_ATTACK_EVERY !== 0) return;
   for (const side of [0, 1] as Side[]) {
-    const sp = stallPos(side);
+    const sp = towerPos(side);
     let best: Unit | null = null;
     let bestD = Infinity;
     for (const e of state.units) {
       if (e.side === side || e.hp <= 0) continue;
       const d = Math.abs(e.pos - sp);
-      if (d <= STALL_RANGE && d < bestD) {
+      if (d <= TOWER_RANGE && d < bestD) {
         best = e;
         bestD = d;
       }
     }
-    if (best) damageUnit(state, best, STALL_DAMAGE, null);
+    if (best) damageUnit(state, best, TOWER_DAMAGE, null);
   }
 }
 
-function endMatch(state: MatchState, winner: Side, reason: 'stall' | 'time') {
+function endMatch(state: MatchState, winner: Side, reason: 'tower' | 'time') {
   state.over = true;
   state.winner = winner;
   state.endReason = reason;
@@ -303,19 +303,19 @@ export function step(state: MatchState): void {
   if (move) applyPlay(state, 1, move.heroId, move.lane);
 
   for (const s of state.sides) {
-    if (s.chili >= MAX_CHILI) {
-      s.chiliProgress = 0;
+    if (s.steam >= MAX_STEAM) {
+      s.steamProgress = 0;
       continue;
     }
-    if (++s.chiliProgress >= CHILI_TICKS) {
-      s.chiliProgress = 0;
-      s.chili++;
+    if (++s.steamProgress >= STEAM_TICKS) {
+      s.steamProgress = 0;
+      s.steam++;
     }
   }
 
   // Iterate over a snapshot so spawns this tick act next tick.
   for (const u of [...state.units]) stepUnit(state, u);
-  stepStalls(state);
+  stepTowers(state);
 
   const alive: Unit[] = [];
   for (const u of state.units) {
@@ -326,11 +326,11 @@ export function step(state: MatchState): void {
 
   const [a, b] = state.sides;
   state.tick++;
-  if (a.stallHp <= 0 || b.stallHp <= 0) {
+  if (a.towerHp <= 0 || b.towerHp <= 0) {
     // Both broken on the same tick counts as a loss for the player.
-    endMatch(state, b.stallHp <= 0 && a.stallHp > 0 ? 0 : 1, 'stall');
+    endMatch(state, b.towerHp <= 0 && a.towerHp > 0 ? 0 : 1, 'tower');
   } else if (state.tick >= MATCH_TICKS) {
-    endMatch(state, a.stallHp > b.stallHp ? 0 : 1, 'time'); // a tie is a loss
+    endMatch(state, a.towerHp > b.towerHp ? 0 : 1, 'time'); // a tie is a loss
   }
 }
 
@@ -340,7 +340,7 @@ export function matchResult(state: MatchState): MatchResult | null {
     won: state.winner === 0,
     winner: state.winner,
     reason: state.endReason,
-    stallHp: [state.sides[0].stallHp, state.sides[1].stallHp],
+    towerHp: [state.sides[0].towerHp, state.sides[1].towerHp],
     ticks: state.tick,
     seconds: state.tick / TICK_RATE,
     replayHash: replayHash(state.config, state.inputs),

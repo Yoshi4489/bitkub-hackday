@@ -1,4 +1,4 @@
-# Night Market Duel contracts
+# Brass Hours Duel contracts
 
 Run these commands from `contracts/`.
 
@@ -11,7 +11,7 @@ npm run typecheck:chain
 
 ## Deploy
 
-Run `npm run deploy:testnet` with a funded testnet signer. Set `DEPLOYER_PRIVATE_KEY` in the local process environment, or store it in the ignored `.env.testnet.local` file for testnet. Set `NIGHT_MARKET_OWNER` to hand ownership to another wallet after setup. The script verifies the chain ID, reads the gas price for each legacy transaction, resumes from the ignored `.deployments/` journal, and exports confirmed addresses to `src/chain/deployments.json`.
+Run `npm run deploy:testnet` with a funded testnet signer. Set `DEPLOYER_PRIVATE_KEY` in the local process environment, or store it in the ignored `.env.testnet.local` file for testnet. Set `BRASS_HOURS_OWNER` to hand ownership to another wallet after setup. The script verifies the chain ID, reads the gas price for each legacy transaction, resumes from the ignored `.deployments/` journal, and exports confirmed addresses to `src/chain/deployments.json`.
 
 Testnet uses the test token and entropy stand-in. Use `TestnetUSDT.mint(address, amount)` to fund a test account in six-decimal units. Reveal a test chest after its target block with `TestnetEntropy.reveal(id)`.
 

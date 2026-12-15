@@ -163,7 +163,7 @@ describe('ranked deck ownership', () => {
   it('allows starters, rejects heroes the wallet does not own, accepts owned NFTs', async () => {
     const chain = await setup();
     expect(await checkRankedDeck(chain, DECK)).toBeNull();
-    expect(await checkRankedDeck(chain, [11, 11, 11, 11, 11, 11, 11, 11])).toMatch(/do not own Parade Elephant/);
+    expect(await checkRankedDeck(chain, [11, 11, 11, 11, 11, 11, 11, 11])).toMatch(/do not own Brass Elephant/);
     chain.mintTo(ME, 11);
     expect(await checkRankedDeck(chain, [11, ...DECK.slice(1)])).toBeNull();
   });

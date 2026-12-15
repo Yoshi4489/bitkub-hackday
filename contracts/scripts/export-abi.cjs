@@ -8,7 +8,7 @@ async function exportAbis() {
   mkdirSync(chainDirectory, { recursive: true });
   const definitions = [];
   for (const [name, binding] of [
-    ["NightMarket", "nightMarketAbi"],
+    ["BrassHours", "brassHoursAbi"],
     ["HeroNFT", "heroNftAbi"],
     ["Market", "marketAbi"],
     ["IDurianEntropy", "entropyAbi"],

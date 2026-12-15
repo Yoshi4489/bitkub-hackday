@@ -19,8 +19,8 @@ describe('balance', () => {
         const deck = d.arena >= 2 ? [...d.heroes].reverse() : [...STARTER_DECK];
         const { result } = botMatch({ deck, opponent: { deckId: d.id }, seed: seed * 7919 }, seed, 1);
         lengths.push(result.seconds);
-        dmg.push(2000 - result.stallHp[0] - result.stallHp[1]);
-        if (result.reason === 'stall') kos++;
+        dmg.push(2000 - result.towerHp[0] - result.towerHp[1]);
+        if (result.reason === 'tower') kos++;
         total += result.seconds;
         if (result.won) w++;
       }
@@ -29,7 +29,7 @@ describe('balance', () => {
     }
     const avg = lengths.reduce((a, b) => a + b, 0) / lengths.length;
     const early = lengths.filter((s) => s < 60).length;
-    console.log(rows.join('\n') + `\nAVG ${avg.toFixed(1)} s, under 60 s: ${early}/${lengths.length}, bot win rate ${(wins / lengths.length * 100).toFixed(0)}%, KOs ${kos}, avg stall dmg ${(dmg.reduce((a, b) => a + b, 0) / dmg.length).toFixed(0)}`);
+    console.log(rows.join('\n') + `\nAVG ${avg.toFixed(1)} s, under 60 s: ${early}/${lengths.length}, bot win rate ${(wins / lengths.length * 100).toFixed(0)}%, KOs ${kos}, avg tower dmg ${(dmg.reduce((a, b) => a + b, 0) / dmg.length).toFixed(0)}`);
     expect(avg).toBeGreaterThan(90);
   });
 });
