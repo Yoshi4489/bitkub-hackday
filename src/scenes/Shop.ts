@@ -23,41 +23,56 @@ export class Shop extends Phaser.Scene {
   private render() {
     this.tweens.killAll();
     this.children.removeAll(true);
-    header(this, 'Shop', 'Hero chests');
-    this.add.rectangle(W / 2, 504, W - 58, 716, C.panel).setStrokeStyle(3, BRASS);
-    idleChest(this, W / 2, 275, 1.25);
-    label(this, W / 2, 402, 'Hero Chest', 40, '#edbe73');
-    const odds = RARITY_ODDS;
-    label(this, W / 2, 461, `Common ${odds.common}%  ·  Rare ${odds.rare}%\nEpic ${odds.epic}%  ·  Legendary ${odds.legendary}%`, 25, MUTED);
+    const cx = W / 2;
+    const art = this.add.graphics();
+    art.fillStyle(0x161521).fillRect(0, 0, W, 1160);
+    for (let r = 350; r >= 20; r -= 15) {
+      art.fillStyle(0x3eaaad, 0.035).fillCircle(cx, 324, r);
+    }
+    for (const side of [-1, 1]) {
+      art.lineStyle(2, BRASS).lineBetween(cx + side * 165, 62, cx + side * 295, 62);
+      this.add.rectangle(cx + side * 302, 62, 11, 11, C.steam).setAngle(45);
+    }
+    label(this, cx, 58, 'Hero Chest', 49, '#ffdc95').setFontFamily('Georgia, serif').setFontStyle('bold');
+    idleChest(this, cx, 324, 1.63);
+
+    art.fillStyle(0x242333).fillRoundedRect(28, 553, W - 56, 109, 24);
+    for (const [i, rarity] of (['common', 'rare', 'epic', 'legendary'] as const).entries()) {
+      const x = 111 + i * 166;
+      const color = RARITY_COLOR[rarity];
+      if (i) art.lineStyle(2, 0x494456).lineBetween(x - 83, 577, x - 83, 638);
+      this.add.rectangle(x - 47, 587, 14, 14, color).setAngle(45);
+      label(this, x + 10, 585, RARITY_ODDS[rarity] + '%', 32).setFontStyle('bold');
+      label(this, x, 626, rarity[0].toUpperCase() + rarity.slice(1), 22, '#dad5e8');
+    }
     const count = player.account?.chests;
     const capacity = player.maxChests;
-    label(this, W / 2, 550, count === undefined || capacity === null
+    label(this, cx, 710, count === undefined || capacity === null
       ? (!player.address ? 'Connect to see your chests' : player.loading ? 'Checking inventory…' : 'Inventory unavailable')
-      : `${count} of ${capacity} chests available${player.error ? ' (last checked)' : ''}`, 32);
-
+      : `Chests   ${count} / ${capacity}${player.error ? ' (last checked)' : ''}`, 30, '#ffe2ab');
     if (!player.address) {
-      button(this, W / 2, 670, 'Connect wallet', () => this.perform(connectPlayer, 'Connecting wallet…'), { w: 570 });
+      button(this, cx, 800, 'Connect wallet', () => this.perform(connectPlayer, 'Connecting wallet…'), { w: 570, color: 0x12756e });
     } else if (player.account && !player.account.hasAccount) {
-      button(this, W / 2, 670, 'Create account', () => this.scene.start('CreateAccount'), { w: 570 });
+      button(this, cx, 800, 'Create account', () => this.scene.start('CreateAccount'), { w: 570, color: 0x12756e });
     } else if (player.pending) {
-      button(this, W / 2, 670, 'Resume pending chest', () => this.act(resumeChest), { w: 570, enabled: !player.busy, color: C.good });
-      label(this, W / 2, 773, 'A transaction was submitted. Resume it without starting another.', 23, MUTED, 535);
+      button(this, cx, 800, 'Resume pending chest', () => this.act(resumeChest), { w: 570, color: 0x12756e, enabled: !player.busy });
+      label(this, cx, 898, 'A transaction was submitted. Resume it without starting another.', 23, MUTED, 535);
     } else {
       const ready = Boolean(player.account?.hasAccount && !player.loading && !player.busy && !player.error);
-      button(this, W / 2, 665, 'Open chest', () => this.act(openChest), { w: 570, color: C.good, enabled: ready && Boolean(count) });
+      button(this, cx, 800, 'Open chest', () => this.act(openChest), { w: 570, color: 0x12756e, enabled: ready && Boolean(count) });
       const canBuy = ready && capacity !== null && count !== undefined && count < capacity;
       for (const [i, currency] of (['KUB', 'USDT'] as const).entries()) {
         const quote = player.chestPrice?.[currency];
         if (!quote || quote === '0') continue;
-        button(this, 218 + 284 * i, 775, `Buy · ${quote} ${currency}`, () => this.act(() => buyChest(currency)), {
-          w: 270, h: 78, size: 24, enabled: canBuy,
+        button(this, 218 + 284 * i, 898, `Buy · ${quote} ${currency}`, () => this.act(() => buyChest(currency), 'Confirm the purchase in your wallet.'), {
+          w: 270, h: 78, size: 24, color: 0x82481e, enabled: canBuy,
         });
       }
     }
     const status = player.error || this.notice || 'Win and save a ranked match to earn one chest.';
-    label(this, W / 2, 928, status, 25, player.error ? '#ffbc9c' : MUTED, 610);
+    label(this, cx, player.address ? 992 : 915, status, 25, player.error ? '#ffbc9c' : MUTED, 610);
     if (player.address) {
-      button(this, W / 2, 1040, player.loading ? 'Refreshing…' : 'Refresh inventory', () => {
+      button(this, cx, 1095, player.loading ? 'Refreshing…' : 'Refresh inventory', () => {
         this.notice = '';
         void refreshPlayer();
       }, { w: 430, h: 68, size: 25, enabled: !player.loading && !player.busy, color: C.panelLight });
@@ -70,10 +85,10 @@ export class Shop extends Phaser.Scene {
     if (this.scene.isActive()) this.render();
   }
 
-  private async act(work: () => Promise<ChestOutcome>) {
+  private async act(work: () => Promise<ChestOutcome>, message = 'Confirm in your wallet. Opening waits for the on-chain draw.') {
     this.notice = '';
     const wallet = player.address;
-    const result = await withWallet(this, work, 'Confirm in your wallet. Opening waits for the on-chain draw.');
+    const result = await withWallet(this, work, message);
     if (!this.scene.isActive()) return;
     if (wallet !== player.address) return this.render();
     if (result?.kind === 'open') return this.reveal(result.heroType);
