@@ -1,0 +1,115 @@
+# Project structure
+
+Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **A** gameplay, **B** on-chain, **C** product and delivery.
+
+## Folder tree
+
+```text
+bitkub-hackday/
+  README.md                 overview and doc index
+  AGENTS.md                 rules for AI coding agents
+  plan.md                   roadmap and tasks
+  THEME.md                  art guide (Brass Hours), art direction still open
+  docs/                     event rules, constraints, decisions, spec, ideas, this file
+  Art/                      source art library (Blender, previews). Not shipped to the browser
+  public/                   files served as-is
+    assets/
+      heroes/               12 hero sprites (png or webp), one per hero id
+      ui/                   buttons, frames, icons, chest art
+      arenas/               4 arena backgrounds
+      audio/                music and sound effects (ogg or mp3)
+  src/
+    main.ts                 Phaser game config and scene list
+    sim/                    pure TypeScript, no Phaser, no wallet. Runs in Node tests          (A)
+      types.ts              Hero, Unit, Lane, MatchState, PlayerInput, MatchResult
+      heroes.ts             the 12 heroes, data only
+      decks.ts              scripted opponent decks by arena, plus bot decks for PVP lists
+      sim.ts                step(state), runMatch(deck, opponent, inputs) -> MatchResult
+      ai.ts                 scripted opponent logic (also plays saved PVP decks)
+      hash.ts               canonical JSON and keccak256 replay hash
+      sim.test.ts           determinism and win-rule tests
+    scenes/                 Phaser scenes                                                       (A battle, C the rest)
+      Boot.ts               preload assets
+      Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, chests, top 10
+      Team.ts               collection, 8-slot battle deck, defense deck
+      Battle.ts             the match: lanes, hand, chili bar, unit rendering          (A)
+      Result.ts             win or loss, trophies, save to chain
+      CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
+      Chests.ts             open chests, show the new hero
+      Shop.ts               fixed-price heroes                                          (should)
+      Auction.ts            fixed-price player market                                   (stretch)
+    ui/                     reusable pieces: Card, Button, ChiliBar, TabBar, Toast, Modal
+    chain/                                                                              (B)
+      kub.ts                chain 96 and testnet 25925 definitions, legacy gas helper
+      wallet.ts             EIP-6963 and WalletConnect connect, account state, error 4001
+      contracts.ts          ABIs, addresses per network, typed read and write helpers
+      state.ts              cached account, trophies, chests, heroes (poll no faster than 12 s)
+    store/                  small client state shared by scenes (selected deck, session)
+    config.ts               network choice, fee display, feature flags (shop, auction)
+  contracts/                                                                            (B)
+    NightMarket.sol         account, ranked results, trophies, top 10, chests, buyHero
+    HeroNFT.sol             ERC-721 Enumerable, heroType per token, only NightMarket mints
+    Market.sol              fixed-price player market, pull payments (stretch)
+    mocks/                  test-only helpers
+  test/                     Hardhat tests for the contracts                              (B)
+  scripts/                  deploy.ts, setPrices.ts, verify.ts                           (B)
+  hardhat.config.ts         Hardhat 2, solidity 0.8.20+, evmVersion "istanbul", both networks
+  vite.config.ts
+  tsconfig.json
+  package.json
+  .env.example              variable names only, no values
+  .gitignore                node_modules, dist, .env, artifacts, cache
+  vercel.json               optional, only if routing needs it
+```
+
+## Boundaries that keep three people from colliding
+
+| Boundary | Rule |
+| --- | --- |
+| `src/sim/` | Imports nothing from Phaser or `chain/`. Same code runs in the browser and in Node tests, so replays can be verified. |
+| `src/chain/` | Imports nothing from Phaser. Scenes call its functions and show the result. |
+| `src/scenes/` | Never calls viem directly. Always goes through `chain/`. |
+| `contracts/` | Changes to an external function need a message to A and C, because the ABI in `chain/contracts.ts` follows it. |
+| `config.ts` | The only place that switches testnet and mainnet. |
+
+## The three interfaces to agree on first
+
+1. **Sim to chain (A and B):**
+   ```ts
+   type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2 };
+   type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
+   runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[]): MatchResult;
+   ```
+2. **Chain to scenes (B and C):** one object with `account`, `hasAccount`, `trophies`, `chests`, `heroes`, `defenseDeck`, and functions `connect()`, `createAccount(token)`, `submitMatches(results)`, `openChest()`, `setDefenseDeck(deck)`, `topTen()`, `opponents()`.
+3. **Assets (A and C):** hero sprites named `hero_<id>.png` for ids 0 to 11, so scenes need no mapping table.
+
+## Environment and config
+
+- `.env.example` lists names only: `VITE_NETWORK`, `VITE_WC_PROJECT_ID`, `VITE_NIGHTMARKET_ADDRESS`, `VITE_HERONFT_ADDRESS`, `DEPLOYER_PRIVATE_KEY` (local only, never committed), `KUB_RPC_URL`, `KUB_TESTNET_RPC_URL`.
+- Mainnet is chain 96, testnet is 25925. Legacy transactions only, with `gasPrice` read from the chain.
+- Dependencies, approved: `phaser`, `viem`, `vite`, `typescript`, `hardhat@2`, `@openzeppelin/contracts@5.0.2`, and a Hardhat 2 compatible test toolbox. Ask before adding anything else.
+
+## Scripts (package.json)
+
+| Script | Does |
+| --- | --- |
+| `dev` | Vite dev server |
+| `build` | Type-check and build for Vercel |
+| `test:sim` | Run the sim tests in Node |
+| `contracts:compile` | Hardhat compile with istanbul |
+| `contracts:test` | Hardhat tests |
+| `deploy:testnet` and `deploy:mainnet` | Run `scripts/deploy.ts` on the chosen network |
+
+## Git workflow
+
+- `main` always builds and deploys on Vercel.
+- Branches by owner: `a/sim`, `a/battle`, `b/contracts`, `b/wallet`, `c/ui`, `c/deploy`. Merge often.
+- Each person touches mostly their own folders (see the owner tags above), which keeps merges small.
+- The art library in `Art/` holds large `.blend` files. Export what the game needs into `public/assets/` as compressed png or webp, and do not import `.blend` files from `src/`.
+
+## Build order (matches the spec timeline)
+
+1. C: wallets and funds. B: Hardhat project that compiles. A: `sim/` with a Node test.
+2. A: `Battle` scene on placeholder shapes. C: `Boot`, `Lobby`, `Team`, `CreateAccount` shells and the Vercel deploy. B: testnet deploy.
+3. Wire `chain/` into `Lobby`, `CreateAccount` and `Result`. Chests and PVP lists next.
+4. Mainnet deploy at 15:30, then `Shop`, then `Auction` only if time remains.

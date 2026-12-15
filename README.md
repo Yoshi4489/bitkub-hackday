@@ -22,6 +22,7 @@ A lightweight 2D browser game for casual players. You play off-chain, then save 
 | --- | --- |
 | [docs/game-spec.md](docs/game-spec.md) | Night Market Duel: rules, heroes, accounts, pages, contracts, build plan |
 | [docs/idea-options.md](docs/idea-options.md) | Ideas we considered and why |
+| [docs/project-structure.md](docs/project-structure.md) | Folder layout, ownership and interfaces |
 | [docs/event-requirements.md](docs/event-requirements.md) | Official hackathon rules, confirmed vs unverified |
 | [docs/project-constraints.md](docs/project-constraints.md) | Our agreed internal constraints and scope |
 | [docs/decision-log.md](docs/decision-log.md) | Decisions, rejected options, open questions |
