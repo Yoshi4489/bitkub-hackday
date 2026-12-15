@@ -17,6 +17,7 @@
 | 12 | Onboarding: connect wallet, then create an account by paying a **one-time fee** in KUB or USDT. The account grants the 6 starter heroes. Replaces the earlier Day Pass idea. | Yoshi asked for a deposit-first account. A fee avoids holding player funds | 13:24, wording of "fee" proposed by Claude |
 | 13 | Pages: Team setup, Lobby, Shop, Auction (priority: Team and Lobby must, Shop should, Auction stretch) | Yoshi's page list; scope cut for the timeline | 13:26 |
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
+| 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
 
 ## Rejected
 | Option | Why |
@@ -30,6 +31,7 @@
 | Refundable deposit held by the contract | Custody of player funds, extra attack surface and legal risk |
 | Paid random chests | Loot-box and gambling risk, rules unverified |
 | Real-time PVP in the MVP | Needs a relay server, matchmaking and sync (2 to 3 extra hours) |
+| Vercel serverless battle verifier (re-runs a replay and signs the result) | Deferred, not rejected forever. It is a backend, so it is out for this phase. Results stay trust-based with a public replay hash. Could be added later to stop score cheating. |
 | Spin Siege, Ghost Royale, Fort Siege, Dive or Bank, Durian Drop and others | Not chosen. Kept in [idea-options.md](idea-options.md) |
 
 ## Open questions
