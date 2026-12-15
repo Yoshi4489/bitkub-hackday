@@ -2,7 +2,7 @@
 import { keccak256, stringToHex } from 'viem';
 import { describe, expect, it } from 'vitest';
 import { SCRIPTED_DECKS } from './decks';
-import { canonicalReplay } from './hash';
+import { canonicalReplay, parseReplay } from './hash';
 import { STARTER_DECK } from './heroes';
 import { createMatch, matchResult, runMatch, step, MATCH_TICKS, TOWER_HP } from './sim';
 import { botMatch } from './testkit';
@@ -14,8 +14,9 @@ const cfg = (over: Partial<MatchConfig> = {}): MatchConfig => ({ deck: [...START
 
 describe('replay hash', () => {
   it('is pinned: a change here means old replays no longer verify (bump REPLAY_VERSION)', () => {
-    const json = canonicalReplay(cfg(), [{ tick: 40, heroId: 0, lane: 1 }]);
+    const json = canonicalReplay(cfg({ replayVersion: 6 }), [{ tick: 40, heroId: 0, lane: 1 }]);
     expect(json).toBe('{"v":6,"seed":7,"aiLevel":1,"player":"0x00000000000000000000000000000000000000a1","deck":[0,1,2,3,4,7,0,2],"opponent":{"deckId":0},"inputs":[[40,0,1]]}');
+    expect(parseReplay(json).config.replayVersion).toBe(6);
     expect(keccak256(stringToHex(json))).toBe('0xb9f0be7a1f2a0ed8cda2ea158c6c43c8aca1b466ecee57d84ecf02252e020764');
   });
   it('is the same for a live match, a replay and a bot run', () => {

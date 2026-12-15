@@ -5,7 +5,7 @@ import { keccak256, stringToHex } from 'viem';
 import { validPlacement } from './arena';
 import type { MatchConfig, PlayerInput } from './types';
 
-export const REPLAY_VERSION = 6; // automatic ultimates
+export const REPLAY_VERSION = 7; // full-width bridge approaches
 const ZERO = '0x0000000000000000000000000000000000000000';
 
 export function canonicalReplay(config: MatchConfig, inputs: readonly PlayerInput[]): string {
@@ -33,14 +33,14 @@ export function replayHash(config: MatchConfig, inputs: readonly PlayerInput[]):
 /** Parse a canonical replay string back into config + inputs (for a replay viewer or verifier). */
 export function parseReplay(json: string): { config: MatchConfig; inputs: PlayerInput[] } {
   const r = JSON.parse(json);
-  if (r.v !== REPLAY_VERSION && r.v !== 5) throw new Error('Unsupported replay version');
+  if (r.v !== REPLAY_VERSION && r.v !== 6 && r.v !== 5) throw new Error('Unsupported replay version');
   const opponent =
     'deckId' in r.opponent
       ? { deckId: r.opponent.deckId as number }
       : { deck: r.opponent.deck as number[], address: r.opponent.address as `0x${string}` };
   return {
     config: { deck: r.deck, opponent, seed: r.seed, aiLevel: r.aiLevel, player: r.player,
-      ...(r.v === 5 ? { replayVersion: 5 as const } : {}) },
+      ...(r.v === 5 || r.v === 6 ? { replayVersion: r.v } : {}) },
     inputs: (r.inputs as number[][]).map(row => {
       if (row.length !== 3 && row.length !== 5) throw new Error('Bad deployment');
       const [tick, heroId, lane, x, pos] = row;

@@ -88,7 +88,7 @@ export type Opponent =
   | { deck: number[]; address?: `0x${string}` }; // PVP defense deck (or any custom deck)
 
 export interface MatchConfig {
-  replayVersion?: 5; // Only set when reading pre-ultimate replays.
+  replayVersion?: 5 | 6; // Older matches keep their original bridge routing.
   deck: number[]; // player's 8 hero ids
   opponent: Opponent;
   seed: number; // uint32, part of the replay

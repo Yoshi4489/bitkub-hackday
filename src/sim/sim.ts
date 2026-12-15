@@ -1,7 +1,7 @@
 // The deterministic battle sim. Pure TypeScript: no Phaser, no wallet, no Date,
 // no Math.random. Same config + same inputs => same result, in the browser and in Node.
 import { aiDecide } from './ai';
-import { advance, deployment, distance, opponentTower, pursue, validPlacement, waypoint } from './arena';
+import { advance, deployment, distance, opponentTower, pursue, validPlacement } from './arena';
 import { scriptedDeck } from './decks';
 import { replayHash } from './hash';
 import { HEROES, hero } from './heroes';
@@ -293,8 +293,9 @@ function stepUnit(state: MatchState, u: Unit) {
   // Healers keep patching allies while walking.
   if (h.trait === 'heal' && u.cooldown === 0 && heal(state, u)) u.cooldown = h.attackEvery;
 
-  const dest = near ? pursue(u, u.lane, near.e) : waypoint(u, u.lane, u.side);
-  advance(u, dest, h.speed / TICK_RATE, state.units);
+  const legacy = state.config.replayVersion !== undefined;
+  const dest = pursue(u, u.lane, near?.e ?? opponentTower(u.side), legacy);
+  advance(u, dest, h.speed / TICK_RATE, state.units, legacy);
 }
 
 function stepTowers(state: MatchState) {

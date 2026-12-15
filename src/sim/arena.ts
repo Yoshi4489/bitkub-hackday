@@ -48,9 +48,13 @@ export function deployment(p: Placement, lane: Lane, side: Side, units: readonly
 }
 
 /** Route to a bank first, then go straight down the deck before turning. */
-export function pursue(p: Placement, lane: Lane, target: Placement): Placement {
+export function pursue(p: Placement, lane: Lane, target: Placement, legacy = false): Placement {
   if ((p.pos <= LOW && target.pos <= LOW) || (p.pos >= HIGH && target.pos >= HIGH)) return target;
   const center = crossing(lane).x;
+  // Use the full deck width so two allies can approach side by side.
+  if (!legacy && onDeck(p.x, lane) && (p.pos < LOW || p.pos > HIGH)) {
+    return { x: p.x, pos: p.pos <= LOW ? HIGH : LOW };
+  }
   if (p.pos < LOW || p.pos > HIGH || !onDeck(p.x,lane)) {
     return { x: center, pos: p.pos < 50 ? LOW : HIGH };
   }
@@ -61,7 +65,7 @@ export function pursue(p: Placement, lane: Lane, target: Placement): Placement {
 export const waypoint = (p: Placement, lane: Lane, side: Side) => pursue(p,lane,opponentTower(side));
 
 /** Straight step, then progressively wider sidesteps. No displacement of a standing unit. */
-export function advance(u: Unit, target: Placement, speed: number, units: readonly Unit[]) {
+export function advance(u: Unit, target: Placement, speed: number, units: readonly Unit[], legacy = false) {
   const gap = distance(u,target);
   if (!gap) return;
   const k = Math.min(1,speed/gap);
@@ -73,6 +77,14 @@ export function advance(u: Unit, target: Placement, speed: number, units: readon
     u.pos = pos;
     return true;
   };
+  // Leave room for an ally already lined up to cross. If the shoulder is
+  // occupied too, fall through to normal steering instead of pushing anyone.
+  if (!legacy && !channel(u.pos) && (target.pos === LOW || target.pos === HIGH)
+      && !onDeck(u.x, u.lane)) {
+    const yieldToAlly = units.some(a => a.side === u.side && a.hp > 0
+      && onDeck(a.x, u.lane) && distance(a, u) < 10);
+    if (yieldToAlly && tryStep(u.x - Math.sign(dx) * speed, u.pos)) return;
+  }
   if (k === 1 ? tryStep(target.x,target.pos) : tryStep(u.x+dx, u.pos+dy)) return;
   const sign = u.uid % 2 ? 1 : -1;
   for (const turn of [sign,-sign]) {
