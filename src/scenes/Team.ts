@@ -1,7 +1,7 @@
 // Team: the 8-slot battle deck, the PVP defense deck, and the hero collection.
 // Tap a slot, then tap a hero in the collection to put it there.
 import Phaser from 'phaser';
-import { HEROES } from './sim-placeholder';
+import { HEROES } from '../ui/heroes';
 import { C, MUTED, W, button, header, heroCard, label, tabBar, toast, withWallet } from '../ui/ui';
 import { chain } from '../store/chain-stub';
 import { ownedHeroes, session } from '../store/session';
@@ -50,7 +50,7 @@ export class Team extends Phaser.Scene {
       });
     });
     const avg = this.deck.reduce((sum, h) => sum + HEROES[h].cost, 0) / this.deck.length;
-    label(this, W / 2, 600, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg chili ${avg.toFixed(1)}`, 24, MUTED);
+    label(this, W / 2, 600, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg steam ${avg.toFixed(1)}`, 24, MUTED);
     label(this, W / 2, 640, this.info, 22);
 
     // Collection
@@ -67,7 +67,7 @@ export class Team extends Phaser.Scene {
   private place(heroId: number) {
     this.deck[this.slot] = heroId;
     const h = HEROES[heroId];
-    this.info = `${h.name} (${h.rarity}): ${h.cost} chili, ${h.hp} HP, ${h.atk} atk. ${h.trait}`;
+    this.info = `${h.name} (${h.rarity}): ${h.cost} steam, ${h.hp} HP, ${h.atk} atk. ${h.trait}`;
     this.slot = (this.slot + 1) % 8;
     this.render();
   }

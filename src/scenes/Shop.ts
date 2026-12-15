@@ -1,7 +1,7 @@
 // Shop: chests in 3 tiers (decision 19). No direct hero sales.
 // Each chest shows its odds before you buy. Earned chests are opened here too.
 import Phaser from 'phaser';
-import { HEROES } from './sim-placeholder';
+import { HEROES } from '../ui/heroes';
 import { C, MUTED, W, button, header, heroCard, label, tabBar, toast, withWallet } from '../ui/ui';
 import { chain, type Token } from '../store/chain-stub';
 import { CHEST_MAX, CHEST_TIERS, chestTotal, winsToNextChest, type ChestInfo } from '../store/chests';

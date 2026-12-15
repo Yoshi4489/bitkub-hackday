@@ -53,3 +53,5 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] **Confirmed:** wallet connect in the app (KUB Wallet kit and MetaMask), friendly error 4001. Fallback at 15:00: copy the kit code and pair with Yoshi or Korn
 - [ ] **Confirmed, first:** install KUB Wallet and MetaMask, get about 1 KUB and a few USDT, register at developers.kubchain.com, ask organizers the open questions
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes
+
+- [x] Battlefield: loading screen, football-field arena, sim obstacles (replay v3), battle HUD, result screen with stats (features/battlefield)

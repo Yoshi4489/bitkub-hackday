@@ -4,7 +4,7 @@
 import { CHEST_MAX, HEROES_BY_RARITY, chestInfo, chestTotal, chestsForWin, type ChestCounts, type ChestTier } from './chests';
 
 export type Token = 'KUB' | 'USDT';
-export type MatchToSave = { won: boolean; replayHash: `0x${string}`; opponent: string; pvp: boolean };
+export type MatchToSave = { won: boolean; replayHash: `0x${string}`; opponent: string; pvp: boolean; replay?: string };
 export type Opponent = { address: string; trophies: number; deck: number[]; bot: boolean };
 export type Leader = { address: string; trophies: number };
 

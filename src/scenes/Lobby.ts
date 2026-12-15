@@ -1,6 +1,6 @@
 // Lobby: wallet status, rank and arena, play buttons and the top 10. Chests live in the Shop tab.
 import Phaser from 'phaser';
-import { C, MUTED, W, button, header, label, tabBar, toast, withWallet } from '../ui/ui';
+import { C, MUTED, W, button, fadeIn, fadeTo, header, label, tabBar, toast, withWallet } from '../ui/ui';
 import { chain, type Leader } from '../store/chain-stub';
 import { arenaFor, session, shortAddr, type Mode } from '../store/session';
 
@@ -12,6 +12,7 @@ export class Lobby extends Phaser.Scene {
   }
 
   create(data: { toast?: string }) {
+    fadeIn(this);
     this.render();
     if (data?.toast) toast(this, data.toast);
     chain.topTen().then((list) => {
@@ -74,6 +75,6 @@ export class Lobby extends Phaser.Scene {
     }
     session.mode = mode;
     session.opponent = null;
-    this.scene.start(mode === 'ranked-pvp' ? 'Opponents' : 'Battle');
+    fadeTo(this, mode === 'ranked-pvp' ? 'Opponents' : 'Battle');
   }
 }

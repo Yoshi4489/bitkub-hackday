@@ -1,20 +1,25 @@
 // Reusable UI pieces: text, buttons, hero cards, tab bar, toast and a wallet "busy" overlay.
 // Everything is drawn with shapes until Frong's UI art lands in public/assets/ui/.
 import Phaser from 'phaser';
-import { HEROES } from '../scenes/sim-placeholder';
+import { HEROES } from './heroes';
 
 export const W = 720;
 export const H = 1280;
 export const C = {
-  bg: 0x151026,
-  panel: 0x261d40,
-  panelLight: 0x3a2d5c,
-  accent: 0xff8a3d,
-  chili: 0xe53935,
-  good: 0x43a047,
-  player: 0x1e88e5,
-  rival: 0x8e24aa,
-  disabled: 0x4a4458,
+  // Brass Hours palette (THEME.md)
+  bg: 0x16161a, // smoke
+  panel: 0x343338, // cast iron
+  panelLight: 0x4d4a50,
+  accent: 0xff9125, // amber
+  steam: 0xedbe73, // polished brass: the steam colour
+  chili: 0xedbe73, // old key name, kept so older scenes compile
+  brass: 0xbb8546,
+  sepia: 0x615348,
+  wine: 0x622e24,
+  good: 0x6fa05a,
+  player: 0x4fc3c7, // friendly units: teal
+  rival: 0xd9503f, // enemy units: red
+  disabled: 0x3a383d,
 };
 export const TEXT = '#fff5e6';
 export const MUTED = '#b8a9d9';
@@ -77,6 +82,13 @@ export function heroCard(scene: Scene, x: number, y: number, heroId: number, o: 
   }
   return c;
 }
+
+/** Fade the camera out, then switch scene. */
+export function fadeTo(scene: Scene, key: string, data?: object, ms = 250) {
+  scene.cameras.main.once('camerafadeoutcomplete', () => scene.scene.start(key, data));
+  scene.cameras.main.fadeOut(ms, 22, 22, 26);
+}
+export const fadeIn = (scene: Scene, ms = 250) => scene.cameras.main.fadeIn(ms, 22, 22, 26);
 
 export function header(scene: Scene, title: string, subtitle?: string) {
   scene.add.rectangle(W / 2, 55, W, 110, C.panel);
