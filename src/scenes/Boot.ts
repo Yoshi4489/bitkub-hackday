@@ -5,6 +5,8 @@ import { HEROES } from '../sim';
 import { W, fadeTo } from '../ui/ui';
 import { drawGear } from '../ui/fx';
 import { BG, CREAM, GOLD, SOFT, background, box, btn, txt } from '../ui/brass';
+import { preloadHeroCommon } from '../ui/heroArt';
+import { preloadTowers } from '../ui/clocktower';
 
 const MIN_MS = 900; // show the brand for at least this long, even when everything is cached
 const BAR_W = 500;
@@ -53,8 +55,12 @@ export class Boot extends Phaser.Scene {
     });
 
     for (const { id } of HEROES) this.load.image(`hero_${id}`, `assets/heroes/hero_${id}.png`);
-    this.load.image('clocktower', 'assets/towers/clocktower.png');
-    for (let i = 0; i < 4; i++) this.load.image(`arena_${i}`, `assets/arenas/arena_${i}.jpg`);
+    preloadHeroCommon(this);
+    preloadTowers(this);
+    for (let i = 0; i < 4; i++) {
+      this.load.image(`arena_${i}`, `assets/arenas/arena_${i}.jpg`);
+      this.load.image(`battle_arena_${i}`, `assets/arena-renders/arena_${i}.jpg`);
+    }
   }
 
   create() {
@@ -63,9 +69,9 @@ export class Boot extends Phaser.Scene {
   }
 
   private describe(key: string): string {
-    if (key.startsWith('hero_')) return `Winding ${HEROES[Number(key.slice(5))]?.name ?? 'a hero'}…`;
-    if (key === 'clocktower') return 'Raising the Clocktower…';
-    if (key.startsWith('arena_')) return 'Polishing the arena…';
+    if (key.startsWith('hero_') || key.startsWith('battle_hero_')) return `Winding ${HEROES[Number(key.split('_').pop())]?.name ?? 'a hero'}…`;
+    if (key.startsWith('clocktower_')) return 'Raising the Clocktower…';
+    if (key.startsWith('arena_') || key.startsWith('battle_arena_')) return 'Polishing the arena…';
     return 'Loading…';
   }
 

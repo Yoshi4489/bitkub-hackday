@@ -100,8 +100,8 @@ describe('traits', () => {
     s.sides[0].steam = 10;
     // Disable the AI by giving it no steam income: place the enemy manually.
     const events: string[] = [];
-    s.units.push({ uid: 999, side: 1, heroId: b, lane: 0, pos: 50, hp: HEROES[b].hp, maxHp: HEROES[b].hp, cooldown: 0, stunned: 0, shield: HEROES[b].trait === 'shield', charged: HEROES[b].trait === 'charge', toLane: 0, shift: 0 });
-    s.units.push({ uid: 998, side: 0, heroId: a, lane: 0, pos: 40, hp: HEROES[a].hp, maxHp: HEROES[a].hp, cooldown: 0, stunned: 0, shield: HEROES[a].trait === 'shield', charged: HEROES[a].trait === 'charge', toLane: 0, shift: 0 });
+    s.units.push({ uid: 999, side: 1, heroId: b, lane: 0, pos: 50, hp: HEROES[b].hp, maxHp: HEROES[b].hp, cooldown: 0, stunned: 0, shield: HEROES[b].trait === 'shield', charged: HEROES[b].trait === 'charge', x: 25 });
+    s.units.push({ uid: 998, side: 0, heroId: a, lane: 0, pos: 40, hp: HEROES[a].hp, maxHp: HEROES[a].hp, cooldown: 0, stunned: 0, shield: HEROES[a].trait === 'shield', charged: HEROES[a].trait === 'charge', x: 25 });
     for (let i = 0; i < ticks; i++) {
       s.sides[1].steam = 0;
       s.sides[0].steam = 0;
@@ -125,8 +125,8 @@ describe('traits', () => {
   });
   it('mango monk heals', () => {
     const s = createMatch(cfg());
-    s.units.push({ uid: 900, side: 0, heroId: 1, lane: 2, pos: 20, hp: 100, maxHp: 300, cooldown: 0, stunned: 0, shield: false, charged: false, toLane: 2, shift: 0 });
-    s.units.push({ uid: 901, side: 0, heroId: 3, lane: 2, pos: 15, hp: 120, maxHp: 120, cooldown: 0, stunned: 0, shield: false, charged: false, toLane: 2, shift: 0 });
+    s.units.push({ uid: 900, side: 0, heroId: 1, lane: 1, pos: 20, hp: 100, maxHp: 300, cooldown: 0, stunned: 0, shield: false, charged: false, x: 75 });
+    s.units.push({ uid: 901, side: 0, heroId: 3, lane: 1, pos: 15, hp: 120, maxHp: 120, cooldown: 0, stunned: 0, shield: false, charged: false, x: 75 });
     step(s);
     expect(s.events.some((e) => e.t === 'heal')).toBe(true);
   });

@@ -8,3 +8,8 @@ cache
 typechain-types
 .vercel
 .e2e-accounts.local.json
+__pycache__/
+*.blend1
+game/tools/heroes/blender/draft/
+game/tools/arena/tower_meshes.npz
+game/tools/arena/clocktower/test-*.png

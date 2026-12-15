@@ -24,7 +24,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [x] 15 Dec 14:20 testnet smoke test passed on KUB Testnet (25925): create account, run sim match, submit replay, trophies 0 to 30, chest +1, top ten updated, replay verified off-chain (about 124k gas per result)
 - [x] Ranked scenes check deck ownership, bind canonical replays to the playing wallet, and save confirmed results with its `ResultQueue`.
 - [x] Phaser entry point starts the real scenes.
-- [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, steam, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
+- [ ] `src/sim/`: PVE and async PVP match logic: 2 bridge routes with free deployment, steam, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
 - [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): BrassHours and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
@@ -35,7 +35,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 ### Korn: UI/UX
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
 - [ ] **Vercel deploy (confirmed)** linked to `main`
-- [x] Battle scene runs the deterministic lane sim, including sidesteps, with touch controls and a portrait layout.
+- [x] Battle scene runs the deterministic lane sim, with bridge navigation, with touch controls and a portrait layout.
 - [x] Shop reads the single chest balance, cap and prices on-chain. A saved ranked win earns a chest when there is room. Open resumes a submitted request until settlement, reveals the actual hero NFT, and refreshes Team inventory.
 - [x] Redesign the Shop with a layered 2D clockwork chest, ticking lock, animated lid and four rarity odds. Checked the mobile Shop and ran the opening animation separately in desktop Chromium.
 - [x] Match the Shop and reward reveal to THEME.md with cast iron, brass, ivory and amber. Verified the Shop at 360 × 640 and the isolated reveal callback on desktop.
@@ -59,5 +59,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] **Confirmed, first:** install KUB Wallet and MetaMask, get about 1 KUB and a few USDT, register at developers.kubchain.com, ask organizers the open questions
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes
 
-- [x] Battlefield: loading screen, football-field arena, sim obstacles (replay v3), battle HUD, result screen with stats (features/battlefield)
+- [x] 3D arena, animated heroes, tower damage states, camera controls and 2D fallback
+- [x] Bridge navigation, unit spacing and replay v5 (decisions 29–30)
+- [x] Use the team Lobby, Team, Shop, Auction and Result UI with the 3D battle.
 - [x] Custom decks: up to 5 saved battle decks with rename/edit/delete, Rush and Fortress templates, deck picker in Lobby, validation and tests (features/custom-decks)

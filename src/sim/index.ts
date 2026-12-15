@@ -2,7 +2,7 @@
 //
 //   const m = startMatch({ deck, opponent: { deckId: 0 } });
 //   // in Phaser update(time, delta):  const events = update(m, delta);
-//   playCard(m, heroId, lane);      // on tap
+//   playCard(m, heroId, laneForX(point.x), point); // tap or drag
 //   getState(m);                    // draw units, hand, steam, tower HP
 //   result(m);                      // non-null once the match is over
 //
@@ -19,7 +19,7 @@ import {
   step,
   STEAM_TICKS,
 } from './sim';
-import type { Lane, MatchConfig, MatchResult, MatchState, Opponent, SimEvent, Unit } from './types';
+import type { Lane, Placement, MatchConfig, MatchResult, MatchState, Opponent, SimEvent, Unit } from './types';
 
 export * from './types';
 export { HEROES, STARTER_DECK, STARTER_HEROES, RARITY_ODDS, hero } from './heroes';
@@ -27,8 +27,7 @@ export { SCRIPTED_DECKS, BOT_DEFENSES, ARENAS, arenaFor, deckForArena, scriptedD
 export { runMatch, validateDeck, TICK_RATE, MATCH_TICKS, MATCH_SECONDS, TOWER_HP, MAX_STEAM, LANE_LENGTH, DECK_SIZE, HAND_SIZE } from './sim';
 export { replayHash, canonicalReplay, parseReplay } from './hash';
 export { verifyReplay } from './verify';
-export { OBSTACLES, SIDESTEP_TICKS } from './arena';
-export type { Obstacle } from './arena';
+export { crossing, deployment, laneForX, opponentTower, waypoint, LANES } from './arena';
 
 export interface Match {
   state: MatchState;
@@ -59,9 +58,9 @@ export function startMatch(opts: StartOptions): Match {
 
 export type PlayResult = { ok: true } | { ok: false; reason: string };
 
-/** Play a card from the player's hand onto a lane, at the current tick. */
-export function playCard(m: Match, heroId: number, lane: Lane): PlayResult {
-  const err = playerPlay(m.state, heroId, lane);
+/** Play a card from the player's hand at a point on your half. Omit spawn for the lane default. */
+export function playCard(m: Match, heroId: number, lane: Lane, spawn?: Placement): PlayResult {
+  const err = playerPlay(m.state, heroId, lane, spawn);
   return err ? { ok: false, reason: err } : { ok: true };
 }
 

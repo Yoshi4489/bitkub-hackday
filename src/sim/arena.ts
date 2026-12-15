@@ -1,63 +1,84 @@
-// The battlefield: 3 lanes, symmetric obstacles, and the simple route around them.
-// Pure data and helpers, part of the deterministic sim (no Phaser, no wallet).
-//
-//   pos 100  ---- rival Clocktower ----
-//   pos  73  [boiler]   .    [boiler]       <- flank obstacles
-//   pos  53  .       [gear]       .         <- centre obstacle
-//   pos  27  [boiler]   .    [boiler]       <- mirrored for the other side
-//   pos   0  ---- your Clocktower ----
-//
-// A unit that walks into an obstacle steps sideways into an adjacent lane that is free
-// at that spot, then keeps walking (and stays in the new lane). Obstacles are staggered so
-// at least one neighbour lane is always free, so nothing gets stuck. Both players and the
-// scripted AI use exactly the same rule because it lives in sim.ts movement.
-import type { Lane } from './types';
+// Navigation and deployment share the same bridge bounds as the battle preview.
+import type { Lane, Placement, Side, Unit } from './types';
 
-export type ObstacleKind = 'boiler' | 'gear';
+export const LANES: Lane[] = [0, 1];
+export const laneForX = (x: number): Lane => x < 50 ? 0 : 1;
+export const crossing = (lane: Lane): Placement => ({ x: lane === 0 ? 25 : 75, pos: 50 });
+export const opponentTower = (side: Side): Placement => ({ x: 50, pos: side === 0 ? 100 : 0 });
+export const distance = (a: Placement, b: Placement) =>
+  Math.sqrt((a.x - b.x) ** 2 + (a.pos - b.pos) ** 2);
 
-export interface Obstacle {
-  id: number;
-  lane: Lane;
-  from: number; // lane position where it starts (0 = your tower, 100 = rival tower)
-  to: number;
-  kind: ObstacleKind;
+// Channel spans z ±34, deck spans x ±49 in the model. Leave room for feet.
+const LOW = 45, HIGH = 55, HALF_DECK = 5;
+const onDeck = (x: number, lane: Lane) => Math.abs(x - crossing(lane).x) <= HALF_DECK;
+const channel = (pos: number) => pos > LOW && pos < HIGH;
+export const walkable = (p: Placement) => p.x >= 0 && p.x <= 100 && p.pos >= 0 && p.pos <= 100
+  && (!channel(p.pos) || onDeck(p.x, laneForX(p.x)));
+
+export function validPlacement(p: Placement, lane: Lane, side: Side) {
+  return Number.isFinite(p.x) && Number.isFinite(p.pos) && p.x >= 0 && p.x <= 100
+    && p.pos >= (side === 0 ? 0 : 50) && p.pos <= (side === 0 ? 50 : 100)
+    && laneForX(p.x) === lane;
 }
 
-export const OBSTACLES: readonly Obstacle[] = [
-  { id: 0, lane: 0, from: 27, to: 33, kind: 'boiler' },
-  { id: 1, lane: 2, from: 27, to: 33, kind: 'boiler' },
-  { id: 2, lane: 1, from: 47, to: 53, kind: 'gear' },
-  { id: 3, lane: 0, from: 67, to: 73, kind: 'boiler' },
-  { id: 4, lane: 2, from: 67, to: 73, kind: 'boiler' },
-];
-
-/** Units keep this far from an obstacle edge. */
-export const OBSTACLE_MARGIN = 1.5;
-/** Ticks a unit spends stepping sideways around an obstacle (0.4 s). It cannot act meanwhile. */
-export const SIDESTEP_TICKS = 8;
-
-const FREE_ZONE = OBSTACLE_MARGIN + 2; // a lane is "free" at pos if no obstacle is this close
-
-/** True if a unit could stand at `pos` in `lane` without touching an obstacle. */
-export function laneFree(lane: Lane, pos: number): boolean {
-  for (const o of OBSTACLES) if (o.lane === lane && pos >= o.from - FREE_ZONE && pos <= o.to + FREE_ZONE) return false;
-  return true;
+// Keep a melee pair within the shortest attack range (8). Allies need more space.
+function clear(p: Placement, side: Side, units: readonly Unit[], self?: Unit) {
+  return units.every(u => u === self || u.hp <= 0 || distance(p,u) >= (u.side === side ? 9 : 7.4));
 }
 
-/** How far a unit can still walk in `dir` (+1 toward 100, -1 toward 0) before an obstacle. Infinity if clear. */
-export function gapToObstacle(lane: Lane, pos: number, dir: 1 | -1): number {
-  let gap = Infinity;
-  for (const o of OBSTACLES) {
-    if (o.lane !== lane) continue;
-    if (dir === 1 && pos <= o.to) gap = Math.min(gap, Math.max(0, o.from - OBSTACLE_MARGIN - pos));
-    if (dir === -1 && pos >= o.from) gap = Math.min(gap, Math.max(0, pos - (o.to + OBSTACLE_MARGIN)));
+/** A water click moves to the near bank. Occupied points use the nearest free ring. */
+export function deployment(p: Placement, lane: Lane, side: Side, units: readonly Unit[]): Placement | null {
+  const base = walkable(p) ? p : { x: p.x, pos: side ? HIGH : LOW };
+  if (clear(base, side, units)) return base;
+  for (let r = 1; r <= 110; r++) {
+    const n = 8 * r;
+    let best: Placement | null = null;
+    for (let i = 0; i < n; i++) {
+      // Trace a square in integer offsets so replays don't depend on trig rounding.
+      const edge = Math.floor(i / (2*r)), t = i % (2*r) - r;
+      const x = base.x + [r, -t, -r, t][edge];
+      const pos = base.pos + [t, r, -t, -r][edge];
+      const q = {x, pos};
+      if (validPlacement(q,lane,side) && walkable(q) && clear(q,side,units)
+          && (!best || distance(base,q) < distance(base,best))) best = q;
+    }
+    if (best) return best;
   }
-  return gap;
+  return null;
 }
 
-/** Lane to step into when blocked, or null if neither neighbour is free (wait). uid parity picks the order in the centre lane. */
-export function sidestepLane(lane: Lane, pos: number, uid: number): Lane | null {
-  const options: Lane[] = lane === 0 ? [1] : lane === 2 ? [1] : uid % 2 === 0 ? [0, 2] : [2, 0];
-  for (const l of options) if (laneFree(l, pos)) return l;
-  return null;
+/** Route to a bank first, then go straight down the deck before turning. */
+export function pursue(p: Placement, lane: Lane, target: Placement): Placement {
+  if ((p.pos <= LOW && target.pos <= LOW) || (p.pos >= HIGH && target.pos >= HIGH)) return target;
+  const center = crossing(lane).x;
+  if (p.pos < LOW || p.pos > HIGH || !onDeck(p.x,lane)) {
+    return { x: center, pos: p.pos < 50 ? LOW : HIGH };
+  }
+  if (channel(target.pos) && onDeck(target.x,lane)) return target;
+  return { x: p.x, pos: target.pos > p.pos ? HIGH : LOW };
+}
+
+export const waypoint = (p: Placement, lane: Lane, side: Side) => pursue(p,lane,opponentTower(side));
+
+/** Straight step, then progressively wider sidesteps. No displacement of a standing unit. */
+export function advance(u: Unit, target: Placement, speed: number, units: readonly Unit[]) {
+  const gap = distance(u,target);
+  if (!gap) return;
+  const k = Math.min(1,speed/gap);
+  const dx = (target.x-u.x)*k, dy = (target.pos-u.pos)*k;
+  const tryStep = (x: number, pos: number) => {
+    const p = {x, pos};
+    if (!walkable(p) || !clear(p,u.side,units,u)) return false;
+    u.x = x;
+    u.pos = pos;
+    return true;
+  };
+  if (k === 1 ? tryStep(target.x,target.pos) : tryStep(u.x+dx, u.pos+dy)) return;
+  const sign = u.uid % 2 ? 1 : -1;
+  for (const turn of [sign,-sign]) {
+    if (tryStep(u.x+(dx-turn*dy)*.7071, u.pos+(dy+turn*dx)*.7071)) return;
+  }
+  for (const turn of [sign,-sign]) {
+    if (tryStep(u.x-turn*dy, u.pos+turn*dx)) return;
+  }
 }

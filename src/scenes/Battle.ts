@@ -1,10 +1,10 @@
-// The match, drawn on a football-field style arena: one rectangle, two Clocktowers at the ends,
-// three lanes, a halfway line and deployment boxes. Obstacles are real: they live in the sim
-// (src/sim/arena.ts) and units step around them. This scene only draws what the sim says and
-// sends the player's taps to it (playCard). Same sim, same rules, for you and the AI.
+import { Arena3D, preloadArena } from '../ui/arena3d';
 import Phaser from 'phaser';
+import { makeHeroAnims, preloadHeroAtlases } from '../ui/heroArt';
+import { towerStage } from '../ui/clocktower';
+import { BattleAudio } from '../ui/battleAudio';
 import {
-  HEROES, MATCH_TICKS, MAX_STEAM, OBSTACLES, SIDESTEP_TICKS, TICK_RATE, TOWER_HP,
+  HEROES, MATCH_TICKS, MAX_STEAM, deployment, laneForX, opponentTower, waypoint, type Placement, TICK_RATE, TOWER_HP,
   getState, playCard, update as simUpdate, tick as simTick,
   type MatchView, type Side, type SimEvent, type UnitView,
 } from '../sim';
@@ -20,14 +20,14 @@ const FIELD_L = 20;
 const FIELD_R = 700;
 const FIELD_TOP = 205; // lane position 100 (rival Clocktower end)
 const FIELD_BOT = 880; // lane position 0 (your Clocktower end)
-const LANE_W = (FIELD_R - FIELD_L) / 3;
+const VIEW_H = 1000;
 const PPU = (FIELD_BOT - FIELD_TOP) / 100; // pixels per lane unit
-const laneX = (lane: number) => FIELD_L + LANE_W * (lane + 0.5);
+const screenX = (x: number) => FIELD_L + (FIELD_R - FIELD_L) * x / 100;
 const posY = (pos: number) => FIELD_BOT - pos * PPU;
+const project = (p: Placement) => ({ x: screenX(p.x), y: posY(p.pos) });
 const TOWER_X = W / 2;
-const TOWER_Y: Record<Side, number> = { 0: 945, 1: 152 };
-const UNIT_BOX = 76; // sprites fit inside this square
-const IVORY = 0xf7dca0;
+const TOWER_Y: Record<Side, number> = { 0: 884, 1: 136 };
+type Point = { x: number; y: number };
 
 interface Stats {
   deployed: number;
@@ -40,21 +40,34 @@ interface Stats {
 interface UnitNode {
   c: Phaser.GameObjects.Container;
   bar: Phaser.GameObjects.Graphics;
-  img: Phaser.GameObjects.Image | null;
+  img: Phaser.GameObjects.Sprite | null;
+  key: string;
+  face: string;
+  busyUntil: number;
+  walkingUntil: number;
+  stepAt: number;
   side: Side;
   heroId: number;
   hp: number;
   maxHp: number;
-  fresh: boolean;
+  ground: Point;
+  action: string;
+  actionAt: number;
+  yaw: number;
+  flashUntil: number;
 }
 
 export class Battle extends Phaser.Scene {
+  private entry = 0;
+  private board: Arena3D | null = null;
+  private fallen = new Set<UnitNode>();
   private setup!: BattleSetup;
+  private audio!: BattleAudio;
+  private towerImages: Partial<Record<Side, Phaser.GameObjects.Image>> = {};
   private nodes = new Map<number, UnitNode>();
   private sideOf = new Map<number, Side>();
   private stats!: Stats;
   private selected: number | null = null; // index into the hand
-  private hoverLane: number | null = null;
   private handKey = '';
   private cards: Phaser.GameObjects.Container[] = [];
   private ended = false;
@@ -67,7 +80,6 @@ export class Battle extends Phaser.Scene {
   private steamText!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private modal: Phaser.GameObjects.GameObject[] = [];
-  private entry = 0;
 
   constructor() {
     super('Battle');
@@ -75,128 +87,156 @@ export class Battle extends Phaser.Scene {
 
   async create() {
     const entry = ++this.entry;
-    // Scene objects are reused between matches, so reset every field here.
-    this.nodes = new Map();
-    this.sideOf = new Map();
-    this.stats = { deployed: 0, kills: 0, lost: 0, damageDealt: 0, towerDamage: 0 };
-    this.selected = null;
-    this.hoverLane = null;
-    this.handKey = '';
-    this.cards = [];
     this.ended = true;
-    this.modal = [];
-    const loading = label(this, W / 2, 540, 'Preparing match…', 31);
-    const back = button(this, W / 2, 650, 'Back to Lobby', () => fadeTo(this, 'Lobby'), { w: 440, color: C.panelLight });
-    const active = () => entry === this.entry && this.scene.isActive();
+    this.board = null;
+    let cancelled = false;
+    const loading = label(this, W / 2, 540, 'Preparing match…', 31, TEXT, W - 60);
+    const back = button(this, W / 2, 650, 'Back to Lobby', () => {
+      cancelled = true;
+      fadeTo(this, 'Lobby');
+    }, { w: 440, color: C.panelLight });
+    const active = () => !cancelled && entry === this.entry && this.scene.isActive();
     try {
       const setup = await setupBattle();
       if (!active()) return;
       this.setup = setup;
     } catch (error) {
-      if (active()) loading.setText((error as Error).message || 'Could not start the match.');
+      if (active()) loading.setText(error instanceof Error ? error.message : 'Could not start the match.');
       return;
     }
-    loading.destroy();
-    back.destroy();
-    this.ended = false;
 
+    const ids = this.setup.match.state.sides.flatMap(s => s.deck);
+    preloadArena(this, ids);
+    preloadHeroAtlases(this, ids);
+    const ready = () => {
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, clean);
+      if (!active()) return;
+      loading.destroy();
+      back.destroy();
+      this.startBattle();
+    };
+    const clean = () => this.load.off(Phaser.Loader.Events.COMPLETE, ready);
+    if (this.load.list.size > 0) {
+      loading.setText('Loading arena…');
+      this.load.once(Phaser.Loader.Events.COMPLETE, ready);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, clean);
+      this.load.start();
+    } else {
+      ready();
+    }
+  }
+
+  private startBattle() {
+    // Scene objects are reused between matches, so reset every field here.
+    this.nodes = new Map();
+    this.sideOf = new Map();
+    this.stats = { deployed: 0, kills: 0, lost: 0, damageDealt: 0, towerDamage: 0 };
+    this.selected = null;
+    this.handKey = '';
+    this.cards = [];
+    this.ended = false;
+    this.modal = [];
+    this.audio = new BattleAudio(this);
+    this.towerImages = {};
     fadeIn(this);
-    this.drawBackground();
-    this.drawField();
-    this.drawObstacles();
-    this.lanesFx = this.add.graphics().setDepth(1);
+    this.fallen.clear();
+    this.board = Arena3D.open(this, this.setup.match.state.sides.flatMap(s => s.deck), this.setup.arena);
+    if (!this.board) this.drawBackground();
+    this.lanesFx = this.add.graphics().setDepth(4);
     this.towerBars = this.add.graphics().setDepth(3);
-    this.makeTower(0);
-    this.makeTower(1);
+    this.towers = { 0: null, 1: null };
+    if (!this.board) {
+      this.makeTower(0);
+      this.makeTower(1);
+    }
+    this.add.rectangle(W / 2, 1140, W, 280, C.bg).setDepth(10);
     this.hud = this.add.graphics().setDepth(10);
     this.makeHud();
 
-    // One touch area over the whole field: tap a lane on your half to deploy the selected card.
-    const field = this.add.rectangle((FIELD_L + FIELD_R) / 2, (FIELD_TOP + FIELD_BOT) / 2, FIELD_R - FIELD_L, FIELD_BOT - FIELD_TOP, 0, 0.001).setInteractive();
-    const laneAt = (p: Phaser.Input.Pointer) => Phaser.Math.Clamp(Math.floor((p.worldX - FIELD_L) / LANE_W), 0, 2);
-    field.on('pointermove', (p: Phaser.Input.Pointer) => (this.hoverLane = this.selected === null ? null : laneAt(p)));
-    field.on('pointerout', () => (this.hoverLane = null));
-    field.on('pointerup', (p: Phaser.Input.Pointer) => this.tapField(laneAt(p), p.worldY));
+    this.setupControls();
+  }
+
+  private setupControls() {
+    const world = this.cameras.main.setViewport(0, 0, W, VIEW_H);
+    const ui = this.cameras.add(0, 0, W, 1280);
+    // The hand, header, toasts and dialogs use screen coordinates even when the board turns.
+    const filter = () => {
+      for (const obj of this.children.list) {
+        const depth = 'depth' in obj && typeof obj.depth === 'number' ? obj.depth : 0;
+        const fixed = (depth >= 10 && depth <= 24) || (depth >= 1000 && depth < 4000);
+        obj.cameraFilter = fixed ? world.id : ui.id;
+      }
+    };
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, filter);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.POST_UPDATE, filter));
+
+    this.input.mouse?.disableContextMenu();
+    let angle = 0;
+    const reset = () => {
+      this.board?.reset();
+      angle = 0;
+      world.setScroll(0, 0).setZoom(1).setRotation(angle);
+    };
+    this.input.keyboard?.on('keydown-ZERO', reset);
+    const blocked = () => this.ended || this.modal.length > 0;
+    const limitPan = () => world.setScroll(
+      Phaser.Math.Clamp(world.scrollX, -W / 2, W / 2),
+      Phaser.Math.Clamp(world.scrollY, -VIEW_H / 2, VIEW_H / 2),
+    );
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      if (blocked() || p.y >= VIEW_H) return;
+      if (this.board) return this.board.magnify(p, dy);
+      const at = world.getWorldPoint(p.x, p.y);
+      const zoom = Phaser.Math.Clamp(world.zoom * Math.exp(-dy * .0013), 1, 3);
+      const ratio = 1 - world.zoom / zoom;
+      world.scrollX += (at.x - world.scrollX - W / 2) * ratio;
+      world.scrollY += (at.y - world.scrollY - VIEW_H / 2) * ratio;
+      world.setZoom(zoom);
+      limitPan();
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (blocked() || p.y >= VIEW_H) return;
+      const dx = p.x - p.prevPosition.x, dy = p.y - p.prevPosition.y;
+      if (this.board) {
+        if (p.rightButtonDown()) this.board.orbit(dx, dy);
+        if (p.middleButtonDown()) this.board.pan(dx, dy);
+        return;
+      }
+      if (p.rightButtonDown()) {
+        angle += dx * .007;
+        world.setRotation(angle);
+      }
+      if (p.middleButtonDown()) {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        world.scrollX -= (c * dx + s * dy) / world.zoom;
+        world.scrollY -= (c * dy - s * dx) / world.zoom;
+        limitPan();
+      }
+    });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (blocked() || p.button !== 0 || over.length || this.selected === null) return;
+      const point = this.fieldPoint(p);
+      if (point) this.tapField(point);
+    });
+  }
+
+  private fieldPoint(p: Phaser.Input.Pointer): Placement | null {
+    if (p.y < 0 || p.y >= VIEW_H || p.x < 0 || p.x > W) return null;
+    const at = this.board?.pick(p) ?? this.cameras.main.getWorldPoint(p.x, p.y);
+    if (at.x < FIELD_L || at.x > FIELD_R || at.y < FIELD_TOP || at.y > FIELD_BOT) return null;
+    return { x: (at.x - FIELD_L) * 100 / (FIELD_R - FIELD_L), pos: (FIELD_BOT - at.y) / PPU };
   }
 
   // ---------------------------------------------------------------- static scenery
 
   private drawBackground() {
-    const key = `arena_${this.setup.arena}`;
+    const key = `battle_arena_${this.setup.arena}`;
     if (this.textures.exists(key)) {
+      this.add.image(W / 2, VIEW_H / 2, key).setDisplaySize(2300, 2600).setTint(0x454045);
       const bg = this.add.image(W / 2, 640, key);
       bg.setScale(Math.max(W / bg.width, 1280 / bg.height));
     }
-    this.add.rectangle(W / 2, 640, W, 1280, C.bg, 0.55);
-  }
-
-  /** The football-field markings: stripes, border, halfway line, centre circle, deployment boxes. */
-  private drawField() {
-    const g = this.add.graphics();
-    const w = FIELD_R - FIELD_L;
-    const h = FIELD_BOT - FIELD_TOP;
-    g.fillStyle(C.panel, 0.55);
-    g.fillRect(FIELD_L, FIELD_TOP, w, h);
-    for (let i = 0; i < 10; i += 2) {
-      g.fillStyle(IVORY, 0.05);
-      g.fillRect(FIELD_L, FIELD_TOP + (h / 10) * i, w, h / 10); // mown-lawn style bands
-    }
-    // Deployment boxes at both ends, tinted by owner
-    g.fillStyle(C.player, 0.12);
-    g.fillRect(FIELD_L + 40, posY(20), w - 80, posY(0) - posY(20));
-    g.fillStyle(C.rival, 0.12);
-    g.fillRect(FIELD_L + 40, posY(100), w - 80, posY(80) - posY(100));
-    g.lineStyle(3, IVORY, 0.55);
-    g.strokeRect(FIELD_L + 40, posY(20), w - 80, posY(0) - posY(20));
-    g.strokeRect(FIELD_L + 40, posY(100), w - 80, posY(80) - posY(100));
-    // Lane dividers (dashed), halfway line, centre circle
-    g.fillStyle(IVORY, 0.3);
-    for (const x of [FIELD_L + LANE_W, FIELD_L + LANE_W * 2])
-      for (let y = FIELD_TOP + 8; y < FIELD_BOT - 8; y += 26) g.fillRect(x - 2, y, 4, 14);
-    g.lineStyle(4, IVORY, 0.7);
-    g.lineBetween(FIELD_L, posY(50), FIELD_R, posY(50));
-    g.strokeCircle(W / 2, posY(50), 66);
-    g.fillStyle(IVORY, 0.8);
-    g.fillCircle(W / 2, posY(50), 6);
-    g.lineStyle(6, IVORY, 0.85);
-    g.strokeRect(FIELD_L, FIELD_TOP, w, h);
-    g.setDepth(0);
-  }
-
-  /** Obstacles from the sim: brass-rimmed boilers on the flanks, a hazard-striped gear barricade in the middle. */
-  private drawObstacles() {
-    for (const o of OBSTACLES) {
-      const x = laneX(o.lane);
-      const top = posY(o.to);
-      const hgt = (o.to - o.from) * PPU;
-      const wd = LANE_W - 36;
-      const c = this.add.container(x, top + hgt / 2).setDepth(posY((o.from + o.to) / 2));
-      const g = this.add.graphics();
-      g.fillStyle(0x000000, 0.4);
-      g.fillRoundedRect(-wd / 2 + 6, -hgt / 2 + 8, wd, hgt + 8, 10); // shadow
-      g.fillStyle(0x2a292d, 1);
-      g.fillRoundedRect(-wd / 2, -hgt / 2 - 6, wd, hgt + 12, 10);
-      g.lineStyle(4, C.brass, 1);
-      g.strokeRoundedRect(-wd / 2, -hgt / 2 - 6, wd, hgt + 12, 10);
-      if (o.kind === 'gear') {
-        // hazard stripes
-        const rect = new Phaser.Geom.Rectangle(-wd / 2 + 6, -hgt / 2 - 1, wd - 12, hgt + 2);
-        g.fillStyle(C.accent, 0.9);
-        for (let sx = rect.x - 20; sx < rect.right; sx += 34) g.fillPoints([{ x: Math.max(sx, rect.x), y: rect.bottom }, { x: Math.min(sx + 16, rect.right), y: rect.bottom }, { x: Math.min(sx + 36, rect.right), y: rect.y }, { x: Math.max(sx + 20, rect.x), y: rect.y }], true);
-      } else {
-        g.fillStyle(C.brass, 0.9);
-        g.fillCircle(0, 0, hgt * 0.34); // pressure gauge
-        g.lineStyle(2, 0x16161a, 1);
-        g.strokeCircle(0, 0, hgt * 0.34);
-        g.lineBetween(0, 0, hgt * 0.22, -hgt * 0.16);
-      }
-      g.fillStyle(C.steam, 1); // rivets
-      for (const rx of [-wd / 2 + 10, wd / 2 - 10]) g.fillCircle(rx, 0, 3.5);
-      c.add(g);
-      const glow = this.add.circle(wd / 2 - 24, -hgt / 2 + 4, 4, C.accent, 1);
-      this.tweens.add({ targets: glow, alpha: 0.25, duration: 700 + o.id * 90, yoyo: true, repeat: -1 });
-      c.add(glow);
-    }
+    this.add.rectangle(W / 2, 640, W, 1280, C.bg, 0.13);
   }
 
   private makeTower(side: Side) {
@@ -204,11 +244,13 @@ export class Battle extends Phaser.Scene {
     const y = TOWER_Y[side];
     const col = side === 0 ? C.player : C.rival;
     const parts: Phaser.GameObjects.GameObject[] = [
-      this.add.ellipse(0, 40, 170, 38, col, 0.35).setStrokeStyle(4, col, 0.9),
+      this.add.ellipse(0, 73, 173, 62, col, 0.35).setStrokeStyle(4, col, 0.9),
     ];
-    if (this.textures.exists('clocktower')) {
-      const img = this.add.image(0, 0, 'clocktower');
-      img.setScale(118 / img.height);
+    const key = side === 0 ? 'clocktower_intact-rear' : 'clocktower_intact';
+    if (this.textures.exists(key)) {
+      const img = this.add.image(0, 0, key);
+      this.towerImages[side] = img;
+      img.setScale(228 / img.height);
       if (side === 1) img.setTint(0xffc4b8);
       parts.push(img);
     } else {
@@ -221,17 +263,25 @@ export class Battle extends Phaser.Scene {
 
   private makeHud() {
     button(this, 58, 62, '✕', () => this.askLeave(), { w: 84, h: 70, color: C.panelLight, size: 30 }).setDepth(20);
-    this.timerText = label(this, W / 2, 62, '2:00', 34).setDepth(21);
+    const sound = label(this, 610, 125, '', 22, TEXT).setDepth(21).setPadding(12).setInteractive({useHandCursor:true});
+    const refresh = () => sound.setText(this.sound.mute ? '♪ OFF' : '♪ ON');
+    refresh();
+    sound.on('pointerup', () => {
+      this.sound.mute = !this.sound.mute;
+      refresh();
+      this.audio.play('pick');
+    });
+    this.timerText = label(this, 176, 58, '2:00', 34).setDepth(21);
     const modeName = { practice: 'Practice', 'ranked-pve': 'Ranked', 'ranked-pvp': 'Ranked PVP' }[this.modeKey()];
     label(this, W - 110, 48, modeName, 24, TEXT).setDepth(21);
     label(this, W - 110, 82, `${this.setup.arenaName}`, 20, MUTED).setDepth(21);
-    label(this, 150, 98, `vs ${this.setup.opponentName}`, 20, MUTED).setDepth(21).setAlpha(0.9);
+    label(this, 133, 135, `vs ${this.setup.opponentName}`, 20, TEXT, 226).setDepth(21);
     this.towerText = [
-      label(this, W / 2, 0, '', 26, '#ffffff').setDepth(22).setStroke('#16161a', 5),
-      label(this, W / 2, 0, '', 26, '#ffffff').setDepth(22).setStroke('#16161a', 5),
+      label(this, W / 2, 0, '', 26, '#ffffff').setDepth(3).setStroke('#16161a', 5),
+      label(this, W / 2, 0, '', 26, '#ffffff').setDepth(3).setStroke('#16161a', 5),
     ];
     this.steamText = label(this, 56, 1033, '', 34, '#16161a').setDepth(21);
-    this.hint = label(this, W / 2, posY(32), 'Pick a card, then tap a lane', 26, TEXT).setDepth(5000).setStroke('#16161a', 6).setAlpha(0.95);
+    this.hint = label(this, 140, 954, 'Pick a card to deploy', 23, TEXT).setDepth(21).setStroke('#16161a', 6).setAlpha(0.95);
   }
 
   private modeKey(): 'practice' | 'ranked-pve' | 'ranked-pvp' {
@@ -243,16 +293,21 @@ export class Battle extends Phaser.Scene {
     const g = this.hud;
     g.clear();
 
+    // Contrast against the animated scene, independent of camera orientation.
+    g.fillStyle(C.bg, .82);
+    g.fillRoundedRect(12, 111, 245, 46, 12);
+    g.fillRoundedRect(508, 17, 198, 135, 17);
+
     // Timer dial: a brass ring that unwinds, turning wine-red in the last 15 s
     const frac = v.timeLeft / (MATCH_TICKS / TICK_RATE);
     const urgent = v.timeLeft <= 15;
     g.fillStyle(C.bg, 0.9);
-    g.fillCircle(W / 2, 62, 46);
+    g.fillCircle(176, 58, 40);
     g.lineStyle(6, C.brass, 1);
-    g.strokeCircle(W / 2, 62, 46);
+    g.strokeCircle(176, 58, 46);
     g.lineStyle(7, urgent ? C.rival : C.accent, 1);
     g.beginPath();
-    g.arc(W / 2, 62, 38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac, false);
+    g.arc(176, 58, 33, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac, false);
     g.strokePath();
     const secs = Math.ceil(v.timeLeft);
     this.timerText.setText(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`).setColor(urgent ? '#ff9d8a' : TEXT).setFontSize(urgent ? 32 : 30);
@@ -283,19 +338,24 @@ export class Battle extends Phaser.Scene {
     // Tower health bars, drawn next to each tower
     const bars = this.towerBars;
     bars.clear();
-    this.towerBar(bars, 1, v.enemy.towerHp, 211);
-    this.towerBar(bars, 0, v.player.towerHp, 873);
-    this.towerText[1].setPosition(W / 2, 211).setText(`${v.enemy.towerHp}`);
-    this.towerText[0].setPosition(W / 2, 873).setText(`${v.player.towerHp}`);
+    this.towerBar(bars, 1, v.enemy.towerHp, 180);
+    this.towerBar(bars, 0, v.player.towerHp, 925);
+    this.towerText[1].setPosition(570, 180).setText(`${v.enemy.towerHp}`);
+    this.towerText[0].setPosition(570, 925).setText(`${v.player.towerHp}`);
     for (const side of [0, 1] as Side[]) {
       const hp = side === 0 ? v.player.towerHp : v.enemy.towerHp;
-      this.towers[side]?.setAlpha(hp / TOWER_HP < 0.3 ? 0.75 + 0.25 * Math.sin(this.time.now / 120) : 1);
+      const texture = 'clocktower_' + towerStage(hp, TOWER_HP) + (side === 0 ? '-rear' : '');
+      const img = this.towerImages[side];
+      if (img && img.texture.key !== texture && this.textures.exists(texture)) {
+        img.setTexture(texture);
+        puff(this, TOWER_X, TOWER_Y[side], C.steam, 9, 48);
+      }
     }
   }
 
   private towerBar(g: Phaser.GameObjects.Graphics, side: Side, hp: number, y: number) {
-    const w = 360;
-    const x = W / 2 - w / 2;
+    const w = 196;
+    const x = 570 - w / 2;
     const col = side === 0 ? C.player : C.rival;
     g.fillStyle(0x000000, 0.7);
     g.fillRoundedRect(x - 4, y - 16, w + 8, 32, 8);
@@ -321,7 +381,7 @@ export class Battle extends Phaser.Scene {
       label(this, 0, -46, 'NEXT', 16, MUTED),
       label(this, 0, 42, next.name, 13, TEXT, 78),
     ]);
-    if (this.textures.exists(`hero_${v.player.next}`)) nc.add(this.fitImage(`hero_${v.player.next}`, 0, -2, 64, 56));
+    if (this.textures.exists(`battle_hero_${v.player.next}`)) nc.add(this.fitImage(`battle_hero_${v.player.next}`, 0, -2, 64, 56));
     this.cards.push(nc);
   }
 
@@ -336,37 +396,48 @@ export class Battle extends Phaser.Scene {
     const w = 138;
     const hh = 188;
     const rar = { common: 0x9a9388, rare: 0x6fb1c9, epic: 0xb783d6, legendary: 0xedbe73 }[h.rarity];
-    const c = this.add.container(x, sel ? y - 18 : y).setDepth(20);
+    const c = this.add.container(x, sel ? y - 16 : y).setDepth(sel ? 22 : 20).setAngle(sel ? -3 : 0);
     const bg = this.add.rectangle(0, 0, w, hh, sel ? C.panelLight : C.panel).setStrokeStyle(sel ? 6 : 4, sel ? C.accent : rar);
     c.add(bg);
     if (ok && !sel) {
       const glow = this.add.rectangle(0, 0, w + 10, hh + 10).setStrokeStyle(3, C.accent, 0.8);
-      this.tweens.add({ targets: glow, alpha: 0.2, duration: 650, yoyo: true, repeat: -1 });
+      glow.setAlpha(.36);
       c.add(glow);
     }
-    if (this.textures.exists(`hero_${heroId}`)) c.add(this.fitImage(`hero_${heroId}`, 0, -34, w - 20, 84));
+    if (this.textures.exists(`battle_hero_${heroId}`)) c.add(this.fitImage(`battle_hero_${heroId}`, 0, -11, w - 6, 155));
     else c.add(this.add.circle(0, -34, 34, C.brass));
-    c.add(label(this, 0, 36, h.name, 17, TEXT, w - 8));
+    c.add(this.add.rectangle(0, 59, w - 6, 64, 0x16161a, .87));
+    c.add(label(this, 0, 47, h.name, 17, TEXT, w - 8));
     c.add(this.add.circle(-w / 2 + 22, -hh / 2 + 22, 20, C.brass).setStrokeStyle(3, C.chili));
     c.add(label(this, -w / 2 + 22, -hh / 2 + 22, String(h.cost), 24, '#16161a'));
     c.add(label(this, 0, 74, ok ? 'READY' : `need ${h.cost - steam} more`, 17, ok ? '#ffb347' : MUTED, w - 8));
     c.setAlpha(ok ? 1 : 0.55);
     bg.setInteractive({ useHandCursor: true });
-    bg.on('pointerup', () => {
+    bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.button !== 0 || this.ended || this.modal.length) return;
+      this.audio.play(ok ? 'pick' : 'deny', heroId);
+      if (this.selected !== slot) {
+        const shine = this.add.rectangle(x, y - 12, w, hh).setStrokeStyle(5, ok ? C.steam : C.rival).setDepth(24);
+        this.tweens.add({ targets: shine, scale: 1.19, alpha: 0, duration: 240, onComplete: () => shine.destroy() });
+      }
       this.selected = this.selected === slot ? null : slot;
       this.handKey = '';
+      this.hint.setVisible(this.selected !== null).setText('Tap your half');
     });
     return c;
   }
 
-  private tapField(lane: number, worldY: number) {
+  private tapField(point: Placement) {
     if (this.ended) return;
     if (this.selected === null) return toast(this, 'Pick a card first', posY(50));
-    if (worldY < posY(50)) return toast(this, 'Deploy on your half of the field', posY(50));
+    if (point.pos > 50) return toast(this, 'Deploy on your half of the field', posY(50));
     const v = getState(this.setup.match);
     const heroId = v.player.hand[this.selected];
-    const r = playCard(this.setup.match, heroId, lane as 0 | 1 | 2);
-    if (!r.ok) return toast(this, r.reason.includes('steam') ? 'Not enough steam yet' : r.reason, posY(50));
+    const r = playCard(this.setup.match, heroId, laneForX(point.x), point);
+    if (!r.ok) {
+      this.audio.play('deny');
+      return toast(this, r.reason.includes('steam') ? 'Not enough steam yet' : r.reason, posY(50));
+    }
     this.selected = null;
     this.handKey = '';
     this.hint.setVisible(false);
@@ -374,58 +445,112 @@ export class Battle extends Phaser.Scene {
 
   // ---------------------------------------------------------------- units and effects
 
+  private place(p: Placement) {
+    const ground = project(p);
+    return this.board?.project(ground) ?? ground;
+  }
+
+  private towerPoint(side: Side) {
+    return this.board?.tower(side) ?? { x: TOWER_X, y: TOWER_Y[side] };
+  }
+
   private makeNode(u: UnitView): UnitNode {
     const col = u.side === 0 ? C.player : C.rival;
-    const c = this.add.container(laneX(u.lane), posY(u.pos));
-    const shadow = this.add.ellipse(0, 26, 64, 18, 0x000000, 0.4);
-    const base = this.add.circle(0, 8, 36, col, 0.16).setStrokeStyle(4, col, 0.95);
-    c.add([shadow, base]);
-    let img: Phaser.GameObjects.Image | null = null;
-    const key = `hero_${u.heroId}`;
-    if (this.textures.exists(key)) {
-      img = this.add.image(0, -4, key);
-      img.setScale(Math.min(UNIT_BOX / img.width, UNIT_BOX / img.height));
-      if (u.side === 1) img.setFlipX(true); // heroes face right; rivals face left
+    const at = this.place(u);
+    const c = this.add.container(at.x, at.y);
+    if (!this.board) c.add(this.add.ellipse(0, 17, 70, 24, col, .23).setStrokeStyle(3, col, .88));
+    let img: Phaser.GameObjects.Sprite | null = null;
+    const tex = 'heroAnim_' + u.heroId;
+    const face = u.side === 0 ? 'N' : 'S';
+    let key = '';
+    if (!this.board && this.textures.exists(tex) && this.cache.json.exists('heroAnims')) {
+      key = makeHeroAnims(this, u.heroId);
+      img = this.add.sprite(0, 20, tex, key + '/idle_0').setScale(1.02);
       c.add(img);
-    } else c.add(this.add.circle(0, -4, 26, HEROES[u.heroId] ? C.brass : C.panel).setStrokeStyle(3, col));
+    } else if (!this.board) c.add(this.add.circle(0, -4, 26, C.brass).setStrokeStyle(3, col));
     const bar = this.add.graphics();
     c.add(bar);
-    return { c, bar, img, side: u.side, heroId: u.heroId, hp: u.hp, maxHp: u.maxHp, fresh: true };
+    return { c, bar, img, key, face, side: u.side, heroId: u.heroId, hp: u.hp, maxHp: u.maxHp,
+      action: 'idle', actionAt: this.time.now, ground: project(u), yaw: u.side ? Math.PI/2 : -Math.PI/2, flashUntil: 0,
+      busyUntil: 0, walkingUntil: 0, stepAt: 0 };
+  }
+
+  private face(n: UnitNode, dx: number, dy: number) {
+    if (Math.hypot(dx, dy) < .1) return;
+    n.yaw = Math.atan2(dy * 8.76 / 6.75, dx * 640 / 680);
+    if (!n.img) return;
+    const angle = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI;
+    n.face = angle < -65 ? 'N' : angle < -21 ? 'NE' : angle < 21 ? 'E' : angle < 65 ? 'SE' : 'S';
+    n.img.setFlipX(dx < -.5 && n.face !== 'N' && n.face !== 'S');
+  }
+
+  private animate(n: UnitNode, action: string) {
+    if (n.action !== action) {
+      n.action = action;
+      n.actionAt = this.time.now;
+    }
+    if (!n.img) return;
+    const directional = n.key + ':' + n.face + ':' + action;
+    const key = this.anims.exists(directional) ? directional : n.key + ':' + action;
+    n.img?.play(key, true);
+  }
+
+  private smoke(x: number, y: number, size = 1) {
+    if (!this.textures.exists('hero_fx')) return;
+    const cloud = this.add.image(x, y, 'hero_fx', 'steam_2').setDepth(200 + Phaser.Math.Clamp(y - 26, 0, 750)).setScale(.48 * size).setAlpha(.68);
+    this.tweens.add({ targets: cloud, y: y - 21 * size, scale: size * 1.32, alpha: 0, duration: 430,
+      onComplete: () => cloud.destroy() });
   }
 
   private syncUnits(v: MatchView) {
     const seen = new Set<number>();
     for (const u of v.units) {
       seen.add(u.uid);
-      this.sideOf.set(u.uid, u.side);
-      let n = this.nodes.get(u.uid);
-      if (!n) {
-        n = this.makeNode(u);
-        this.nodes.set(u.uid, n);
-      }
-      // Lane position, easing across to the next lane while stepping around an obstacle
-      const t = u.shift > 0 ? 1 - u.shift / SIDESTEP_TICKS : 0;
-      const tx = laneX(u.lane) + (laneX(u.toLane) - laneX(u.lane)) * t;
+      const n = this.nodes.get(u.uid)!;
+      const tx = screenX(u.x);
       const ty = posY(u.pos);
-      if (n.fresh) {
-        n.c.setPosition(tx, ty);
-        n.fresh = false;
-      } else n.c.setPosition(n.c.x + (tx - n.c.x) * 0.45, n.c.y + (ty - n.c.y) * 0.45);
-      n.c.setDepth(n.c.y);
+      const dx = tx - n.ground.x, dy = ty - n.ground.y;
+      n.ground.x += dx * .45;
+      n.ground.y += dy * .45;
+      const at = this.board?.project(n.ground, 24) ?? n.ground;
+      n.c.setPosition(at.x, at.y);
+      n.c.setDepth(200 + Phaser.Math.Clamp(at.y,0,750));
+      const now = this.time.now;
+      if (u.stunned > 0) {
+        n.busyUntil = 0;
+        this.animate(n, 'idle');
+      } else if (now >= n.busyUntil) {
+        if (Math.hypot(dx, dy) > .32) {
+          this.face(n, dx, dy);
+          n.walkingUntil = now + 95;
+        }
+        const walking = now < n.walkingUntil;
+        this.animate(n, walking ? 'move' : 'idle');
+        if (walking && now >= n.stepAt) {
+          const sign = (Math.floor(now / 225) % 2) ? 1 : -1;
+          this.smoke(n.c.x + sign * 12 - Math.sign(dx) * 10, n.c.y + 18 - Math.sign(dy) * 14);
+          if (u.side === 0) this.audio.play('step', u.heroId);
+          n.stepAt = now + 225;
+        }
+      }
       n.hp = u.hp;
       const g = n.bar;
       g.clear();
+      if (this.board) {
+        const top = this.board.project(n.ground,110);
+        g.y = top.y - at.y + 57;
+      }
       g.fillStyle(0x000000, 0.65);
-      g.fillRoundedRect(-30, -56, 60, 9, 3);
+      g.fillRoundedRect(-30, -76, 60, 9, 3);
       g.fillStyle(u.side === 0 ? 0x7bd88f : 0xe0604c, 1);
-      g.fillRoundedRect(-29, -55, 58 * Math.max(0, u.hp / u.maxHp), 7, 3);
+      g.fillRoundedRect(-29, -75, 58 * Math.max(0, u.hp / u.maxHp), 7, 3);
       if (u.stunned > 0) {
         g.fillStyle(C.chili, 1);
-        g.fillCircle(0, -66, 5);
+        g.fillCircle(0, -86, 5);
       }
       if (u.shield) {
         g.lineStyle(3, C.chili, 0.9);
-        g.strokeCircle(0, 4, 42);
+        g.strokeCircle(0, 4, 42 * (this.board?.zoom ?? 1));
       }
     }
     for (const [uid, n] of this.nodes) {
@@ -437,39 +562,85 @@ export class Battle extends Phaser.Scene {
   }
 
   private pos(uid: number): { x: number; y: number } | null {
-    if (uid < 0) return { x: TOWER_X, y: TOWER_Y[(-1 - uid) as Side] }; // shots from a tower: -1 - side
+    if (uid < 0) return this.towerPoint((-1 - uid) as Side); // shots from a tower: -1 - side
     const n = this.nodes.get(uid);
     return n ? { x: n.c.x, y: n.c.y } : null;
   }
 
   private flash(uid: number) {
     const n = this.nodes.get(uid);
-    if (!n?.img) return;
-    n.img.setTint(0xff6b5a);
-    this.time.delayedCall(110, () => n.img?.clearTint());
-  }
-
-  private lunge(uid: number, toward: { x: number; y: number }) {
-    const n = this.nodes.get(uid);
     if (!n) return;
-    const dx = toward.x - n.c.x;
-    const dy = toward.y - n.c.y;
-    const len = Math.hypot(dx, dy) || 1;
-    this.tweens.add({ targets: n.c, x: n.c.x + (dx / len) * 8, y: n.c.y + (dy / len) * 8, duration: 70, yoyo: true });
+    n.flashUntil = this.time.now + 105;
+    if (!n.img) return;
+    n.img.setTint(0xff6b5a);
+    this.time.delayedCall(110, () => { if (n.img?.active) n.img.clearTint(); });
   }
 
-  private bolt(from: { x: number; y: number }, to: { x: number; y: number }, color: number) {
-    const g = this.add.graphics().setDepth(4500);
-    g.lineStyle(5, color, 0.95);
-    g.lineBetween(from.x, from.y, to.x, to.y);
-    this.tweens.add({ targets: g, alpha: 0, duration: 160, onComplete: () => g.destroy() });
+  private impact(p: Point, color: number) {
+    const spark = this.add.star(p.x, p.y, 7, 6, 26, color).setDepth(4501).setStrokeStyle(2, 0xfff4d6);
+    this.tweens.add({targets: spark, angle: 48, scale: .13, alpha: 0, duration: 195, onComplete: () => spark.destroy()});
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * .4;
+      const chip = this.add.rectangle(p.x, p.y, 14, 3, C.steam).setRotation(a).setDepth(4500);
+      this.tweens.add({targets: chip, x:p.x + 39*Math.cos(a), y:p.y + 39*Math.sin(a), alpha:0, duration:200,
+        onComplete:()=>chip.destroy()});
+    }
+  }
+
+  private strike(uid: number, goal: Point, heal = false) {
+    const from = this.pos(uid);
+    if (!from) return;
+    const n = this.nodes.get(uid);
+    const dx = goal.x - from.x, dy = goal.y - from.y;
+    const angle = Math.atan2(dy, dx);
+    const ranged = !n || HEROES[n.heroId].range > 8 || heal;
+    const color = heal ? 0x91f9bd : ranged ? C.accent : C.steam;
+    if (n && this.time.now >= n.busyUntil) {
+      if (this.board) {
+        const a = this.board.pick(from), b = this.board.pick(goal);
+        this.face(n, b.x-a.x, b.y-a.y);
+      } else this.face(n, dx, dy);
+      this.animate(n, 'attack');
+      n.busyUntil = this.time.now + 390;
+      if (n.img) {
+        const push = ranged ? -6 : 15;
+        this.tweens.add({targets:n.img, x:push*Math.cos(angle), y:20+push*Math.sin(angle), duration:95, yoyo:true});
+      }
+    }
+    this.audio.play(heal ? 'heal' : ranged ? 'shot' : 'hit', n?.heroId);
+    if (ranged) {
+      const frame = heal ? 'amber_spark' : n?.heroId === 5 ? 'slag' : 'cog_bolt';
+      const bolt = this.textures.exists('hero_fx')
+        ? this.add.image(from.x, from.y, 'hero_fx', frame).setTint(heal ? 0x7bffac : 0xffffff)
+        : this.add.circle(from.x, from.y, 9, color);
+      bolt.setDepth(4500);
+      const ms = Phaser.Math.Clamp(Math.hypot(dx,dy) * .66, 94, 230);
+      this.tweens.add({targets: bolt, x: goal.x, y: goal.y, angle: 310, duration: ms,
+        onUpdate: () => {
+          const trail = this.add.circle(bolt.x, bolt.y, 5, color, .68).setDepth(4499);
+          this.tweens.add({targets:trail, alpha:0, scale:.08, duration:100, onComplete:()=>trail.destroy()});
+        },
+        onComplete: () => { bolt.destroy(); this.impact(goal, color); }});
+    } else {
+      const arc = this.add.graphics().setDepth(4500).setPosition(goal.x, goal.y);
+      arc.lineStyle(6, color, .98).beginPath().arc(0,0,30,angle+2,angle+4.4).strokePath();
+      this.tweens.add({targets:arc, angle:56, scale:1.36, alpha:0, duration:190, onComplete:()=>arc.destroy()});
+      this.impact(goal, color);
+    }
   }
 
   private handle(events: SimEvent[]) {
     for (const e of events) {
       if (e.t === 'spawn') {
-        const p = this.pos(e.uid) ?? { x: laneX(e.lane), y: posY(e.side === 0 ? 3 : 97) };
+        const p = this.place(e);
         ring(this, p.x, p.y, e.side === 0 ? C.player : C.rival);
+        this.audio.play('drop', e.heroId);
+        const node = this.nodes.get(e.uid);
+        if (node) {
+          node.c.setScale(.24);
+          this.tweens.add({targets:node.c,scale:1,duration:260,ease:'Back.easeOut'});
+        }
+        for (const side of [-1,1]) this.smoke(p.x + side*24, p.y + 24, 1.75);
         puff(this, p.x, p.y + 10, C.steam, 6, 28);
         if (e.side === 0) this.stats.deployed++;
       } else if (e.t === 'hit') {
@@ -479,8 +650,7 @@ export class Battle extends Phaser.Scene {
         if (to) {
           floatText(this, to.x, to.y - 50, `-${e.dmg}`, toSide === 0 ? '#ff9d8a' : '#ffd37a', 28);
           this.flash(e.to);
-          if (from && e.from < 0) this.bolt(from, to, C.accent);
-          else if (from) this.lunge(e.from, to);
+          if (from) this.strike(e.from, to);
         }
         if (toSide === 1) this.stats.damageDealt += e.dmg;
       } else if (e.t === 'heal') {
@@ -488,20 +658,29 @@ export class Battle extends Phaser.Scene {
         if (to) {
           floatText(this, to.x, to.y - 50, `+${e.amount}`, '#8fe39a', 28);
           ring(this, to.x, to.y, 0x8fe39a, 10, 44);
+          const attacking = events.some(hit => (hit.t === 'hit' || hit.t === 'tower') && hit.from === e.from);
+          if (!attacking) this.strike(e.from, to, true);
+          else this.audio.play('heal');
         }
       } else if (e.t === 'tower') {
         const t = this.towers[e.side];
-        floatText(this, TOWER_X, TOWER_Y[e.side] + 10, `-${e.dmg}`, e.side === 0 ? '#ff9d8a' : '#ffd37a', 34);
+        this.board?.hit(e.side, this.time.now);
+        const tower = this.towerPoint(e.side);
+        floatText(this, tower.x, tower.y + 10, `-${e.dmg}`, e.side === 0 ? '#ff9d8a' : '#ffd37a', 34);
         if (t) this.tweens.add({ targets: t, x: TOWER_X + 7, duration: 45, yoyo: true, repeat: 2, onComplete: () => t.setX(TOWER_X) });
         const from = this.pos(e.from);
-        if (from) this.lunge(e.from, { x: TOWER_X, y: TOWER_Y[e.side] });
+        if (from) this.strike(e.from, tower);
+        this.audio.play('tower');
         if (e.side === 1) this.stats.towerDamage += e.dmg;
       } else if (e.t === 'die') {
         const n = this.nodes.get(e.uid);
         if (n) {
           puff(this, n.c.x, n.c.y, n.side === 0 ? C.player : C.rival, 9, 42);
           puff(this, n.c.x, n.c.y, 0x8a8478, 5, 26);
-          n.c.destroy();
+          n.bar.setVisible(false);
+          this.animate(n, 'down');
+          if (this.board) this.fallen.add(n);
+          this.tweens.add({ targets:n.c, alpha:0, delay:345, duration:185, onComplete:()=>{this.fallen.delete(n); n.c.destroy()} });
           this.nodes.delete(e.uid);
           if (n.side === 1) this.stats.kills++;
           else this.stats.lost++;
@@ -512,6 +691,7 @@ export class Battle extends Phaser.Scene {
       } else if (e.t === 'block') {
         const p = this.pos(e.uid);
         if (p) {
+          this.strike(e.from, p);
           floatText(this, p.x, p.y - 60, 'BLOCK', '#cfe8ff', 24);
           ring(this, p.x, p.y, 0xcfe8ff, 20, 54);
         }
@@ -524,31 +704,73 @@ export class Battle extends Phaser.Scene {
   update(_time: number, delta: number) {
     if (this.ended) return;
     const m = this.setup.match;
-    this.handle(simUpdate(m, Math.min(delta, 100)));
+    const events = simUpdate(m, Math.min(delta, 100));
     const v = getState(m);
+    // Register new arrivals before effects, and retain casualties until the hit has played.
+    for (const u of v.units) {
+      if (!this.nodes.has(u.uid)) {
+        this.nodes.set(u.uid, this.makeNode(u));
+        this.sideOf.set(u.uid, u.side);
+      }
+    }
+    this.handle(events);
     this.syncUnits(v);
+    if (this.board) {
+      const poses = [...this.nodes.values(), ...this.fallen].map(n => ({
+        id: n.heroId, ground: n.ground, side: n.side, yaw: n.yaw,
+        action: n.action, elapsed: Math.max(0, this.time.now - n.actionAt),
+        size: n.c.scaleX * n.c.alpha, flash: this.time.now < n.flashUntil,
+      }));
+      this.board.render(poses, [v.player.towerHp, v.enemy.towerHp], TOWER_HP, this.time.now);
+    }
     this.drawHud(v);
     this.drawLanes(v);
     this.buildHand(v);
     if (v.over) this.finish();
   }
 
-  /** Lane highlights while a card is selected: your half glows, the lane under the finger glows more. */
   private drawLanes(v: MatchView) {
     const g = this.lanesFx;
     g.clear();
-    if (this.selected === null) return;
+    if (this.selected === null || v.over || this.modal.length) return;
+    const point = this.fieldPoint(this.input.activePointer);
+    const aim = point && point.pos <= 50 ? deployment(point, laneForX(point.x), 0, v.units) : null;
     const card = HEROES[v.player.hand[this.selected]];
     if (!card) return;
     const ok = card.cost <= v.player.steam;
-    for (let lane = 0; lane < 3; lane++) {
-      const hot = this.hoverLane === lane;
-      g.fillStyle(ok ? C.accent : C.rival, hot ? 0.3 : 0.14);
-      g.fillRect(FIELD_L + LANE_W * lane + 6, posY(50), LANE_W - 12, posY(0) - posY(50));
-      g.fillStyle(ok ? C.steam : C.rival, 0.9);
-      const cx = laneX(lane);
-      const by = posY(9) + Math.sin(this.time.now / 180) * 5; // bouncing chevron: "deploy here"
-      g.fillTriangle(cx - 20, by + 10, cx + 20, by + 10, cx, by - 14);
+    const color = ok ? C.steam : C.rival;
+    const area = (pos: number) => [
+      this.place({x:0,pos:50}), this.place({x:100,pos:50}), this.place({x:100,pos}), this.place({x:0,pos}),
+    ];
+    g.fillStyle(0x100e14, .34).fillPoints(area(100), true);
+    g.fillStyle(color, .12).fillPoints(area(0), true);
+    g.lineStyle(2, color, .8).strokePoints(area(0), true, true);
+    // Use the same land and occupancy rules as the sim.
+    for (const start of aim ? [aim] : [{ x: 25, pos: 3 }, { x: 75, pos: 3 }]) {
+      const a = this.place(start);
+      const path = [a];
+      let leg = start;
+      while (leg.pos !== opponentTower(0).pos && path.length < 4) {
+        leg = waypoint(leg, laneForX(start.x), 0);
+        path.push(this.place(leg));
+      }
+      const alpha = aim ? 1 : .55;
+      let offset = (this.time.now / 23) % 20;
+      for (let i = 1; i < path.length; i++) {
+        const from = path[i-1], to = path[i];
+        const dx = to.x - from.x, dy = to.y - from.y;
+        const len = Math.hypot(dx, dy);
+        for (; offset < len; offset += 20) {
+          const x = from.x + dx * offset / len, y = from.y + dy * offset / len;
+          g.fillStyle(C.bg, .7 * alpha).fillCircle(x, y, 5);
+          g.fillStyle(color, alpha).fillCircle(x, y, 3.5);
+        }
+        offset -= len;
+      }
+      const size = 72 + Math.sin(this.time.now / 135) * 6;
+      g.fillStyle(color, .25 * alpha).fillEllipse(a.x, a.y, size, size * .56);
+      g.lineStyle(3, color, alpha).strokeEllipse(a.x, a.y, size, size * .56);
+      g.lineBetween(a.x - 10, a.y, a.x + 10, a.y).lineBetween(a.x, a.y - 8, a.x, a.y + 8);
     }
   }
 
@@ -562,6 +784,7 @@ export class Battle extends Phaser.Scene {
     const outcome = finishMatch(game, game.player ? walletQueue(game.player) : undefined);
     if (!outcome) return;
     const r = outcome.result;
+    this.audio.play(r.won ? 'win' : 'loss');
     const shade = this.add.rectangle(W / 2, 640, W, 1280, 0x000000, 0).setDepth(3000);
     this.tweens.add({ targets: shade, fillAlpha: 0.55, duration: 400 });
     const banner = label(this, W / 2, 560, r.won ? 'VICTORY' : 'DEFEAT', 120, r.won ? '#ffd37a' : '#ff9d8a').setDepth(3001).setStroke('#16161a', 10).setScale(0.3).setAlpha(0);
@@ -578,7 +801,7 @@ export class Battle extends Phaser.Scene {
     const ranked = this.setup.ranked;
     const shade = this.add.rectangle(W / 2, 640, W, 1280, 0x000000, 0.7).setDepth(2000).setInteractive();
     const panel = this.add.rectangle(W / 2, 600, 560, 330, C.panel).setStrokeStyle(4, C.brass).setDepth(2001);
-    const t1 = label(this, W / 2, 510, ranked ? 'End the match early?' : 'Leave this match?', 36).setDepth(2002);
+    const t1 = label(this, W / 2, 510, ranked ? 'End the match early?' : 'Leave this match?', 38).setDepth(2002);
     const t2 = label(this, W / 2, 575, ranked ? 'The sim plays out the remaining time without more moves. You can still save the result.' : 'Practice matches are not saved.', 24, MUTED, 480).setDepth(2002);
     const stay = button(this, 250, 690, 'Keep playing', () => this.closeModal(), { w: 240, h: 76, size: 26, color: C.good }).setDepth(2002);
     const leave = button(this, 470, 690, ranked ? 'Finish' : 'Leave', () => this.leave(), { w: 200, h: 76, size: 26, color: C.rival }).setDepth(2002);

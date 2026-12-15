@@ -13,7 +13,7 @@ const session = startPractice();              // or startRankedPve(deck, trophie
 // Phaser update(time, delta):
 const events = update(session.match, delta);  // fixed 20 ticks/s; events: spawn, hit, heal, tower, die, stun, block, end
 const view = getState(session.match);         // player.hand, player.steam, player.steamFrac, enemy.towerHp, units[].lane/.progress/.side
-playCard(session.match, heroId, lane);        // { ok } or { ok: false, reason }
+playCard(session.match, heroId, lane, { x, pos });        // { ok } or { ok: false, reason }
 const outcome = finishMatch(session, queue);  // once result(session.match) is non-null: result, trophyDelta, submission
 await queue.flush(playerChain());             // confirm the queued ranked matches with the connected wallet
 ```
@@ -24,11 +24,11 @@ await queue.flush(playerChain());             // confirm the queued ranked match
 
 ## Rules (tunables at the top of `sim.ts`)
 
-20 ticks/s, 120 s, 3 lanes of length 100, tower 1,000 HP. Steam starts at 5, max 10, +1 every 1.4 s. Hand of 4 from a deck of 8 (shuffled by the seed). Towers shoot the nearest enemy within 20 for 30 damage every second. Time-out: more tower HP wins, a tie is a loss.
+20 ticks/s, 120 s, 2 bridges on a 100 × 100 arena, tower 1,000 HP. Steam starts at 5, max 10, +1 every 1.4 s. Hand of 4 from a deck of 8 (shuffled by the seed). Towers shoot the nearest enemy within 20 for 30 damage every second. Time-out: more tower HP wins, a tie is a loss.
 
 ## Replay hash
 
-keccak256 of the canonical JSON `{v, seed, aiLevel, player, deck, opponent, inputs}` (`hash.ts`). `player` is the wallet playing side 0, so a published replay can't be claimed by someone else. `verifyReplay(json, hash, opts)` (`verify.ts`) re-runs a published replay and checks it against the claimed result. `runMatch(config, inputs)` replays a match exactly; side 1 is driven by the scripted AI from the same seed.
+keccak256 of the canonical JSON `{v, seed, aiLevel, player, deck, opponent, inputs}` (`hash.ts`). `player` is the wallet playing side 0, so a published replay can't be claimed by someone else. `verifyReplay(json, hash, opts)` (`verify.ts`) re-runs a published replay and checks it against the claimed result. `runMatch(config, inputs)` replays a match exactly. Version 5 stores the selected coordinates and reproduces bridge routing and unit spacing. Verify older replays with their original simulation; side 1 is driven by the scripted AI from the same seed.
 
 ## Chain
 

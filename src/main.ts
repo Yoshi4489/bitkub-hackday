@@ -17,6 +17,7 @@ new Phaser.Game({
   width: W,
   height: H,
   backgroundColor: C.bg,
+  transparent: true, // composite the 3D arena under the Phaser HUD
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 2 },
   scene: [Boot, Lobby, Team, Battle, Result, CreateAccount, Shop, Opponents, Auction],

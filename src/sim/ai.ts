@@ -1,6 +1,7 @@
 // Scripted opponent. Used for PVE decks and for PVP defense decks (async PVP).
 // Deterministic: it only reads the match state and the random function it is given.
 import { scriptedDeck } from './decks';
+import { LANES } from './arena';
 import { hero } from './heroes';
 import type { Lane, MatchState, Side } from './types';
 
@@ -16,7 +17,6 @@ export interface AiMove {
   lane: Lane;
 }
 
-const LANES: Lane[] = [0, 1, 2];
 
 /**
  * Decide a move for `side`, or null to wait. Level 0 follows the spec rule:
@@ -34,9 +34,9 @@ export function aiDecide(state: MatchState, side: Side, rand: () => number, leve
   if (affordable.length === 0) return null;
 
   const myTower = side === 0 ? 0 : 100;
-  const enemyCount = [0, 0, 0];
-  const threat = [0, 0, 0];
-  const mine = [0, 0, 0];
+  const enemyCount = LANES.map(() => 0);
+  const threat = LANES.map(() => 0);
+  const mine = LANES.map(() => 0);
   for (const u of state.units) {
     if (u.hp <= 0) continue;
     if (u.side === side) mine[u.lane] += u.hp;

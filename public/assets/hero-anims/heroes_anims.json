@@ -1,0 +1,1414 @@
+{
+ "fps": 10,
+ "facing": "right (flipX for the rival side)",
+ "heroes": {
+  "cog_hound": {
+   "id": 0,
+   "reference": "079_Luggage_Cart",
+   "card": {
+    "name": "หมาเฟืองลาดตระเวน",
+    "role": "ตัวเปิดเลน",
+    "rarity": "Starter",
+    "cost": 2,
+    "hp": 115,
+    "speed": 12,
+    "damage": 20,
+    "interval": 0.65,
+    "range": 8,
+    "charge": 5,
+    "skill": "เฟืองแตก",
+    "effect": "โจมตีศัตรูที่ใกล้ที่สุดในระยะ 8 แล้วกระจายเศษเฟือง 65 ดาเมจใส่เป้านั้นและศัตรูที่อยู่ห่างจากเป้าไม่เกิน 10 หน่วย รวมสูงสุด 3 ตัว"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_0.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "cog_hound/idle_0",
+      "cog_hound/idle_1",
+      "cog_hound/idle_2",
+      "cog_hound/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "cog_hound/move_0",
+      "cog_hound/move_1",
+      "cog_hound/move_2",
+      "cog_hound/move_3",
+      "cog_hound/move_4",
+      "cog_hound/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "cog_hound/attack_0",
+      "cog_hound/attack_1",
+      "cog_hound/attack_2",
+      "cog_hound/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "cog_hound/ultimate_0",
+      "cog_hound/ultimate_1",
+      "cog_hound/ultimate_2",
+      "cog_hound/ultimate_3",
+      "cog_hound/ultimate_4",
+      "cog_hound/ultimate_5",
+      "cog_hound/ultimate_6",
+      "cog_hound/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "cog_hound/down_0",
+      "cog_hound/down_1",
+      "cog_hound/down_2",
+      "cog_hound/down_3",
+      "cog_hound/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "boiler_guard": {
+   "id": 1,
+   "reference": "052_Vertical_Boiler",
+   "card": {
+    "name": "ผู้พิทักษ์หม้อต้ม",
+    "role": "แทงก์",
+    "rarity": "Starter",
+    "cost": 3,
+    "hp": 330,
+    "speed": 6,
+    "damage": 24,
+    "interval": 1.1,
+    "range": 8,
+    "charge": 4,
+    "skill": "เกราะแรงดัน",
+    "effect": "กางแผ่นเกราะรับดาเมจ 140 ให้ตัวเองนาน 4 วิ ใช้เมื่อมีศัตรูในระยะ 12 เพื่อยืนค้ำให้เพื่อนด้านหลัง"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_1.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "boiler_guard/idle_0",
+      "boiler_guard/idle_1",
+      "boiler_guard/idle_2",
+      "boiler_guard/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "boiler_guard/move_0",
+      "boiler_guard/move_1",
+      "boiler_guard/move_2",
+      "boiler_guard/move_3",
+      "boiler_guard/move_4",
+      "boiler_guard/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "boiler_guard/attack_0",
+      "boiler_guard/attack_1",
+      "boiler_guard/attack_2",
+      "boiler_guard/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "boiler_guard/ultimate_0",
+      "boiler_guard/ultimate_1",
+      "boiler_guard/ultimate_2",
+      "boiler_guard/ultimate_3",
+      "boiler_guard/ultimate_4",
+      "boiler_guard/ultimate_5",
+      "boiler_guard/ultimate_6",
+      "boiler_guard/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "boiler_guard/down_0",
+      "boiler_guard/down_1",
+      "boiler_guard/down_2",
+      "boiler_guard/down_3",
+      "boiler_guard/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "gear_gunner": {
+   "id": 2,
+   "reference": "003_Gear_Pillar",
+   "card": {
+    "name": "พลยิงเฟือง",
+    "role": "ยิงไกล",
+    "rarity": "Starter",
+    "cost": 3,
+    "hp": 140,
+    "speed": 8,
+    "damage": 26,
+    "interval": 0.9,
+    "range": 24,
+    "charge": 5,
+    "skill": "เฟืองทะลุแถว",
+    "effect": "ยิงศัตรูด้านหน้าในเลนเดียวกันสูงสุด 3 ตัวในระยะ 32 แต่ละตัวโดน 75 ดาเมจ"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_2.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "gear_gunner/idle_0",
+      "gear_gunner/idle_1",
+      "gear_gunner/idle_2",
+      "gear_gunner/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "gear_gunner/move_0",
+      "gear_gunner/move_1",
+      "gear_gunner/move_2",
+      "gear_gunner/move_3",
+      "gear_gunner/move_4",
+      "gear_gunner/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "gear_gunner/attack_0",
+      "gear_gunner/attack_1",
+      "gear_gunner/attack_2",
+      "gear_gunner/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "gear_gunner/ultimate_0",
+      "gear_gunner/ultimate_1",
+      "gear_gunner/ultimate_2",
+      "gear_gunner/ultimate_3",
+      "gear_gunner/ultimate_4",
+      "gear_gunner/ultimate_5",
+      "gear_gunner/ultimate_6",
+      "gear_gunner/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "gear_gunner/down_0",
+      "gear_gunner/down_1",
+      "gear_gunner/down_2",
+      "gear_gunner/down_3",
+      "gear_gunner/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "amber_mechanic": {
+   "id": 3,
+   "reference": "621_Inspectors_Desk_Restoration_Lamp",
+   "card": {
+    "name": "ช่างซ่อมอำพัน",
+    "role": "ซ่อม HP",
+    "rarity": "Starter",
+    "cost": 3,
+    "hp": 175,
+    "speed": 8,
+    "damage": 16,
+    "interval": 1.0,
+    "range": 20,
+    "charge": 4,
+    "skill": "ลำแสงคืนสภาพ",
+    "effect": "คืน 90 HP ให้พวกในเลนเดียวกันที่เสีย HP มากที่สุดในระยะ 20 และคืนให้เพื่อนที่เสีย HP รองลงมา 45 ถ้ามี"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_3.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "amber_mechanic/idle_0",
+      "amber_mechanic/idle_1",
+      "amber_mechanic/idle_2",
+      "amber_mechanic/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "amber_mechanic/move_0",
+      "amber_mechanic/move_1",
+      "amber_mechanic/move_2",
+      "amber_mechanic/move_3",
+      "amber_mechanic/move_4",
+      "amber_mechanic/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "amber_mechanic/attack_0",
+      "amber_mechanic/attack_1",
+      "amber_mechanic/attack_2",
+      "amber_mechanic/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "amber_mechanic/ultimate_0",
+      "amber_mechanic/ultimate_1",
+      "amber_mechanic/ultimate_2",
+      "amber_mechanic/ultimate_3",
+      "amber_mechanic/ultimate_4",
+      "amber_mechanic/ultimate_5",
+      "amber_mechanic/ultimate_6",
+      "amber_mechanic/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "amber_mechanic/down_0",
+      "amber_mechanic/down_1",
+      "amber_mechanic/down_2",
+      "amber_mechanic/down_3",
+      "amber_mechanic/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "pendulum_tortoise": {
+   "id": 4,
+   "reference": "005_Pendulum_Regulator",
+   "card": {
+    "name": "เต่าลูกตุ้ม",
+    "role": "ป้องกันแถวหลัง",
+    "rarity": "Common",
+    "cost": 3,
+    "hp": 245,
+    "speed": 7,
+    "damage": 23,
+    "interval": 0.9,
+    "range": 8,
+    "charge": 4,
+    "skill": "ม่านลูกตุ้ม",
+    "effect": "ให้โล่ 95 แก่เพื่อนในเลนเดียวกันที่อยู่ด้านหลังและใกล้ที่สุดในระยะ 16 นาน 4 วิ ถ้าไม่มีเพื่อนตามเงื่อนไขให้ใช้โล่กับตัวเองเมื่อยังมีศัตรูในระยะ 12"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_4.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "pendulum_tortoise/idle_0",
+      "pendulum_tortoise/idle_1",
+      "pendulum_tortoise/idle_2",
+      "pendulum_tortoise/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "pendulum_tortoise/move_0",
+      "pendulum_tortoise/move_1",
+      "pendulum_tortoise/move_2",
+      "pendulum_tortoise/move_3",
+      "pendulum_tortoise/move_4",
+      "pendulum_tortoise/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "pendulum_tortoise/attack_0",
+      "pendulum_tortoise/attack_1",
+      "pendulum_tortoise/attack_2",
+      "pendulum_tortoise/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "pendulum_tortoise/ultimate_0",
+      "pendulum_tortoise/ultimate_1",
+      "pendulum_tortoise/ultimate_2",
+      "pendulum_tortoise/ultimate_3",
+      "pendulum_tortoise/ultimate_4",
+      "pendulum_tortoise/ultimate_5",
+      "pendulum_tortoise/ultimate_6",
+      "pendulum_tortoise/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "pendulum_tortoise/down_0",
+      "pendulum_tortoise/down_1",
+      "pendulum_tortoise/down_2",
+      "pendulum_tortoise/down_3",
+      "pendulum_tortoise/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "forge_toad": {
+   "id": 5,
+   "reference": "060_Smelting_Furnace",
+   "card": {
+    "name": "คางคกเตาหลอม",
+    "role": "ดาเมจหมู่",
+    "rarity": "Common",
+    "cost": 3,
+    "hp": 155,
+    "speed": 8,
+    "damage": 22,
+    "interval": 0.9,
+    "range": 20,
+    "charge": 5,
+    "skill": "ตะกรันไหล",
+    "effect": "เลือกศัตรูด้านหน้าที่ใกล้ที่สุดในระยะ 24 ศัตรูที่อยู่ไม่เกิน 9 หน่วยรอบเป้าในเลนเดียวกันโดน 55 ดาเมจและเคลื่อนช้าลง 35% นาน 2 วิ"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_5.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "forge_toad/idle_0",
+      "forge_toad/idle_1",
+      "forge_toad/idle_2",
+      "forge_toad/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "forge_toad/move_0",
+      "forge_toad/move_1",
+      "forge_toad/move_2",
+      "forge_toad/move_3",
+      "forge_toad/move_4",
+      "forge_toad/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "forge_toad/attack_0",
+      "forge_toad/attack_1",
+      "forge_toad/attack_2",
+      "forge_toad/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "forge_toad/ultimate_0",
+      "forge_toad/ultimate_1",
+      "forge_toad/ultimate_2",
+      "forge_toad/ultimate_3",
+      "forge_toad/ultimate_4",
+      "forge_toad/ultimate_5",
+      "forge_toad/ultimate_6",
+      "forge_toad/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "forge_toad/down_0",
+      "forge_toad/down_1",
+      "forge_toad/down_2",
+      "forge_toad/down_3",
+      "forge_toad/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "signal_inspector": {
+   "id": 6,
+   "reference": "047_Signal_Lantern",
+   "card": {
+    "name": "ผู้ตรวจการโคม",
+    "role": "ขัดสกิล",
+    "rarity": "Common",
+    "cost": 3,
+    "hp": 155,
+    "speed": 9,
+    "damage": 18,
+    "interval": 0.75,
+    "range": 22,
+    "charge": 5,
+    "skill": "แสงตัดวงจร",
+    "effect": "เลือกศัตรูในระยะ 24 ที่กำลังร่ายอยู่ก่อน ถ้าไม่มีให้เลือกตัวใกล้สุด ทำ 35 ดาเมจและสตัน 1.2 วิ"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_6.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "signal_inspector/idle_0",
+      "signal_inspector/idle_1",
+      "signal_inspector/idle_2",
+      "signal_inspector/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "signal_inspector/move_0",
+      "signal_inspector/move_1",
+      "signal_inspector/move_2",
+      "signal_inspector/move_3",
+      "signal_inspector/move_4",
+      "signal_inspector/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "signal_inspector/attack_0",
+      "signal_inspector/attack_1",
+      "signal_inspector/attack_2",
+      "signal_inspector/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "signal_inspector/ultimate_0",
+      "signal_inspector/ultimate_1",
+      "signal_inspector/ultimate_2",
+      "signal_inspector/ultimate_3",
+      "signal_inspector/ultimate_4",
+      "signal_inspector/ultimate_5",
+      "signal_inspector/ultimate_6",
+      "signal_inspector/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "signal_inspector/down_0",
+      "signal_inspector/down_1",
+      "signal_inspector/down_2",
+      "signal_inspector/down_3",
+      "signal_inspector/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "bell_goat": {
+   "id": 7,
+   "reference": "719_Pendulum_Gong_Relay_Bell",
+   "card": {
+    "name": "แพะระฆัง",
+    "role": "ช่วยเลนข้างเคียง",
+    "rarity": "Common",
+    "cost": 2,
+    "hp": 125,
+    "speed": 10,
+    "damage": 17,
+    "interval": 0.8,
+    "range": 18,
+    "charge": 4,
+    "skill": "เสียงกังวานข้ามเลน",
+    "effect": "ทำ 55 ดาเมจใส่ศัตรูที่มี HP ต่ำสุดในเลนข้างเคียงและอยู่ต่างตำแหน่งตามแนวเลนไม่เกิน 14 หน่วย ถ้าไม่มีเป้าข้างเลนให้ยิงศัตรูตัวหน้าในเลนตัวเองระยะ 18"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_7.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "bell_goat/idle_0",
+      "bell_goat/idle_1",
+      "bell_goat/idle_2",
+      "bell_goat/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "bell_goat/move_0",
+      "bell_goat/move_1",
+      "bell_goat/move_2",
+      "bell_goat/move_3",
+      "bell_goat/move_4",
+      "bell_goat/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "bell_goat/attack_0",
+      "bell_goat/attack_1",
+      "bell_goat/attack_2",
+      "bell_goat/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "bell_goat/ultimate_0",
+      "bell_goat/ultimate_1",
+      "bell_goat/ultimate_2",
+      "bell_goat/ultimate_3",
+      "bell_goat/ultimate_4",
+      "bell_goat/ultimate_5",
+      "bell_goat/ultimate_6",
+      "bell_goat/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "bell_goat/down_0",
+      "bell_goat/down_1",
+      "bell_goat/down_2",
+      "bell_goat/down_3",
+      "bell_goat/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "flywheel_giant": {
+   "id": 8,
+   "reference": "051_Flywheel_Engine",
+   "card": {
+    "name": "ยักษ์ล้อเหวี่ยง",
+    "role": "แตกแนวประชิด",
+    "rarity": "Rare",
+    "cost": 4,
+    "hp": 410,
+    "speed": 6,
+    "damage": 34,
+    "interval": 1.2,
+    "range": 8,
+    "charge": 4,
+    "skill": "ล้อเหวี่ยงสะบัด",
+    "effect": "ทำ 85 ดาเมจและผลักศัตรูในเลนตัวเองที่อยู่ไม่เกิน 12 หน่วยออกจากตัวหุ่น 8 หน่วย รวมสูงสุด 3 ตัว"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_8.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "flywheel_giant/idle_0",
+      "flywheel_giant/idle_1",
+      "flywheel_giant/idle_2",
+      "flywheel_giant/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "flywheel_giant/move_0",
+      "flywheel_giant/move_1",
+      "flywheel_giant/move_2",
+      "flywheel_giant/move_3",
+      "flywheel_giant/move_4",
+      "flywheel_giant/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "flywheel_giant/attack_0",
+      "flywheel_giant/attack_1",
+      "flywheel_giant/attack_2",
+      "flywheel_giant/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "flywheel_giant/ultimate_0",
+      "flywheel_giant/ultimate_1",
+      "flywheel_giant/ultimate_2",
+      "flywheel_giant/ultimate_3",
+      "flywheel_giant/ultimate_4",
+      "flywheel_giant/ultimate_5",
+      "flywheel_giant/ultimate_6",
+      "flywheel_giant/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "flywheel_giant/down_0",
+      "flywheel_giant/down_1",
+      "flywheel_giant/down_2",
+      "flywheel_giant/down_3",
+      "flywheel_giant/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "pressure_bull": {
+   "id": 9,
+   "reference": "039_Archive_Trolley",
+   "card": {
+    "name": "กระทิงแรงดัน",
+    "role": "บุกหอนาฬิกา",
+    "rarity": "Rare",
+    "cost": 4,
+    "hp": 215,
+    "speed": 11,
+    "damage": 29,
+    "interval": 0.85,
+    "range": 8,
+    "charge": 5,
+    "skill": "เร่งสุดมาตรวัด",
+    "effect": "พุ่งไปข้างหน้าสูงสุด 20 หน่วย หยุดที่ศัตรูตัวแรกหรือหอนาฬิกา ถ้าชนศัตรูทำ 110 ดาเมจ ถ้าถึงหอนาฬิกาทำ 80 ดาเมจ ใช้สกิลเมื่อมีเป้าอย่างใดอย่างหนึ่งในระยะพุ่ง"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_9.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "pressure_bull/idle_0",
+      "pressure_bull/idle_1",
+      "pressure_bull/idle_2",
+      "pressure_bull/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "pressure_bull/move_0",
+      "pressure_bull/move_1",
+      "pressure_bull/move_2",
+      "pressure_bull/move_3",
+      "pressure_bull/move_4",
+      "pressure_bull/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "pressure_bull/attack_0",
+      "pressure_bull/attack_1",
+      "pressure_bull/attack_2",
+      "pressure_bull/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "pressure_bull/ultimate_0",
+      "pressure_bull/ultimate_1",
+      "pressure_bull/ultimate_2",
+      "pressure_bull/ultimate_3",
+      "pressure_bull/ultimate_4",
+      "pressure_bull/ultimate_5",
+      "pressure_bull/ultimate_6",
+      "pressure_bull/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "pressure_bull/down_0",
+      "pressure_bull/down_1",
+      "pressure_bull/down_2",
+      "pressure_bull/down_3",
+      "pressure_bull/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "winch_master": {
+   "id": 10,
+   "reference": "054_Cable_Winch",
+   "card": {
+    "name": "นายช่างสลิง",
+    "role": "เก็บแถวหลัง",
+    "rarity": "Rare",
+    "cost": 4,
+    "hp": 170,
+    "speed": 8,
+    "damage": 25,
+    "interval": 0.9,
+    "range": 26,
+    "charge": 5,
+    "skill": "ตะขอเกี่ยวแถวหลัง",
+    "effect": "เลือกศัตรูด้านหน้าที่อยู่ไกลที่สุดในระยะ 32 ทำ 95 ดาเมจและดึงเข้าหาตัวหุ่น 6 หน่วย"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_10.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "winch_master/idle_0",
+      "winch_master/idle_1",
+      "winch_master/idle_2",
+      "winch_master/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "winch_master/move_0",
+      "winch_master/move_1",
+      "winch_master/move_2",
+      "winch_master/move_3",
+      "winch_master/move_4",
+      "winch_master/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "winch_master/attack_0",
+      "winch_master/attack_1",
+      "winch_master/attack_2",
+      "winch_master/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "winch_master/ultimate_0",
+      "winch_master/ultimate_1",
+      "winch_master/ultimate_2",
+      "winch_master/ultimate_3",
+      "winch_master/ultimate_4",
+      "winch_master/ultimate_5",
+      "winch_master/ultimate_6",
+      "winch_master/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "winch_master/down_0",
+      "winch_master/down_1",
+      "winch_master/down_2",
+      "winch_master/down_3",
+      "winch_master/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "code_projector": {
+   "id": 11,
+   "reference": "089_Code_Projector",
+   "card": {
+    "name": "หุ่นฉายรหัส",
+    "role": "ลดดาเมจศัตรู",
+    "rarity": "Rare",
+    "cost": 3,
+    "hp": 180,
+    "speed": 8,
+    "damage": 21,
+    "interval": 0.95,
+    "range": 22,
+    "charge": 4,
+    "skill": "ฉายรหัสรบกวน",
+    "effect": "ทำ 40 ดาเมจและลดดาเมจตีปกติของศัตรูในเลนเดียวกันในระยะ 22 ลง 30% นาน 4 วิ เลือกสูงสุด 2 ตัวจากตัวที่ตีแรงที่สุด"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_11.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "code_projector/idle_0",
+      "code_projector/idle_1",
+      "code_projector/idle_2",
+      "code_projector/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "code_projector/move_0",
+      "code_projector/move_1",
+      "code_projector/move_2",
+      "code_projector/move_3",
+      "code_projector/move_4",
+      "code_projector/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "code_projector/attack_0",
+      "code_projector/attack_1",
+      "code_projector/attack_2",
+      "code_projector/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "code_projector/ultimate_0",
+      "code_projector/ultimate_1",
+      "code_projector/ultimate_2",
+      "code_projector/ultimate_3",
+      "code_projector/ultimate_4",
+      "code_projector/ultimate_5",
+      "code_projector/ultimate_6",
+      "code_projector/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "code_projector/down_0",
+      "code_projector/down_1",
+      "code_projector/down_2",
+      "code_projector/down_3",
+      "code_projector/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "sluice_crocodile": {
+   "id": 12,
+   "reference": "215_Sectioned_Sluice_Wheel",
+   "card": {
+    "name": "จระเข้ประตูน้ำ",
+    "role": "กวาดแนว",
+    "rarity": "Epic",
+    "cost": 5,
+    "hp": 355,
+    "speed": 7,
+    "damage": 37,
+    "interval": 1.15,
+    "range": 12,
+    "charge": 5,
+    "skill": "เปิดประตูน้ำ",
+    "effect": "ซัดศัตรูด้านหน้าในเลนเดียวกันในระยะ 36 สูงสุด 4 ตัว ทำ 90 ดาเมจและผลักออกไปทางหอนาฬิกาของศัตรู 10 หน่วย"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_12.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "sluice_crocodile/idle_0",
+      "sluice_crocodile/idle_1",
+      "sluice_crocodile/idle_2",
+      "sluice_crocodile/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "sluice_crocodile/move_0",
+      "sluice_crocodile/move_1",
+      "sluice_crocodile/move_2",
+      "sluice_crocodile/move_3",
+      "sluice_crocodile/move_4",
+      "sluice_crocodile/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "sluice_crocodile/attack_0",
+      "sluice_crocodile/attack_1",
+      "sluice_crocodile/attack_2",
+      "sluice_crocodile/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "sluice_crocodile/ultimate_0",
+      "sluice_crocodile/ultimate_1",
+      "sluice_crocodile/ultimate_2",
+      "sluice_crocodile/ultimate_3",
+      "sluice_crocodile/ultimate_4",
+      "sluice_crocodile/ultimate_5",
+      "sluice_crocodile/ultimate_6",
+      "sluice_crocodile/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "sluice_crocodile/down_0",
+      "sluice_crocodile/down_1",
+      "sluice_crocodile/down_2",
+      "sluice_crocodile/down_3",
+      "sluice_crocodile/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "brass_stationmaster": {
+   "id": 13,
+   "reference": "707_Numbered_Lamps_Annunciator",
+   "card": {
+    "name": "นายสถานีทองเหลือง",
+    "role": "บัฟแนวรุก",
+    "rarity": "Epic",
+    "cost": 5,
+    "hp": 275,
+    "speed": 8,
+    "damage": 32,
+    "interval": 0.95,
+    "range": 22,
+    "charge": 5,
+    "skill": "สัญญาณเดินเครื่อง",
+    "effect": "เพิ่มดาเมจตีปกติ 30% นาน 5 วิให้ตัวเองและเพื่อนอีกสูงสุด 3 ตัวที่ใกล้ที่สุดในเลนเดียวกันและในระยะ 22 ใช้เมื่อมีเพื่อนอย่างน้อย 1 ตัวในระยะ"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_13.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "brass_stationmaster/idle_0",
+      "brass_stationmaster/idle_1",
+      "brass_stationmaster/idle_2",
+      "brass_stationmaster/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "brass_stationmaster/move_0",
+      "brass_stationmaster/move_1",
+      "brass_stationmaster/move_2",
+      "brass_stationmaster/move_3",
+      "brass_stationmaster/move_4",
+      "brass_stationmaster/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "brass_stationmaster/attack_0",
+      "brass_stationmaster/attack_1",
+      "brass_stationmaster/attack_2",
+      "brass_stationmaster/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "brass_stationmaster/ultimate_0",
+      "brass_stationmaster/ultimate_1",
+      "brass_stationmaster/ultimate_2",
+      "brass_stationmaster/ultimate_3",
+      "brass_stationmaster/ultimate_4",
+      "brass_stationmaster/ultimate_5",
+      "brass_stationmaster/ultimate_6",
+      "brass_stationmaster/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "brass_stationmaster/down_0",
+      "brass_stationmaster/down_1",
+      "brass_stationmaster/down_2",
+      "brass_stationmaster/down_3",
+      "brass_stationmaster/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "siren_elephant": {
+   "id": 14,
+   "reference": "727_Chime_Pipes_Steam_Siren",
+   "card": {
+    "name": "คชสารหวูด",
+    "role": "โยกกำลังช่วยเลน",
+    "rarity": "Epic",
+    "cost": 4,
+    "hp": 230,
+    "speed": 8,
+    "damage": 23,
+    "interval": 0.95,
+    "range": 18,
+    "charge": 4,
+    "skill": "หวูดเปลี่ยนกะ",
+    "effect": "ให้โล่ 80 และลดช่วงห่างระหว่างการโจมตีลง 25% นาน 4 วิแก่เพื่อนแนวหน้าของแต่ละเลนข้างเคียงที่อยู่ต่างตำแหน่งตามแนวเลนไม่เกิน 20 หน่วย สูงสุดเลนละ 1 ตัว"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_14.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "siren_elephant/idle_0",
+      "siren_elephant/idle_1",
+      "siren_elephant/idle_2",
+      "siren_elephant/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "siren_elephant/move_0",
+      "siren_elephant/move_1",
+      "siren_elephant/move_2",
+      "siren_elephant/move_3",
+      "siren_elephant/move_4",
+      "siren_elephant/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "siren_elephant/attack_0",
+      "siren_elephant/attack_1",
+      "siren_elephant/attack_2",
+      "siren_elephant/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "siren_elephant/ultimate_0",
+      "siren_elephant/ultimate_1",
+      "siren_elephant/ultimate_2",
+      "siren_elephant/ultimate_3",
+      "siren_elephant/ultimate_4",
+      "siren_elephant/ultimate_5",
+      "siren_elephant/ultimate_6",
+      "siren_elephant/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "siren_elephant/down_0",
+      "siren_elephant/down_1",
+      "siren_elephant/down_2",
+      "siren_elephant/down_3",
+      "siren_elephant/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "vesper": {
+   "id": 15,
+   "reference": "Vesper/Tank",
+   "card": {
+    "name": "ขุนศึกเวสเปอร์",
+    "role": "เปิดแนวให้เพื่อน",
+    "rarity": "Legendary",
+    "cost": 6,
+    "hp": 570,
+    "speed": 5,
+    "damage": 42,
+    "interval": 1.25,
+    "range": 8,
+    "charge": 5,
+    "skill": "ลานโรงงานสะเทือน",
+    "effect": "ทำ 110 ดาเมจและสตัน 0.8 วิแก่ศัตรูไม่เกิน 4 ตัวในเลนเดียวกันในระยะ 18 ใช้เมื่อมีเป้าหมายอย่างน้อย 2 ตัว"
+   },
+   "frameSize": 128,
+   "portrait": "portraits/hero_15.webp",
+   "displaySize": 64,
+   "anchor": [
+    60,
+    109
+   ],
+   "anims": {
+    "idle": {
+     "frames": [
+      "vesper/idle_0",
+      "vesper/idle_1",
+      "vesper/idle_2",
+      "vesper/idle_3"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "move": {
+     "frames": [
+      "vesper/move_0",
+      "vesper/move_1",
+      "vesper/move_2",
+      "vesper/move_3",
+      "vesper/move_4",
+      "vesper/move_5"
+     ],
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "frames": [
+      "vesper/attack_0",
+      "vesper/attack_1",
+      "vesper/attack_2",
+      "vesper/attack_3"
+     ],
+     "fps": 10,
+     "loop": false
+    },
+    "ultimate": {
+     "frames": [
+      "vesper/ultimate_0",
+      "vesper/ultimate_1",
+      "vesper/ultimate_2",
+      "vesper/ultimate_3",
+      "vesper/ultimate_4",
+      "vesper/ultimate_5",
+      "vesper/ultimate_6",
+      "vesper/ultimate_7"
+     ],
+     "fps": 10,
+     "loop": false,
+     "chargeFrames": 4,
+     "releaseFrame": 4,
+     "chargeSeconds": 0.4,
+     "note": "play frames 0-3 during the 0.4 s cast, hold frame 3 until the sim fires, then play 4-7"
+    },
+    "down": {
+     "frames": [
+      "vesper/down_0",
+      "vesper/down_1",
+      "vesper/down_2",
+      "vesper/down_3",
+      "vesper/down_4"
+     ],
+     "fps": 10,
+     "loop": false
+    }
+   }
+  }
+ }
+}

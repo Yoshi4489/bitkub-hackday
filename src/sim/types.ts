@@ -1,7 +1,8 @@
 // Brass Hours Duel: shared sim types. Pure data, no Phaser, no wallet.
 
 export type Side = 0 | 1; // 0 = player (bottom), 1 = opponent (top)
-export type Lane = 0 | 1 | 2;
+export type Lane = 0 | 1;
+export interface Placement { x: number; pos: number }
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export type Trait =
@@ -45,10 +46,7 @@ export interface Unit {
   stunned: number; // ticks left stunned
   shield: boolean;
   charged: boolean; // Tuk-Tuk: true until its first hit
-  /** Lane the unit is stepping into around an obstacle (same as `lane` when not stepping). */
-  toLane: Lane;
-  /** Ticks left in the sidestep, 0 when walking normally. The lane changes when it reaches 0. */
-  shift: number;
+  x: number; // 0..100 across the board
 }
 
 export interface SideState {
@@ -62,19 +60,20 @@ export interface SideState {
 }
 
 export interface PlayerInput {
+  spawn?: Placement;
   tick: number;
   heroId: number;
   lane: Lane;
 }
 
 export type SimEvent =
-  | { t: 'spawn'; tick: number; uid: number; side: Side; heroId: number; lane: Lane }
+  | { t: 'spawn'; tick: number; uid: number; side: Side; heroId: number; lane: Lane; x: number; pos: number }
   | { t: 'hit'; tick: number; from: number; to: number; dmg: number }
   | { t: 'heal'; tick: number; from: number; to: number; amount: number }
   | { t: 'tower'; tick: number; from: number; side: Side; dmg: number }
   | { t: 'die'; tick: number; uid: number }
   | { t: 'stun'; tick: number; uid: number }
-  | { t: 'block'; tick: number; uid: number }
+  | { t: 'block'; tick: number; uid: number; from: number }
   | { t: 'end'; tick: number; winner: Side; reason: 'tower' | 'time' };
 
 export type Opponent =

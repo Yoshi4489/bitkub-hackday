@@ -1,12 +1,12 @@
 // The deterministic battle sim. Pure TypeScript: no Phaser, no wallet, no Date,
 // no Math.random. Same config + same inputs => same result, in the browser and in Node.
 import { aiDecide } from './ai';
-import { SIDESTEP_TICKS, gapToObstacle, sidestepLane } from './arena';
+import { advance, deployment, distance, opponentTower, pursue, validPlacement, waypoint } from './arena';
 import { scriptedDeck } from './decks';
 import { replayHash } from './hash';
 import { HEROES, hero } from './heroes';
 import { nextRandom, shuffle } from './rng';
-import type { Lane, MatchConfig, MatchResult, MatchState, PlayerInput, Side, SideState, SimEvent, Unit } from './types';
+import type { Lane, Placement, MatchConfig, MatchResult, MatchState, PlayerInput, Side, SideState, SimEvent, Unit } from './types';
 
 // ---- Tunables (see balance.test.ts) ----
 export const TICK_RATE = 20; // ticks per second
@@ -33,7 +33,6 @@ export const STOMP_RADIUS = 15;
 export const AURA_MULT = 1.2;
 
 const towerPos = (side: Side) => (side === 0 ? 0 : LANE_LENGTH);
-const dirOf = (side: Side) => (side === 0 ? 1 : -1);
 const other = (side: Side): Side => (side === 0 ? 1 : 0);
 
 export function opponentDeck(config: MatchConfig): number[] {
@@ -89,7 +88,7 @@ export function createMatch(config: MatchConfig): MatchState {
 /** Why a card can't be played right now, or null if it can. */
 export function canPlay(state: MatchState, side: Side, heroId: number, lane: number): string | null {
   if (state.over) return 'Match is over';
-  if (lane !== 0 && lane !== 1 && lane !== 2) return 'Bad lane';
+  if (lane !== 0 && lane !== 1) return 'Bad lane';
   const s = state.sides[side];
   if (!s.hand.includes(heroId)) return 'Card not in hand';
   if (s.steam < hero(heroId).cost) return 'Not enough steam';
@@ -97,11 +96,17 @@ export function canPlay(state: MatchState, side: Side, heroId: number, lane: num
 }
 
 /** Play a card for either side. Returns an error string or null. Does not record inputs. */
-export function applyPlay(state: MatchState, side: Side, heroId: number, lane: Lane): string | null {
+export function applyPlay(state: MatchState, side: Side, heroId: number, lane: Lane, spawn?: Placement): string | null {
+  if (spawn !== undefined && (!spawn || !validPlacement(spawn, lane, side))) return 'Outside deployment zone';
   const err = canPlay(state, side, heroId, lane);
   if (err) return err;
   const s = state.sides[side];
   const h = hero(heroId);
+  const point = deployment(spawn ?? {
+    x: lane === 0 ? 25 : 75,
+    pos: side === 0 ? SPAWN_OFFSET : LANE_LENGTH - SPAWN_OFFSET,
+  }, lane, side, state.units);
+  if (!point) return 'Deployment zone full';
   s.steam -= h.cost;
   s.hand.splice(s.hand.indexOf(heroId), 1);
   s.queue.push(heroId);
@@ -112,25 +117,23 @@ export function applyPlay(state: MatchState, side: Side, heroId: number, lane: L
     side,
     heroId,
     lane,
-    pos: side === 0 ? SPAWN_OFFSET : LANE_LENGTH - SPAWN_OFFSET,
+    ...point,
     hp: h.hp,
     maxHp: h.hp,
     cooldown: 0,
     stunned: 0,
     shield: h.trait === 'shield',
     charged: h.trait === 'charge',
-    toLane: lane,
-    shift: 0,
   };
   state.units.push(u);
-  state.events.push({ t: 'spawn', tick: state.tick, uid: u.uid, side, heroId, lane });
+  state.events.push({ t: 'spawn', tick: state.tick, uid: u.uid, side, heroId, lane, x: u.x, pos: u.pos });
   return null;
 }
 
 /** Player (side 0) plays a card at the current tick. Recorded into the replay if valid. */
-export function playerPlay(state: MatchState, heroId: number, lane: Lane): string | null {
-  const err = applyPlay(state, 0, heroId, lane);
-  if (!err) state.inputs.push({ tick: state.tick, heroId, lane });
+export function playerPlay(state: MatchState, heroId: number, lane: Lane, spawn?: Placement): string | null {
+  const err = applyPlay(state, 0, heroId, lane, spawn);
+  if (!err) state.inputs.push({ tick: state.tick, heroId, lane, ...(spawn ? { spawn: { ...spawn } } : {}) });
   return err;
 }
 
@@ -138,7 +141,7 @@ function damageUnit(state: MatchState, target: Unit, dmg: number, attacker: Unit
   if (target.hp <= 0) return;
   if (target.shield) {
     target.shield = false;
-    state.events.push({ t: 'block', tick: state.tick, uid: target.uid });
+    state.events.push({ t: 'block', tick: state.tick, uid: target.uid, from: attacker?.uid ?? -1 - other(target.side) });
     return;
   }
   target.hp -= dmg;
@@ -153,15 +156,13 @@ function enemiesInLane(state: MatchState, u: Unit): Unit[] {
   return state.units.filter((e) => e.side !== u.side && e.lane === u.lane && e.hp > 0);
 }
 
-/** Nearest living enemy in the lane that is ahead of (or level with) the unit. */
+/** Engage nearby enemies in either direction. Use the UID to break ties. */
 function nearestEnemy(state: MatchState, u: Unit): { e: Unit; d: number } | null {
-  const dir = dirOf(u.side);
   let best: { e: Unit; d: number } | null = null;
   for (const e of state.units) {
-    if (e.side === u.side || e.lane !== u.lane || e.hp <= 0) continue;
-    const ahead = (e.pos - u.pos) * dir;
-    if (ahead < -2) continue; // behind us
-    const d = Math.abs(e.pos - u.pos);
+    if (e.side === u.side || e.hp <= 0) continue;
+    const d = distance(e, u);
+    if (d > Math.max(24, hero(u.heroId).range)) continue;
     if (!best || d < best.d || (d === best.d && e.uid < best.e.uid)) best = { e, d };
   }
   return best;
@@ -182,7 +183,7 @@ function heal(state: MatchState, u: Unit): boolean {
   let best: Unit | null = null;
   for (const a of state.units) {
     if (a === u || a.side !== u.side || a.lane !== u.lane || a.hp <= 0 || a.hp >= a.maxHp) continue;
-    if (Math.abs(a.pos - u.pos) > h.range) continue;
+    if (distance(a, u) > h.range) continue;
     if (!best || a.maxHp - a.hp > best.maxHp - best.hp) best = a;
   }
   if (!best) return false;
@@ -201,16 +202,17 @@ function hitUnit(state: MatchState, u: Unit, target: Unit) {
   }
   switch (h.trait) {
     case 'laneHit':
-      for (const e of enemiesInLane(state, u)) damageUnit(state, e, dmg, u);
+      for (const e of enemiesInLane(state, u)) if (e !== target) damageUnit(state, e, dmg, u);
+      damageUnit(state, target, dmg, u);
       return;
     case 'stomp':
-      for (const e of enemiesInLane(state, u)) if (Math.abs(e.pos - u.pos) <= STOMP_RADIUS) damageUnit(state, e, dmg, u);
+      for (const e of state.units) if (e.side !== u.side && distance(e, u) <= STOMP_RADIUS) damageUnit(state, e, dmg, u);
       return;
     case 'splash': {
       damageUnit(state, target, dmg, u);
       const half = Math.round(dmg / 2);
-      for (const e of enemiesInLane(state, u))
-        if (e !== target && Math.abs(e.pos - target.pos) <= SPLASH_RADIUS) damageUnit(state, e, half, u);
+      for (const e of state.units)
+        if (e.side !== u.side && e !== target && distance(e, target) <= SPLASH_RADIUS) damageUnit(state, e, half, u);
       return;
     }
     case 'stun':
@@ -238,19 +240,13 @@ function hitTower(state: MatchState, u: Unit) {
 function stepUnit(state: MatchState, u: Unit) {
   if (u.hp <= 0) return;
   if (u.cooldown > 0) u.cooldown--;
-  if (u.shift > 0) {
-    // Stepping around an obstacle: no attacks or walking until it is done.
-    if (--u.shift === 0) u.lane = u.toLane;
-    return;
-  }
   if (u.stunned > 0) {
     u.stunned--;
     return;
   }
   const h = hero(u.heroId);
-  const dir = dirOf(u.side);
   const near = nearestEnemy(state, u);
-  const towerDist = Math.abs(towerPos(other(u.side)) - u.pos);
+  const towerDist = distance(u, opponentTower(u.side));
 
   if (near && near.d <= h.range) {
     if (u.cooldown === 0) {
@@ -271,20 +267,8 @@ function stepUnit(state: MatchState, u: Unit) {
   // Healers keep patching allies while walking.
   if (h.trait === 'heal' && u.cooldown === 0 && heal(state, u)) u.cooldown = h.attackEvery;
 
-  let move = h.speed / TICK_RATE;
-  if (near) move = Math.min(move, near.d - h.range);
-  move = Math.min(move, towerDist - h.range);
-  const gap = gapToObstacle(u.lane, u.pos, dir);
-  if (move > 0 && gap <= 0.001) {
-    const to = sidestepLane(u.lane, u.pos, u.uid);
-    if (to !== null) {
-      u.toLane = to;
-      u.shift = SIDESTEP_TICKS;
-    }
-    return; // blocked: step aside, or wait if both neighbours are blocked too
-  }
-  move = Math.min(move, gap);
-  if (move > 0) u.pos = Math.min(LANE_LENGTH, Math.max(0, u.pos + dir * move));
+  const dest = near ? pursue(u, u.lane, near.e) : waypoint(u, u.lane, u.side);
+  advance(u, dest, h.speed / TICK_RATE, state.units);
 }
 
 function stepTowers(state: MatchState) {
@@ -296,7 +280,7 @@ function stepTowers(state: MatchState) {
     let bestD = Infinity;
     for (const e of state.units) {
       if (e.side === side || e.hp <= 0) continue;
-      const d = Math.abs(e.pos - sp);
+      const d = distance(e, { x: 50, pos: sp });
       if (d <= TOWER_RANGE && d < bestD) {
         best = e;
         bestD = d;
@@ -376,7 +360,7 @@ export function runMatch(config: MatchConfig, inputs: readonly PlayerInput[]): M
   while (!state.over) {
     while (i < sorted.length && sorted[i].tick <= state.tick) {
       const inp = sorted[i++];
-      if (inp.tick === state.tick) playerPlay(state, inp.heroId, inp.lane);
+      if (inp.tick === state.tick) playerPlay(state, inp.heroId, inp.lane, inp.spawn);
     }
     step(state);
     state.events.length = 0;

@@ -15,8 +15,8 @@ const cfg = (over: Partial<MatchConfig> = {}): MatchConfig => ({ deck: [...START
 describe('replay hash', () => {
   it('is pinned: a change here means old replays no longer verify (bump REPLAY_VERSION)', () => {
     const json = canonicalReplay(cfg(), [{ tick: 40, heroId: 0, lane: 1 }]);
-    expect(json).toBe('{"v":3,"seed":7,"aiLevel":1,"player":"0x00000000000000000000000000000000000000a1","deck":[0,1,2,3,4,7,0,2],"opponent":{"deckId":0},"inputs":[[40,0,1]]}');
-    expect(keccak256(stringToHex(json))).toBe('0xba70845d210246ad69f56c31978632cec7998996055de34ee3941961b4f502d8');
+    expect(json).toBe('{"v":5,"seed":7,"aiLevel":1,"player":"0x00000000000000000000000000000000000000a1","deck":[0,1,2,3,4,7,0,2],"opponent":{"deckId":0},"inputs":[[40,0,1]]}');
+    expect(keccak256(stringToHex(json))).toBe('0x4b8595a28be639b6137a73843c963d66ad072141695da219ddf3f856a2789385');
   });
   it('is the same for a live match, a replay and a bot run', () => {
     const { result, inputs } = botMatch(cfg({ deck: [...STARTER_DECK] }), 3);
