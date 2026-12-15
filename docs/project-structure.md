@@ -1,6 +1,6 @@
 # Project structure
 
-Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **A** gameplay, **B** on-chain, **C** product and delivery.
+Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. Owners for work not covered by those roles are proposed in the table below and need Yoshi's confirmation.
 
 ## Folder tree
 
@@ -20,7 +20,7 @@ bitkub-hackday/
       audio/                music and sound effects (ogg or mp3)
   src/
     main.ts                 Phaser game config and scene list
-    sim/                    pure TypeScript, no Phaser, no wallet. Runs in Node tests          (A)
+    sim/                    pure TypeScript, no Phaser, no wallet. Runs in Node tests          (Yoshi)
       types.ts              Hero, Unit, Lane, MatchState, PlayerInput, MatchResult
       heroes.ts             the 12 heroes, data only
       decks.ts              scripted opponent decks by arena, plus bot decks for PVP lists
@@ -28,31 +28,31 @@ bitkub-hackday/
       ai.ts                 scripted opponent logic (also plays saved PVP decks)
       hash.ts               canonical JSON and keccak256 replay hash
       sim.test.ts           determinism and win-rule tests
-    scenes/                 Phaser scenes                                                       (A battle, C the rest)
+    scenes/                 Phaser scenes                                                       (Korn)
       Boot.ts               preload assets
       Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, chests, top 10
       Team.ts               collection, 8-slot battle deck, defense deck
-      Battle.ts             the match: lanes, hand, chili bar, unit rendering          (A)
+      Battle.ts             the match: lanes, hand, chili bar, unit rendering          (Korn)
       Result.ts             win or loss, trophies, save to chain
       CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
       Chests.ts             open chests, show the new hero
       Shop.ts               fixed-price heroes                                          (should)
       Auction.ts            fixed-price player market                                   (stretch)
     ui/                     reusable pieces: Card, Button, ChiliBar, TabBar, Toast, Modal
-    chain/                                                                              (B)
+    chain/                                                                              (Yoshi; wallet.ts Korn)
       kub.ts                chain 96 and testnet 25925 definitions, legacy gas helper
       wallet.ts             EIP-6963 and WalletConnect connect, account state, error 4001
       contracts.ts          ABIs, addresses per network, typed read and write helpers
       state.ts              cached account, trophies, chests, heroes (poll no faster than 12 s)
     store/                  small client state shared by scenes (selected deck, session)
     config.ts               network choice, fee display, feature flags (shop, auction)
-  contracts/                                                                            (B)
+  contracts/                                                                            (Yoshi)
     NightMarket.sol         account, ranked results, trophies, top 10, chests, buyHero
     HeroNFT.sol             ERC-721 Enumerable, heroType per token, only NightMarket mints
     Market.sol              fixed-price player market, pull payments (stretch)
     mocks/                  test-only helpers
-  test/                     Hardhat tests for the contracts                              (B)
-  scripts/                  deploy.ts, setPrices.ts, verify.ts                           (B)
+  test/                     Hardhat tests for the contracts                              (Yoshi)
+  scripts/                  deploy.ts, setPrices.ts, verify.ts                           (Yoshi)
   hardhat.config.ts         Hardhat 2, solidity 0.8.20+, evmVersion "istanbul", both networks
   vite.config.ts
   tsconfig.json
@@ -62,6 +62,18 @@ bitkub-hackday/
   vercel.json               optional, only if routing needs it
 ```
 
+## Who owns what
+
+| Work | Owner | Note |
+| --- | --- | --- |
+| Sim, replay hash, contracts, tests, deploy scripts, mainnet deploy, `chain/` helpers | Yoshi (game system) | Confirmed role |
+| All scenes, `ui/`, mobile layout, Vercel deploy, wallet connect flow (`wallet.ts`) | Korn (UI/UX) | Confirmed role. The wallet flow is proposed |
+| Sprites, UI art, arenas, audio, art direction | Frong (graphics) | Confirmed role. Art direction (Brass Hours or night market) is Frong's call |
+| Wallets, KUB and USDT funding, Developer Center registration, questions to organizers | Frong, early | **Proposed, needs Yoshi's confirmation.** Yoshi is already the heaviest role. Alternative: Yoshi |
+| Cover image, screenshots, demo video | Frong | **Proposed** |
+| Pitch script, submission form text and rehearsal | Korn | **Proposed** |
+| Final submission and the mainnet game transaction hash | Yoshi | **Proposed** |
+
 ## Boundaries that keep three people from colliding
 
 | Boundary | Rule |
@@ -69,19 +81,19 @@ bitkub-hackday/
 | `src/sim/` | Imports nothing from Phaser or `chain/`. Same code runs in the browser and in Node tests, so replays can be verified. |
 | `src/chain/` | Imports nothing from Phaser. Scenes call its functions and show the result. |
 | `src/scenes/` | Never calls viem directly. Always goes through `chain/`. |
-| `contracts/` | Changes to an external function need a message to A and C, because the ABI in `chain/contracts.ts` follows it. |
+| `contracts/` | Changes to an external function need a message to Korn, because the ABI in `chain/contracts.ts` follows it. |
 | `config.ts` | The only place that switches testnet and mainnet. |
 
 ## The three interfaces to agree on first
 
-1. **Sim to chain (A and B):**
+1. **Sim to scenes and chain (Yoshi to Korn):**
    ```ts
    type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2 };
    type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
    runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[]): MatchResult;
    ```
-2. **Chain to scenes (B and C):** one object with `account`, `hasAccount`, `trophies`, `chests`, `heroes`, `defenseDeck`, and functions `connect()`, `createAccount(token)`, `submitMatches(results)`, `openChest()`, `setDefenseDeck(deck)`, `topTen()`, `opponents()`.
-3. **Assets (A and C):** hero sprites named `hero_<id>.png` for ids 0 to 11, so scenes need no mapping table.
+2. **Chain to scenes (Yoshi and Korn):** one object with `account`, `hasAccount`, `trophies`, `chests`, `heroes`, `defenseDeck`, and functions `connect()`, `createAccount(token)`, `submitMatches(results)`, `openChest()`, `setDefenseDeck(deck)`, `topTen()`, `opponents()`.
+3. **Assets (Frong and Korn):** hero sprites named `hero_<id>.png` for ids 0 to 11, so scenes need no mapping table.
 
 ## Environment and config
 
@@ -109,7 +121,7 @@ bitkub-hackday/
 
 ## Build order (matches the spec timeline)
 
-1. C: wallets and funds. B: Hardhat project that compiles. A: `sim/` with a Node test.
-2. A: `Battle` scene on placeholder shapes. C: `Boot`, `Lobby`, `Team`, `CreateAccount` shells and the Vercel deploy. B: testnet deploy.
+1. Frong: wallets and funds (proposed). Yoshi: Hardhat project that compiles and `sim/` with a Node test. Korn: scaffold and the Vercel deploy.
+2. Korn: `Battle` scene on placeholder shapes, then `Boot`, `Lobby`, `Team`, `CreateAccount` shells. Yoshi: testnet deploy. Frong: hero sprites.
 3. Wire `chain/` into `Lobby`, `CreateAccount` and `Result`. Chests and PVP lists next.
 4. Mainnet deploy at 15:30, then `Shop`, then `Auction` only if time remains.

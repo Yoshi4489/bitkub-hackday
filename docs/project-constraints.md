@@ -15,10 +15,11 @@ These are team choices, not event rules. Event rules are in [event-requirements.
 ## Team (3 people, all can code)
 | Role | Owns |
 | --- | --- |
-| Person A: Gameplay | Phaser scenes, controls, game feel, AI-made art and sound, balancing |
-| Person B: On-chain | Leaderboard contract, Hardhat deploy (testnet → mainnet), wallet connect, viem calls, optional item and USDT |
-| Person C: Product and delivery | Menus and UX, mobile layout, Vercel deploy, wallet and KUB funding, Developer Center registration, video, form, pitch |
-Names: TBD.
+| Yoshi: Game system | Sim and rules, replay hash, contracts, tests, deploy scripts, mainnet deploy, `chain/` helpers |
+| Korn: UI/UX | Scenes, UI, mobile layout, Vercel deploy, wallet connect flow, pitch script and form text |
+| Frong: Graphics and modeling | Sprites, UI art, arenas, audio, art direction, cover image, screenshots, demo video |
+
+Roles were set by Yoshi on 15 Dec. The ownership of wallet and funding setup, the video, the form and the final submission is proposed in [project-structure.md](project-structure.md) and awaits Yoshi's confirmation.
 
 ## Technology
 - Frontend: Vite + TypeScript + Phaser 3, viem.
@@ -29,7 +30,7 @@ Names: TBD.
 
 ## Budget and infrastructure
 - Free tiers only. Real cost is KUB for gas: about 1 KUB covers deploys and demo txs (estimate), plus a few USDT if the bonus is attempted.
-- As of 10:52 the team has no KUB Wallet, KUB, USDT or Developer Center account. **Person C acquires these first.**
+- As of 10:52 the team has no KUB Wallet, KUB, USDT or Developer Center account. **Proposed: Frong sets these up first (Yoshi to confirm).**
 
 ## Devices
 - Mobile-first, touch controls, portrait-friendly. Must also work in desktop browsers.

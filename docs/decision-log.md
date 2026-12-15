@@ -4,7 +4,7 @@
 | # | Decision | Why | When |
 | --- | --- | --- | --- |
 | 1 | 2D browser game for casual players | Simple, achievable in one day | 10:52 |
-| 2 | Team of 3, roles A gameplay / B on-chain / C product and delivery | Parallel work with clear ownership | 10:57 |
+| 2 | Team of 3 with clear ownership. Roles superseded by decision 16. | Parallel work | 10:57 |
 | 3 | Vite + TypeScript + Phaser 3, viem, Hardhat 2, Vercel | Light 2D library, typed, fast deploy, matches KUB kits | 10:57 |
 | 4 | Mobile-first with touch, also desktop | The Hub requires the playable link to work on mobile | 10:55 |
 | 5 | Off-chain play, one tx per run saves score to an on-chain leaderboard; optional reward item | Strong on-chain story (350 pts) with minimal wallet friction | 10:55 |
@@ -18,6 +18,7 @@
 | 13 | Pages: Team setup, Lobby, Shop, Auction (priority: Team and Lobby must, Shop should, Auction stretch) | Yoshi's page list; scope cut for the timeline | 13:26 |
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 | 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
+| 16 | Roles: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. Frong owns art direction, so the Brass Hours art library can become the game's look. | Yoshi's assignment | 13:39 |
 
 ## Rejected
 | Option | Why |
@@ -39,10 +40,10 @@
 | --- | --- |
 | Art direction: Thai night-market spirits (spec) or the Brass Hours art library added in `Art/` and `THEME.md` | Team |
 | Account fee amount in KUB and USDT | Team |
-| Real Entropy call for chest rolls (read the Durian Entropy kit) | Person B |
+| Real Entropy call for chest rolls (read the Durian Entropy kit) | Yoshi |
 | Is a paid-entry game allowed? | Ask organizers |
-| Names for Persons A, B, C | Team |
-| Getting KUB, KUB Wallet, USDT, Developer Center account | Person C, urgent |
+| Confirm proposed owners in [project-structure.md](project-structure.md): wallets and funding, Developer Center, cover and video, form text, final submission | Yoshi |
+| Getting KUB, KUB Wallet, USDT, Developer Center account | Proposed Frong, urgent. Yoshi to confirm |
 | Is code written before the event allowed? | Ask organizers |
 | Pitch length and Q&A format | Ask organizers |
 | How the +500 booster fits under the 1,500 cap | Ask organizers |

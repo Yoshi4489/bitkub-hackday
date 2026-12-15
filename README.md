@@ -30,4 +30,4 @@ A lightweight 2D browser game for casual players. You play off-chain, then save 
 | [AGENTS.md](AGENTS.md) | Rules for AI coding agents |
 
 ## Team
-Three people: Person A (gameplay and art), Person B (contract and wallet), Person C (UX, deploy, delivery). Names to be filled in.
+Three people: **Yoshi** (game system), **Korn** (UI/UX), **Frong** (graphics and modeling). Who owns what is in [docs/project-structure.md](docs/project-structure.md).

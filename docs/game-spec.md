@@ -197,7 +197,7 @@ ERC-721 with Enumerable (to list a wallet's heroes without an indexer). Stores a
 
 ### Randomness for chests
 
-- **Plan A:** Durian Entropy, `DurianEntropyV21` at `0xa32236611eC11980B1F15760eB3432f7e25EFdC8`. A roll costs about 0.016 KUB. The SDK is proprietary, so **Person B must read `kits/durian-entropy.md` first** for the exact call and whether it is async. Do not redeploy it.
+- **Plan A:** Durian Entropy, `DurianEntropyV21` at `0xa32236611eC11980B1F15760eB3432f7e25EFdC8`. A roll costs about 0.016 KUB. The SDK is proprietary, so **Yoshi must read `kits/durian-entropy.md` first** for the exact call and whether it is async. Do not redeploy it.
 - **Plan B (fallback, decide by 15:00):** commit to a future block hash when the chest is opened and reveal in a second step within 256 blocks. This is demo-grade only and can be gamed, so label it that way.
 
 ## App architecture
@@ -217,7 +217,7 @@ src/
 contracts/        NightMarket.sol, HeroNFT.sol
 ```
 
-**The one interface A and B must agree on:**
+**The interface Yoshi (sim) and Korn (scenes) must agree on:**
 
 ```ts
 type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2 };
@@ -233,20 +233,22 @@ For PVP, the opponent is a saved 8-hero deck instead of a scripted deck id: `run
 
 ## Build plan (Bangkok time)
 
-| Time | Person A: game | Person B: chain | Person C: product |
+| Time | Yoshi: game system | Korn: UI/UX | Frong: graphics |
 | --- | --- | --- | --- |
-| 13:30 | Sim core: lanes, movement, attacks, stall HP, win rule, a Node test | Hardhat 2 project, both contracts compile with istanbul | Wallets, KUB, USDT, Developer Center (**first, before anything else**) |
-| 14:15 | Phaser BattleScene with placeholder shapes, tap to play a card | Deploy to testnet, test with MetaMask | Vercel deploy of a placeholder, Menu, Deck, Ladder scenes, Create account screen |
-| 15:00 | Six traits, scripted opponent, hero art and sound with AI tools | viem wallet connect, create account, submit matches | Chests scene, mobile layout, wire UI to chain calls |
-| 15:30 | Balance pass, juice | Chest roll (Plan A or B), mainnet deploy, one real tx | Test on a phone with KUB Wallet |
-| 16:30 | **Freeze** | **Freeze** | Cover image, screenshots, video, form |
+| 13:30 | Sim core: lanes, movement, attacks, stall HP, win rule, a Node test. Hardhat 2 project, both contracts compile with istanbul | Vite and Phaser scaffold, scene shells (Boot, Lobby, Team, Create account), Vercel deploy of a placeholder | **First (proposed):** wallets, KUB, USDT, Developer Center. Then art direction and hero silhouettes |
+| 14:15 | Testnet deploy, test with MetaMask. Sim exposes `runMatch` | Battle scene on placeholder shapes, tap to play a card, mobile layout | 12 hero sprites at low resolution, card frames |
+| 15:00 | Scripted opponent, six traits, `chain/` helpers, create account and submit matches | Wallet connect flow, wire Lobby, Create account and Result to `chain/` | UI art: buttons, chili bar, chest, 4 arena backgrounds, sound effects |
+| 15:30 | Chest roll (Plan A or B), mainnet deploy, one real tx | Test on a phone with KUB Wallet, polish pass | Final art pass, cover image, screenshots |
+| 16:30 | **Freeze**, final submission form | **Freeze**, pitch script and rehearsal | **Freeze**, edit the demo video |
 | 17:40 | Submissions close |  |  |
+
+Yoshi holds the most critical work, so Korn and Frong take everything that does not need the sim or the contracts. Owners for wallets and funding, the video, the form text and the final submission are proposed in [project-structure.md](project-structure.md) and need Yoshi's confirmation.
 
 **Go/no-go at 15:00:** if the sim and the save-score flow are not both working, cut in this order: USDT payment (keep KUB only), the HeroNFT mint (chests give a hero recorded as an event), hero traits beyond 6, then the heroes down to 8.
 
-**PVP tasks (about 1 hour in total).** Person B, 15:00 to 15:30: `setDefenseDeck`, `playerAt` and the batched opponent list. Person A, 15:00: the sim accepts an opponent deck. Person C, 15:30: an opponent picker scene and a "Set defense deck" button. If the team is behind at 15:00, ship ranked PVE first and land PVP by 15:45. Cut the USDT pass before cutting PVP.
+**PVP tasks (about 1 hour in total).** Yoshi, 15:00 to 15:30: `setDefenseDeck`, `playerAt`, the batched opponent list, and the sim accepting an opponent deck. Korn, 15:30: an opponent picker scene and a "Set defense deck" button. If the team is behind at 15:00, ship ranked PVE first and land PVP by 15:45. Cut the USDT pass before cutting PVP.
 
-**Shop and market tasks.** Person B: `buyHero` and hero prices (30 minutes). Then, only after the core is on mainnet, `Market.sol` with list, buy, cancel and withdraw (about 1 hour). Person C: Shop screen (20 minutes), then Auction screen with fixed-price listings (45 minutes). Team and Lobby come first because they are on the core path. Start the market only if the core is deployed to mainnet by 15:30, and otherwise cut it.
+**Shop and market tasks.** Yoshi: `buyHero` and hero prices (30 minutes). Then, only after the core is on mainnet, `Market.sol` with list, buy, cancel and withdraw (about 1 hour). Korn: Shop screen (20 minutes), then Auction screen with fixed-price listings (45 minutes). Team and Lobby come first because they are on the core path. Start the market only if the core is deployed to mainnet by 15:30, and otherwise cut it.
 
 ## Must, should, cut
 
@@ -282,17 +284,17 @@ For PVP, the opponent is a saved 8-hero deck instead of a scripted deck id: `run
 
 | Risk | Mitigation |
 | --- | --- |
-| The sim runs late | Person A starts with the pure TypeScript sim and a Node test before any graphics |
-| The Entropy call is unclear | Person B reads the kit first and switches to Plan B at 15:00 |
+| The sim runs late | Yoshi starts with the pure TypeScript sim and a Node test before any graphics |
+| The Entropy call is unclear | Yoshi reads the kit first and switches to Plan B at 15:00 |
 | KUB Wallet mobile flow is slow | Batch results with `submitMatches`, and keep a backup video |
-| Wallet or funds not ready | Person C starts now. Ask mentors about KUB at the venue |
+| Wallet or funds not ready | Frong (proposed) starts now. Ask mentors about KUB at the venue |
 | Cheating on results | State plainly that results are trust-based with replays, and that is acceptable for a hackathon |
 
 ## Open decisions for you
 
 - Confirm the **one-time account fee** (instead of a refundable deposit) and the **earned chests** model above.
 - Set the account fee in KUB and in USDT.
-- Assign names to Person A, B and C.
+- Confirm the proposed owners for wallets and funding, the video, the form text and the final submission.
 - Ask organizers whether prior code and paid-entry games are allowed.
 
 ## Submission draft
