@@ -9,12 +9,12 @@ bitkub-hackday/
   README.md                 overview and doc index
   AGENTS.md                 rules for AI coding agents
   plan.md                   roadmap and tasks
-  THEME.md                  art guide (Brass Hours), art direction still open
+  THEME.md                  Brass Hours art guide
   docs/                     event rules, constraints, decisions, spec, ideas, this file
   Art/                      source art library (Blender, previews). Not shipped to the browser
   public/                   files served as-is
     assets/
-      heroes/               12 hero sprites (png or webp), one per hero id
+      heroes/               animated sprite atlases for the 4 starters and 12 chest heroes
       ui/                   buttons, frames, icons, chest art
       arenas/               4 arena backgrounds
       audio/                music and sound effects (ogg or mp3)
@@ -22,7 +22,7 @@ bitkub-hackday/
     main.ts                 Phaser game config and scene list
     sim/                    pure TypeScript, no Phaser, no wallet. Runs in Node tests          (Yoshi)
       types.ts              Hero, Unit, Lane, MatchState, PlayerInput, MatchResult
-      heroes.ts             the 12 heroes, data only
+      heroes.ts             the 4 starter and 12 chest heroes, data only
       decks.ts              scripted opponent decks by arena, plus bot decks for PVP lists
       sim.ts                step(state), runMatch(deck, opponent, inputs) -> MatchResult
       ai.ts                 scripted opponent logic (also plays saved PVP decks)
@@ -32,13 +32,13 @@ bitkub-hackday/
       Boot.ts               preload assets
       Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, chests, top 10
       Team.ts               collection, 8-slot battle deck, defense deck
-      Battle.ts             the match: lanes, hand, chili bar, unit rendering          (Korn)
+      Battle.ts             the match: lanes, hand, steam gauge, unit rendering        (Korn)
       Result.ts             win or loss, trophies, save to chain
       CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
       Chests.ts             open chests, show the new hero
       Shop.ts               fixed-price heroes                                          (should)
       Auction.ts            fixed-price player market                                   (stretch)
-    ui/                     reusable pieces: Card, Button, ChiliBar, TabBar, Toast, Modal
+    ui/                     reusable pieces: Card, Button, SteamGauge, TabBar, Toast, Modal
     chain/                                                                              (Yoshi; wallet.ts Frong)
       kub.ts                chain 96 and testnet 25925 definitions, legacy gas helper
       wallet.ts             EIP-6963 and WalletConnect connect, account state, error 4001
@@ -84,7 +84,7 @@ bitkub-hackday/
 
 - **Gacha:** the spec's chests are *earned* by ranked wins and never sold. A paid random gacha is a loot box with gambling risk in Thailand, so the chest system stays earn-only unless the team decides otherwise after asking the organizers.
 - **Modeling:** the game is 2D. 3D models (such as the Blender library in `Art/`) are fine as a source, but they must be rendered to 2D sprites and background images before they go in `public/assets/`.
-- **Towers and map:** each side has a tower at the end of the three lanes (the night-market stall in the spec), and the map is the arena background and lane layout. Frong provides tower sprites with a few damage states and 4 arena maps.
+- **Towers and map:** each side has a clock tower at the end of the three lanes. Frong provides clock tower sprites with damage states and 4 arena maps.
 - **Wallet connect is code, and Frong's list is long** (art, sound, funding, registration, wallet). If wallet connect is not working by 15:00, fall back to the copy-paste code in the KUB Wallet kit and ask Yoshi or Korn to pair for 30 minutes.
 
 ## Boundaries that keep three people from colliding
@@ -102,11 +102,11 @@ bitkub-hackday/
 1. **Sim to scenes and chain (Yoshi to Korn):**
    ```ts
    type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2 };
-   type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
+   type MatchResult = { won: boolean; clockHp: [number, number]; replayHash: `0x${string}` };
    runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[]): MatchResult;
    ```
 2. **Chain to scenes (Yoshi and Korn):** one object with `account`, `hasAccount`, `trophies`, `chests`, `heroes`, `defenseDeck`, and functions `connect()`, `createAccount(token)`, `submitMatches(results)`, `openChest()`, `setDefenseDeck(deck)`, `topTen()`, `opponents()`.
-3. **Assets (Frong and Korn):** hero sprites named `hero_<id>.png` for ids 0 to 11, so scenes need no mapping table.
+3. **Assets (Frong and Korn):** hero atlases named `hero_<id>.png` with matching `hero_<id>.json` metadata for IDs 0 to 15. See [hero-design.md](hero-design.md) for poses, animations and sprite anchors.
 
 ## Environment and config
 

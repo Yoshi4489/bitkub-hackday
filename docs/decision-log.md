@@ -14,11 +14,13 @@
 | 9 | Code freeze 16:30 | Leaves time for deploy, video and form before 17:40 | proposed 10:47, accepted with summary 10:57 |
 | 10 | Concept: **Night Market Duel**, a 2D lane card battler (see [game-spec.md](game-spec.md)) | Yoshi chose it from the options in [idea-options.md](idea-options.md) | 13:20 |
 | 11 | Modes: PVE (scripted AI, free practice with no wallet) and async PVP (opponent is another player's saved defense deck) | PVP without a realtime server | 13:22 |
-| 12 | Onboarding: connect wallet, then create an account by paying a **one-time fee** in KUB or USDT. The account grants the 6 starter heroes. Replaces the earlier Day Pass idea. | Yoshi asked for a deposit-first account. A fee avoids holding player funds | 13:24, wording of "fee" proposed by Claude |
+| 12 | Onboarding: connect wallet, then create an account by paying a **one-time fee** in KUB or USDT. The account grants the starter heroes. Replaces the earlier Day Pass idea. | Yoshi asked for a deposit-first account. A fee avoids holding player funds | 13:24, wording of "fee" proposed by Claude |
 | 13 | Pages: Team setup, Lobby, Shop, Auction (priority: Team and Lobby must, Shop should, Auction stretch) | Yoshi's page list; scope cut for the timeline | 13:26 |
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 | 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
 | 16 | Roles: **Yoshi** game system (PVP, PVE, auction), **Korn** UI/UX (Shop, chest system, Lobby), **Frong** graphics and modeling (characters, towers, map). Frong owns art direction, so the Brass Hours art library can become the game's look. Confirmed at 13:42: Vercel deploy Korn; KUB, USDT and Developer Center Frong; wallet connect in the app Frong; smart contracts and mainnet deploy Yoshi; sound Frong. Still proposed: video, cover and screenshots, pitch script and form text, final submission. | Yoshi's assignment | 13:39, refined 13:41 and 13:42 |
+| 17 | Four starter heroes and 12 heroes in the chest pool. Basic attacks charge an automatic ultimate, which each deployed unit can cast once. | Requested by the team. Names, stats, and targeting rules are in [hero-design.md](hero-design.md) | 15 Dec |
+| 18 | Use Brass Hours models from `Art/` as the visual reference for new humanoid robot and mechanical beast heroes. Players spend steam to deploy them and aim to stop the rival clock tower. | The team chose the art library as the theme reference. See [THEME.md](../THEME.md) and the character and animation designs in [hero-design.md](hero-design.md) | 15 Dec |
 
 ## Rejected
 | Option | Why |
@@ -38,7 +40,6 @@
 ## Open questions
 | Question | Owner |
 | --- | --- |
-| Art direction: Thai night-market spirits (spec) or the Brass Hours art library added in `Art/` and `THEME.md` | Team |
 | Account fee amount in KUB and USDT | Team |
 | Real Entropy call for chest rolls (read the Durian Entropy kit) | Yoshi |
 | Is a paid-entry game allowed? | Ask organizers |

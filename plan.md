@@ -20,7 +20,7 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 - [ ] Record the "implementation start" decision in docs/decision-log.md
 
 ### Yoshi: game system
-- [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, chili, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
+- [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, steam, 4 starters and 12 chest heroes, clock tower HP, win rule, scripted AI, replay hash, Node tests
 - [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): NightMarket and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
@@ -37,8 +37,8 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling
-- [ ] Choose the art direction (Brass Hours library or night-market spirits) and update THEME.md
-- [ ] **Named by Yoshi:** 12 characters, towers (with damage states), map (4 arena backgrounds and lane layout). 2D sprites, rendered from 3D models if used
+- [x] Record the Brass Hours art direction and model references in [hero-design.md](docs/hero-design.md)
+- [ ] **Named by Yoshi:** characters, towers (with damage states), map (4 arena backgrounds and lane layout). Start with the 4 starter sprites and animations, then produce the 12 chest heroes
 - [ ] Proposed: card frames, UI art, chest art
 - [ ] **Confirmed:** sound effects and music
 - [ ] **Confirmed:** wallet connect in the app (KUB Wallet kit and MetaMask), friendly error 4001. Fallback at 15:00: copy the kit code and pair with Yoshi or Korn
