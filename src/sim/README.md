@@ -15,7 +15,7 @@ const events = update(session.match, delta);  // fixed 20 ticks/s; events: spawn
 const view = getState(session.match);         // player.hand, player.steam, player.steamFrac, enemy.towerHp, units[].lane/.progress/.side
 playCard(session.match, heroId, lane);        // { ok } or { ok: false, reason }
 const outcome = finishMatch(session, queue);  // once result(session.match) is non-null: result, trophyDelta, submission
-await queue.flush(getChain());                // one submitMatches tx for all unsaved ranked results
+await queue.flush(playerChain());             // confirm the queued ranked matches with the connected wallet
 ```
 
 - `unit.progress` is 0 at the player's tower (bottom) and 1 at the enemy's tower (top).
@@ -32,4 +32,4 @@ keccak256 of the canonical JSON `{v, seed, aiLevel, player, deck, opponent, inpu
 
 ## Chain
 
-`src/game/chainApi.ts` holds the `GameChain` interface and `MockChain`. When `src/chain/` is ready, implement `GameChain` there and call `setChain(realChain)` at startup. Nothing else changes.
+`src/game/chainApi.ts` holds the `GameChain` interface and its test double. The live app uses the viem adapter through `src/store/player.ts`, which owns the wallet session and confirmed state. The simulation remains independent of Phaser and wallets.

@@ -22,8 +22,8 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 ### Yoshi: game system
 - [x] 15 Dec 14:10 release blockers: Vite entry so `npm run build` works, contract rate limit and published replays, ResultQueue rewrite (per wallet, batches of 20, one flush at a time, bad results set aside), ranked deck ownership check (`checkRankedDeck`), regression tests (53 vitest, 12 hardhat)
 - [x] 15 Dec 14:20 testnet smoke test passed on KUB Testnet (25925): create account, run sim match, submit replay, trophies 0 to 30, chest +1, top ten updated, replay verified off-chain (about 124k gas per result)
-- [ ] Scenes must call `checkRankedDeck` before ranked matches and `startRankedPve(..., player)` / `startPvp(..., player)` with the wallet address, and use `ResultQueue.forWallet(address)`
-- [ ] Replace the placeholder `src/main.ts` with the real scenes (Korn)
+- [x] Ranked scenes check deck ownership, bind canonical replays to the playing wallet, and save confirmed results with its `ResultQueue`.
+- [x] Phaser entry point starts the real scenes.
 - [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, steam, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
 - [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): BrassHours and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
@@ -35,13 +35,14 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 ### Korn: UI/UX
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
 - [ ] **Vercel deploy (confirmed)** linked to `main`
-- [x] Battle scene with touch controls and portrait layout, on a placeholder sim (`src/scenes/sim-placeholder.ts`)
-- [x] **Named by Yoshi:** Shop (sells chests, shows odds), chest opening animation, Lobby, against a mock chain (`src/store/chain-stub.ts`)
+- [x] Battle scene runs the deterministic lane sim, including sidesteps, with touch controls and a portrait layout.
+- [x] Shop reads the single chest balance, cap and prices on-chain. A saved ranked win earns a chest when there is room. Open resumes a submitted request until settlement, reveals the actual hero NFT, and refreshes Team inventory.
+- [x] Browser smoke on KUB Testnet from a ranked PVE win through a confirmed chest mint and defense deck save. Verified the count changed 0 → 1 → 0 and a rejected prompt and repeated tap produced no duplicate open.
 - [x] Proposed: Team, Create account, Result scenes, PVP opponent picker
 - [ ] Agree decisions 23 (map and placement) and 24 (chest tiers) with Yoshi
-- [ ] Wire scenes to `src/sim/` and `src/game/` + `src/chain/`, then delete `sim-placeholder.ts` and `chain-stub.ts`
-- [ ] Rename UI text to Brass Hours Duel terms (steam, Clocktower, hero names) per decision 22
-- [ ] Load Frong's sprites in `Boot.ts` as `hero_<id>`
+- [x] Wire scenes to `src/sim/`, `src/game/`, and `src/chain/`. Remove the placeholder sim, mock chest store, and placeholder prices.
+- [x] Show Brass Hours hero names and game terminology (steam and Clocktower).
+- [x] Load the 12 hero sprites, Clocktower, and arena art from `public/assets/`.
 - [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
@@ -50,6 +51,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] **Named by Yoshi:** 12 characters, towers (with damage states), map (4 arena backgrounds and lane layout). 2D sprites, rendered from 3D models if used
 - [ ] Proposed: card frames, UI art, chest art
 - [ ] **Confirmed:** sound effects and music
-- [ ] **Confirmed:** wallet connect in the app (KUB Wallet kit and MetaMask), friendly error 4001. Fallback at 15:00: copy the kit code and pair with Yoshi or Korn
+- [x] Injected wallet connection and network switching via EIP-6963/EIP-1193, with handling for cancellation and account/disconnect events.
+- [ ] Verify injected MetaMask on a physical phone and finish remote WalletConnect handoff for mobile browsers without an injected provider.
 - [ ] **Confirmed, first:** install KUB Wallet and MetaMask, get about 1 KUB and a few USDT, register at developers.kubchain.com, ask organizers the open questions
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes

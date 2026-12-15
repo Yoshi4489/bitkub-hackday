@@ -35,7 +35,11 @@ Mainnet uses the canonical KUB USDT and Durian Entropy contracts. The game spons
 
 ## Integrate
 
-Set `VITE_NETWORK` to `testnet` or `mainnet`. The wallet owner can install the adapter with `setChain(createGameChain(provider, address))` after connecting. The adapter resolves chests asynchronously. If settlement is interrupted after the request is confirmed, catch `PendingChestError` and use its `txHash` with `resumeChest(txHash)`.
+Set `VITE_NETWORK` to `testnet` or `mainnet`. Lobby connects an injected wallet to the configured deployment. After a confirmed ranked win, go to Shop and open the earned chest. Shop shows the deployed chest balance, cap and prices. The reveal uses the hero ID from the settled request and Team reads the wallet’s ERC-721 collection after confirmation.
+
+If confirmation or settlement is interrupted, reconnect the same wallet on the same network and choose **Resume pending chest** in Shop. The app keeps the submitted hash in local storage for that deployment and wallet. On testnet the wallet may need to confirm an extra reveal transaction because the test oracle has no keeper.
+
+On KUB Testnet the mobile-size browser flow saved a [ranked win](https://testnet.kubscan.com/tx/0xba6ceefe710a17fc30de4c38b4d340a143e4efe02c55957e6bd481d469248698), opened the earned chest, [minted the Brass Crab NFT](https://testnet.kubscan.com/tx/0x0e01b066198caf6f90e5aa4be62baeca01e41c7e4d285b38d9d9d15a5518de9f), and [saved that hero in the defense deck](https://testnet.kubscan.com/tx/0x0b75970c9766cb82f60bf79a19dbf06bde2a24e4762526711730268450da4c62). The browser harness used an injected test signer and submitted real transactions.
 
 Ranked results are player-reported. The contract checks account and opponent eligibility, caps the submission rate, accepts each replay hash once, and publishes the replay bytes for independent verification. The match simulation runs off-chain.
 

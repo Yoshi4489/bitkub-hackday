@@ -37,7 +37,6 @@ bitkub-hackday/
       CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
       Shop.ts               chests: buy, open earned chests, reveal animation            (should)
       Opponents.ts          async PVP opponent picker
-      sim-placeholder.ts    TEMPORARY UI sim (decision 23 map); swap for src/sim/ when wiring
       Auction.ts            fixed-price player market                                   (stretch)
     ui/                     reusable pieces: Card, Button, SteamBar, TabBar, Toast, Modal
     chain/                                                                              (Yoshi; wallet.ts Frong)
@@ -46,7 +45,7 @@ bitkub-hackday/
       contracts.ts          ABIs, addresses per network, typed read and write helpers
       state.ts              cached account, trophies, chests, heroes (poll no faster than 12 s)
     store/                  small client state shared by scenes (selected deck, session)
-      chain-stub.ts         TEMPORARY mock of the chain object; swap for src/game/ + src/chain/
+      player.ts             wallet session, confirmed inventory reads, chest recovery and ranked queue access
       chests.ts             chest tiers, odds, earn rule shown by the UI (decision 24, proposed)
     config.ts               network choice, fee display, feature flags (shop, auction)
   contracts/                                                                            (Yoshi)
