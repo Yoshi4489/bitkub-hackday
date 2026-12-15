@@ -10,6 +10,7 @@ import {
 } from '../sim';
 import { C, MUTED, TEXT, W, button, fadeIn, fadeTo, label, toast } from '../ui/ui';
 import { floatText, puff, ring } from '../ui/fx';
+import { BG, CREAM, GOLD, SOFT, box, btn, txt } from '../ui/brass';
 import { setupBattle, type BattleSetup } from '../store/battleSetup';
 import { finishMatch } from '../game/modes';
 import { walletQueue } from '../store/player';
@@ -262,7 +263,19 @@ export class Battle extends Phaser.Scene {
   // ---------------------------------------------------------------- HUD
 
   private makeHud() {
-    button(this, 58, 62, '✕', () => this.askLeave(), { w: 84, h: 70, color: C.panelLight, size: 30 }).setDepth(20);
+    // Leave: cast-iron plate with a brass rim and an amber exit arrow.
+    const exit = this.add.container(58, 62).setDepth(20);
+    const eg = this.add.graphics();
+    eg.fillStyle(0x000000, 0.55).fillRoundedRect(-40, -32, 80, 70, 16);
+    eg.fillStyle(BG.panel).fillRoundedRect(-40, -36, 80, 68, 16);
+    eg.fillStyle(0xffffff, 0.08).fillRoundedRect(-34, -31, 68, 20, 9);
+    eg.lineStyle(3, BG.brass).strokeRoundedRect(-40, -36, 80, 68, 16);
+    exit.add([eg, txt(this, 0, -3, '⇤', 38, GOLD, { head: true })]);
+    const hit = this.add.zone(0, 0, 90, 80).setInteractive({ useHandCursor: true });
+    exit.add(hit);
+    hit.on('pointerdown', () => exit.setScale(0.92));
+    hit.on('pointerout', () => exit.setScale(1));
+    hit.on('pointerup', () => { exit.setScale(1); this.askLeave(); });
     const sound = label(this, 610, 125, '', 22, TEXT).setDepth(21).setPadding(12).setInteractive({useHandCursor:true});
     const refresh = () => sound.setText(this.sound.mute ? '♪ OFF' : '♪ ON');
     refresh();
@@ -799,13 +812,32 @@ export class Battle extends Phaser.Scene {
   private askLeave() {
     if (this.ended || this.modal.length) return;
     const ranked = this.setup.ranked;
-    const shade = this.add.rectangle(W / 2, 640, W, 1280, 0x000000, 0.7).setDepth(2000).setInteractive();
-    const panel = this.add.rectangle(W / 2, 600, 560, 330, C.panel).setStrokeStyle(4, C.brass).setDepth(2001);
-    const t1 = label(this, W / 2, 510, ranked ? 'End the match early?' : 'Leave this match?', 38).setDepth(2002);
-    const t2 = label(this, W / 2, 575, ranked ? 'The sim plays out the remaining time without more moves. You can still save the result.' : 'Practice matches are not saved.', 24, MUTED, 480).setDepth(2002);
-    const stay = button(this, 250, 690, 'Keep playing', () => this.closeModal(), { w: 240, h: 76, size: 26, color: C.good }).setDepth(2002);
-    const leave = button(this, 470, 690, ranked ? 'Finish' : 'Leave', () => this.leave(), { w: 200, h: 76, size: 26, color: C.rival }).setDepth(2002);
-    this.modal = [shade, panel, t1, t2, stay, leave];
+    const D = 2000, cy = 610;
+    const shade = this.add.rectangle(W / 2, 640, W, 1280, 0x000000, 0.72).setDepth(D).setInteractive();
+    shade.on('pointerup', () => this.closeModal());
+    // Brass-framed plate with a wine title band and a clock badge, per THEME.md.
+    const sheet = this.add.container(W / 2, cy).setDepth(D + 1);
+    sheet.add(this.add.zone(0, 0, 580, 400).setInteractive());
+    sheet.add([
+      box(this, 0, 8, 584, 404, 0x000000, 30, undefined, 0, 0.6),
+      box(this, 0, 0, 580, 400, BG.plate, 28, BG.brass, 5),
+      box(this, 0, 0, 556, 376, BG.plate, 22, BG.polished, 2, 0),
+      box(this, 0, -140, 500, 64, BG.wine, 18, BG.brass, 3),
+    ]);
+    const badge = this.add.graphics();
+    badge.fillStyle(BG.brass).fillCircle(0, -206, 40).fillStyle(0xf7dca0).fillCircle(0, -206, 31);
+    badge.lineStyle(4, BG.black).lineBetween(0, -206, 0, -226).lineBetween(0, -206, 13, -206);
+    sheet.add(badge);
+    sheet.add(txt(this, 0, -141, ranked ? 'END THE MATCH EARLY?' : 'LEAVE THIS MATCH?', 32, GOLD, { head: true, stroke: true }));
+    sheet.add(txt(this, 0, -50, ranked
+      ? 'The clocks run out the remaining time with no more moves. You can still save the result.'
+      : 'Practice matches are not saved.', 24, CREAM, { wrap: 480 }));
+    sheet.add(txt(this, 0, 18, ranked ? 'Your heroes on the field keep fighting.' : 'Your deck stays as it is.', 20, SOFT, { wrap: 480 }));
+    sheet.add(btn(this, -135, 120, 240, 80, 'Keep playing', () => this.closeModal(), { size: 26 }));
+    sheet.add(btn(this, 135, 120, 240, 80, ranked ? 'Finish' : 'Leave', () => this.leave(), { size: 26, dark: true }));
+    sheet.setScale(0.85).setAlpha(0);
+    this.tweens.add({ targets: sheet, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
+    this.modal = [shade, sheet];
   }
 
   private closeModal() {
