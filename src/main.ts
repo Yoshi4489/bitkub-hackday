@@ -8,6 +8,7 @@ import { Result } from './scenes/Result';
 import { CreateAccount } from './scenes/CreateAccount';
 import { Shop } from './scenes/Shop';
 import { Opponents } from './scenes/Opponents';
+import { Auction } from './scenes/Auction';
 
 // Portrait 720x1280, scaled to fit any phone or desktop window.
 new Phaser.Game({
@@ -18,5 +19,5 @@ new Phaser.Game({
   backgroundColor: C.bg,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 2 },
-  scene: [Boot, Lobby, Team, Battle, Result, CreateAccount, Shop, Opponents],
+  scene: [Boot, Lobby, Team, Battle, Result, CreateAccount, Shop, Opponents, Auction],
 });

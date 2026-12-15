@@ -30,7 +30,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
 - [x] Shop contract side: `buyChest` (0.5 KUB / 0.25 USDT), hero prices 0 (decisions 20, 21); Shop page sells chests
-- [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
+- [x] Auction: `Market.sol` timed auctions (create, bid, settle, cancel), mock-backed Auction screen with browse, bid, sell, settle and withdraw (features/auction). Open: redeploy the testnet Market and wire the real adapter into the scene
 
 ### Korn: UI/UX
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
@@ -42,7 +42,6 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] Wire scenes to `src/sim/` and `src/game/` + `src/chain/`, then delete `sim-placeholder.ts` and `chain-stub.ts`
 - [ ] Rename UI text to Brass Hours Duel terms (steam, Clocktower, hero names) per decision 22
 - [ ] Load Frong's sprites in `Boot.ts` as `hero_<id>`
-- [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling

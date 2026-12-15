@@ -7,4 +7,4 @@ export const ACCOUNT_FEE = { KUB: '0.1', USDT: '0.1' };
 
 // Chest tiers, odds and prices live in src/store/chests.ts.
 
-export const FEATURES = { shop: true, auction: false };
+export const FEATURES = { shop: true, auction: true };

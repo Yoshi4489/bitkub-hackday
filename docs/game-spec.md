@@ -47,11 +47,16 @@ Four screens behind a bottom tab bar on mobile: **Team, Lobby, Shop, Auction**.
 | Team setup | Hero collection (6 starters plus owned NFTs), up to 5 saved battle decks (see Custom decks), a defense deck for PVP, hero stats | `defenseDeck`, `setDefenseDeck`, the wallet's hero NFTs | Must |
 | Lobby | Rank and arena, Practice, Ranked PVE, Ranked PVP with the opponent list, chests ready to open, top 10 | `trophies`, `chests`, `topTen`, `playerAt`, `openChest`, `submitMatches` | Must |
 | Shop | Fixed-price Rare and Epic heroes, paid in KUB or USDT | `buyHero` | Should |
-| Auction | Players sell heroes to each other. Fixed-price listings first, timed bidding only if time remains | `Market.sol` | Stretch |
+| Auction | Players sell heroes to each other by timed bidding (English auction) | `Market.sol` | Should |
 
 **Shop.** You buy a *specific* hero at a fixed price, never a random one, so it is not a loot box. Legendary heroes are not for sale, which keeps chests worth opening. The shop is also where the USDT bonus lives.
 
-**Auction (player market).** Build the fixed-price market first: list, buy, cancel. The seller approves the market for their hero (1 transaction) and lists it (1 transaction). A buyer pays in KUB, the seller is credited the price minus a 5% fee, and the hero moves to the buyer. A timed bidding auction (`createAuction`, `bid`, `settle`) comes only after the market works.
+**Auction (player market).** Players trade heroes by timed bidding, in KUB.
+- **Selling.** Pick a hero you got from a chest (starters cannot be sold), a start price and a duration (5 minutes, 1 hour or 24 hours; the contract allows 5 minutes to 7 days). The seller approves the market once (1 transaction, first time only) and starts the auction (1 transaction). The market holds the hero while it is for sale, so a hero in a defense deck drops out of that deck. The seller can cancel only before the first bid.
+- **Bidding.** The first bid must be at least the start price. Each later bid must beat the top bid by at least 5%. You cannot bid on your own hero. A bid in the last 2 minutes pushes the end out to 2 minutes from that bid, so nobody can win by sniping.
+- **Money.** A bid is paid in KUB with the bid transaction. When someone outbids you, your bid is credited to your `pending` balance and comes back with Withdraw. Nothing is pushed to a wallet.
+- **Ending.** Once the time is up, anyone can press Settle: the winner gets the hero, the seller is credited the price minus a 5% fee, and with no bids the hero goes back to the seller. Auctions do not settle on their own, so a finished auction waits in the list with a Settle button.
+- **Fixed-price listings** (`list`, `buy`, `cancel`) remain in `Market.sol` and the flow code, but the app has no screen for them: the Auction page is auctions only.
 
 **Pull payments, not pushes.** KUB Wallet accounts are smart accounts, and the Builder Hub reports that contracts paying them with `transfer()` revert (found with the KKUB unwrapper, checked 11 Dec). So the market credits sellers and outbid bidders in a `pending` balance, and they collect it with `withdraw()`. Use `call`, never `transfer`.
 
@@ -65,7 +70,7 @@ function list(uint256 tokenId, uint256 priceKUB) external;    // needs setApprov
 function buy(uint256 tokenId) external payable;
 function cancel(uint256 tokenId) external;
 function withdraw() external;                                 // pull payment for sellers
-// stretch: createAuction, bid, settle
+// createAuction, bid, settle, cancelAuction (see Auction)
 ```
 
 **Cost.** Team and Lobby are already in the core plan. The Shop adds about 50 minutes across the team. The market adds about 2 hours, so it is the first thing cut.
