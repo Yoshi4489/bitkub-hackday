@@ -30,7 +30,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
 - [x] Shop contract side: `buyChest` (0.5 KUB / 0.25 USDT), hero prices 0 (decisions 20, 21); Shop page sells chests
-- [x] Auction: `Market.sol` timed auctions (create, bid, settle, cancel), mock-backed Auction screen with browse, bid, sell, settle and withdraw (features/auction). Open: redeploy the testnet Market and wire the real adapter into the scene
+- [x] Auction contract: `Market.sol` timed auctions (create, bid, settle, cancel), 25 Hardhat tests including a full lifecycle (win, chest, hero NFT, auction, outbid, anti-snipe, settle, withdraw)
 
 ### Korn: UI/UX
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
@@ -43,7 +43,8 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [x] Wire scenes to `src/sim/`, `src/game/`, and `src/chain/`. Remove the placeholder sim, mock chest store, and placeholder prices.
 - [x] Show Brass Hours hero names and game terminology (steam and Clocktower).
 - [x] Load the 12 hero sprites, Clocktower, and arena art from `public/assets/`.
-- [ ] Auction screen on the real chain (branch `features/auction-live`)
+- [x] Auction screen on the real adapter (branch `features/auction-live`), merged with custom decks and chest rewards, `deploy-market.cjs` (dry run verified on testnet, rehearsal verified locally)
+- [ ] **Needs approval:** deploy the new Market to KUB Testnet (`CONFIRM_DEPLOY=1 npx hardhat run scripts/deploy-market.cjs --network kubTestnet` in `contracts/`), then run `npx vite-node scripts/e2e-auction.ts` and record the result
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling
