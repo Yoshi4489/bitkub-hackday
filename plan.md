@@ -37,6 +37,8 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] **Vercel deploy (confirmed)** linked to `main`
 - [x] Battle scene runs the deterministic lane sim, including sidesteps, with touch controls and a portrait layout.
 - [x] Shop reads the single chest balance, cap and prices on-chain. A saved ranked win earns a chest when there is room. Open resumes a submitted request until settlement, reveals the actual hero NFT, and refreshes Team inventory.
+- [x] Redesign the Shop with a layered 2D clockwork chest, ticking lock, animated lid and four rarity odds. Checked the mobile Shop and ran the opening animation separately in desktop Chromium.
+- [x] Match the Shop and reward reveal to THEME.md with cast iron, brass, ivory and amber. Verified the Shop at 360 × 640 and the isolated reveal callback on desktop.
 - [x] Browser smoke on KUB Testnet from a ranked PVE win through a confirmed chest mint and defense deck save. Verified the count changed 0 → 1 → 0 and a rejected prompt and repeated tap produced no duplicate open.
 - [x] Proposed: Team, Create account, Result scenes, PVP opponent picker
 - [ ] Agree decisions 23 (map and placement) and 24 (chest tiers) with Yoshi

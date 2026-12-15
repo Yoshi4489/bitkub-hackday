@@ -1,6 +1,7 @@
 // Reusable UI pieces: text, buttons, hero cards, tab bar, toast and a wallet "busy" overlay.
 // Everything is drawn with shapes until Frong's UI art lands in public/assets/ui/.
 import Phaser from 'phaser';
+import { PALETTE } from '../theme';
 import { HEROES } from '../sim';
 import { watchPlayer } from '../store/player';
 import { errorText } from './walletErrors';
@@ -35,13 +36,34 @@ export function label(scene: Scene, x: number, y: number, str: string, size = 32
     .setOrigin(0.5);
 }
 
-export type ButtonOpts = { w?: number; h?: number; color?: number; size?: number; enabled?: boolean };
+export type ButtonOpts = { w?: number; h?: number; color?: number; size?: number; enabled?: boolean; brass?: boolean };
 
 export function button(scene: Scene, x: number, y: number, text: string, onClick: () => void, o: ButtonOpts = {}) {
   const { w = 320, h = 88, color = C.accent, size = 32, enabled = true } = o;
   const bg = scene.add.rectangle(0, 0, w, h, enabled ? color : C.disabled).setStrokeStyle(3, 0x000000, 0.35);
   const t = label(scene, 0, 0, text, size, enabled ? TEXT : MUTED, w - 16);
   const c = scene.add.container(x, y, [bg, t]);
+  if (o.brass) {
+    bg.setFillStyle(enabled ? C.panel : C.bg).setStrokeStyle(3, enabled ? C.brass : C.sepia);
+    t.setColor(enabled ? PALETTE.ivory : PALETTE.polishedBrass);
+    if (!enabled) c.setAlpha(0.65);
+    const rim = scene.add.graphics();
+    rim.lineStyle(2, C.steam, 0.65).lineBetween(-w / 2 + 3, -h / 2 + 3, w / 2 - 3, -h / 2 + 3);
+    if (w >= 500 && enabled) {
+      for (const side of [-1, 1]) {
+        const px = side * (w / 2 - 32);
+        rim.fillStyle(C.accent, 0.2).fillCircle(px, 0, 14);
+        rim.fillStyle(C.accent).fillCircle(px, 0, 7);
+      }
+      t.setFontStyle('bold');
+    }
+    c.add(rim);
+    if (enabled) {
+      bg.on('pointerdown', () => bg.setFillStyle(C.sepia).setStrokeStyle(4, C.accent));
+      bg.on('pointerup', restore).on('pointerout', restore);
+      function restore() { bg.setFillStyle(C.panel).setStrokeStyle(3, C.brass); }
+    }
+  }
   if (enabled) {
     bg.setInteractive({ useHandCursor: true });
     bg.on('pointerdown', () => c.setScale(0.96));
@@ -54,7 +76,7 @@ export function button(scene: Scene, x: number, y: number, text: string, onClick
   return c;
 }
 
-export type CardOpts = { w?: number; h?: number; selected?: boolean; dim?: boolean; onClick?: () => void };
+export type CardOpts = { w?: number; h?: number; selected?: boolean; dim?: boolean; onClick?: () => void; border?: number };
 
 /** A hero card. Uses the `hero_<id>` texture when Frong's sprite is loaded, else a coloured disc. */
 export function heroCard(scene: Scene, x: number, y: number, heroId: number, o: CardOpts = {}) {
@@ -63,7 +85,7 @@ export function heroCard(scene: Scene, x: number, y: number, heroId: number, o: 
   const parts: Phaser.GameObjects.GameObject[] = [];
   const bg = scene.add
     .rectangle(0, 0, w, h, selected ? C.panelLight : C.panel)
-    .setStrokeStyle(selected ? 6 : 4, selected ? C.accent : RARITY_COLOR[hero.rarity]);
+    .setStrokeStyle(selected ? 6 : 4, selected ? C.accent : o.border ?? RARITY_COLOR[hero.rarity]);
   parts.push(bg);
   const key = `hero_${heroId}`;
   if (scene.textures.exists(key)) {
@@ -114,14 +136,17 @@ const TABS = [
   { name: 'Auction', scene: 'Auction' },
 ];
 
-export function tabBar(scene: Scene, active: string) {
+export function tabBar(scene: Scene, active: string, brass = false) {
   const tabW = W / TABS.length;
   scene.add.rectangle(W / 2, H - 60, W, 120, C.panel).setStrokeStyle(2, C.panelLight);
   TABS.forEach((t, i) => {
     const x = tabW * i + tabW / 2;
     const isActive = t.name === active;
-    if (isActive) scene.add.rectangle(x, H - 60, tabW - 12, 100, C.panelLight);
-    const l = label(scene, x, H - 60, t.name, 26, isActive ? TEXT : MUTED);
+    if (isActive) {
+      scene.add.rectangle(x, H - 60, tabW - 12, 100, brass ? C.bg : C.panelLight);
+      if (brass) scene.add.rectangle(x, H - 110, tabW - 12, 4, C.accent);
+    }
+    const l = label(scene, x, H - 60, t.name, 26, brass ? PALETTE.ivory : isActive ? TEXT : MUTED);
     if (!isActive) {
       const hit = scene.add.rectangle(x, H - 60, tabW, 120, 0x000000, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerup', () => scene.scene.start(t.scene));
