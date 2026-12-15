@@ -3,3 +3,4 @@ artifacts/
 cache/
 .env*
 .npm-cache/
+.deployments/

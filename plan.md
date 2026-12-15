@@ -17,9 +17,12 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 ## Tasks
 ### Now (all)
 - [ ] Yoshi confirms the still-proposed owners in docs/project-structure.md (video, cover, form text, final submission)
-- [ ] Record the "implementation start" decision in docs/decision-log.md
+- [x] Record the "implementation start" decision in docs/decision-log.md (entry 17)
 
 ### Yoshi: game system
+- [x] 15 Dec 14:10 release blockers: Vite entry so `npm run build` works, contract rate limit and published replays, ResultQueue rewrite (per wallet, batches of 20, one flush at a time, bad results set aside), ranked deck ownership check (`checkRankedDeck`), regression tests (53 vitest, 12 hardhat)
+- [ ] Scenes must call `checkRankedDeck` before ranked matches and `startRankedPve(..., player)` / `startPvp(..., player)` with the wallet address, and use `ResultQueue.forWallet(address)`
+- [ ] Replace the placeholder `src/main.ts` with the real scenes (Korn)
 - [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, chili, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
 - [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): NightMarket and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash

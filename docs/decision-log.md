@@ -19,6 +19,9 @@
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 | 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
 | 16 | Roles: **Yoshi** game system (PVP, PVE, auction), **Korn** UI/UX (Shop, chest system, Lobby), **Frong** graphics and modeling (characters, towers, map). Frong owns art direction, so the Brass Hours art library can become the game's look. Confirmed at 13:42: Vercel deploy Korn; KUB, USDT and Developer Center Frong; wallet connect in the app Frong; smart contracts and mainnet deploy Yoshi; sound Frong. Still proposed: video, cover and screenshots, pitch script and form text, final submission. | Yoshi's assignment | 13:39, refined 13:41 and 13:42 |
+| 17 | **Implementation start.** Application code may now be written. First code: `src/sim/` (deterministic battle sim, PVE AI, replay hash) and `src/game/` (practice, ranked PVE, async PVP, market flow against a stub `GameChain` in `src/game/chainApi.ts`). Test runner: `vitest` (dev dependency only). | Yoshi asked Claude to build the sim and game logic | 13:46 |
+| 18 | **Result-forgery mitigation, not a fix.** `submitMatches` / `submitResult` now take the canonical replay JSON. The contract checks `keccak256(replay) == replayHash`, lets each hash be claimed once across all wallets, rate-limits results to one per `minMatchSeconds` (30 s default, owner-tunable 0 to 600, no burst for new accounts, bank capped at 20), and emits `ReplayPublished` so anyone can re-run it with `verifyReplay` (`src/sim/verify.ts`). The replay now includes the player wallet (REPLAY_VERSION 2). Results are still self-reported and **not trustless**: a wallet can still claim one fake win per 30 s. Say so in the pitch. | Review of 15 Dec found free, unlimited fake wins | 14:10 |
+| 19 | Git rule from Yoshi: work on `features/<name>` branches, commit and push after every task, never one big push at the end. | Yoshi's standing instruction | 14:12 |
 
 ## Rejected
 | Option | Why |
@@ -48,4 +51,3 @@
 | Pitch length and Q&A format | Ask organizers |
 | How the +500 booster fits under the 1,500 cap | Ask organizers |
 | Must the player's own wallet send the game tx? | Ask a mentor |
-| Implementation start (AGENTS.md says no application code until this is recorded here) | Team approval, concept is now chosen |
