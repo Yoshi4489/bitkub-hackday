@@ -100,7 +100,7 @@ async function main() {
   // ---- 3. Deploy (legacy transaction, gasPrice from eth_gasPrice) ----
   const key = process.env.DEPLOYER_PRIVATE_KEY;
   if (!key || !/^0x[0-9a-f]{64}$/i.test(key)) {
-    const envPath = chainId === 96 ? ".env.mainnet.local" : ".env.testnet.local";
+    const envPath = process.env.DEPLOY_ENV_FILE || (chainId === 96 ? ".env.mainnet.local" : ".env.testnet.local");
     if (existsSync(envPath)) process.loadEnvFile(envPath);
   }
   const deployerKey = process.env.DEPLOYER_PRIVATE_KEY;

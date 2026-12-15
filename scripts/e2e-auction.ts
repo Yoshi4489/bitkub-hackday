@@ -57,7 +57,7 @@ async function untilChainTime(target: number, label: string) {
 }
 
 async function main() {
-  process.loadEnvFile('contracts/.env.testnet.local');
+  process.loadEnvFile(process.env.DEPLOY_ENV_FILE || 'contracts/.env.testnet.local');
   const funderKey = process.env.DEPLOYER_PRIVATE_KEY as Hex;
   if (!/^0x[0-9a-f]{64}$/i.test(funderKey ?? '')) throw new Error('DEPLOYER_PRIVATE_KEY missing in contracts/.env.testnet.local');
   const funder = privateKeyToAccount(funderKey);
