@@ -1,22 +1,22 @@
-// Placeholder entry so `npm run build` and the Vercel deploy work. Korn replaces
-// this scene with Boot/Lobby/Team/Battle (see docs/project-structure.md).
 import Phaser from 'phaser';
-import { PALETTE } from './theme';
+import { C, H, W } from './ui/ui';
+import { Boot } from './scenes/Boot';
+import { Lobby } from './scenes/Lobby';
+import { Team } from './scenes/Team';
+import { Battle } from './scenes/Battle';
+import { Result } from './scenes/Result';
+import { CreateAccount } from './scenes/CreateAccount';
+import { Shop } from './scenes/Shop';
+import { Opponents } from './scenes/Opponents';
 
-class Placeholder extends Phaser.Scene {
-  constructor() {
-    super('placeholder');
-  }
-  create() {
-    const { width, height } = this.scale;
-    this.add.text(width / 2, height / 2, 'Brass Hours Duel', { fontSize: '32px', color: PALETTE.polishedBrass }).setOrigin(0.5);
-  }
-}
-
+// Portrait 720x1280, scaled to fit any phone or desktop window.
 new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'game',
-  backgroundColor: PALETTE.smoke,
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-  scene: [Placeholder],
+  parent: 'app',
+  width: W,
+  height: H,
+  backgroundColor: C.bg,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  input: { activePointers: 2 },
+  scene: [Boot, Lobby, Team, Battle, Result, CreateAccount, Shop, Opponents],
 });

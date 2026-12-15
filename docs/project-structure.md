@@ -30,13 +30,14 @@ bitkub-hackday/
       sim.test.ts           determinism and win-rule tests
     scenes/                 Phaser scenes                                                       (Korn)
       Boot.ts               preload assets
-      Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, chests, top 10
+      Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, top 10 (chests are in Shop)
       Team.ts               collection, 8-slot battle deck, defense deck
       Battle.ts             the match: lanes, hand, steam bar, unit rendering          (Korn)
       Result.ts             win or loss, trophies, save to chain
       CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
-      Chests.ts             open chests, show the new hero
-      Shop.ts               fixed-price heroes                                          (should)
+      Shop.ts               chests: buy, open earned chests, reveal animation            (should)
+      Opponents.ts          async PVP opponent picker
+      sim-placeholder.ts    TEMPORARY UI sim (decision 23 map); swap for src/sim/ when wiring
       Auction.ts            fixed-price player market                                   (stretch)
     ui/                     reusable pieces: Card, Button, SteamBar, TabBar, Toast, Modal
     chain/                                                                              (Yoshi; wallet.ts Frong)
@@ -45,6 +46,8 @@ bitkub-hackday/
       contracts.ts          ABIs, addresses per network, typed read and write helpers
       state.ts              cached account, trophies, chests, heroes (poll no faster than 12 s)
     store/                  small client state shared by scenes (selected deck, session)
+      chain-stub.ts         TEMPORARY mock of the chain object; swap for src/game/ + src/chain/
+      chests.ts             chest tiers, odds, earn rule shown by the UI (decision 24, proposed)
     config.ts               network choice, fee display, feature flags (shop, auction)
   contracts/                                                                            (Yoshi)
     BrassHours.sol         account, ranked results, trophies, top 10, chests, buyHero

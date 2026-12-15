@@ -302,3 +302,10 @@ Yoshi holds the most critical work, so Korn and Frong take everything that does 
 - **Pitch:** Command clockwork heroes in a 2-minute lane duel, in PVE or against other players' decks. Create an account, climb an on-chain ladder, win chests, and collect hero NFTs on KUB.
 - **On-chain:** an account created with a one-time KUB or USDT fee, trophies and a top 10, async PVP defense decks, chests, hero NFTs, and a verifiable replay hash per match.
 - **Built with AI:** list each tool and what it produced (code, contracts, art, sound).
+
+## Proposed by Korn, not in the sim or contract yet
+
+The sections above describe what `src/sim/` and the contract do now. The UI branch `korn-ui` also proposes two changes, recorded in [decision-log.md](decision-log.md) for Yoshi to accept or reject. Until then the UI runs them on its own placeholder sim (`src/scenes/sim-placeholder.ts`) and mock chain (`src/store/chain-stub.ts`).
+
+- **Decision 23, map and placement:** one road out of each tower splits into 3 lanes. Tap a card, then tap any spot on your own half (depth 0 to 45). The hero appears there, walks to the nearest lane and follows it, and leaves the lane to chase enemies within 26 units. The sim would move to 2D positions: `PlayerInput = { tick, heroId, x, y }` on a field 106 wide and 100 long.
+- **Decision 24, chest tiers:** Market (70/25/5/0), Festival (35/45/17/3) and Royal (0/50/40/10) chests, sold in the Shop and earned by play (1st win and every 3rd win, every 10th win, each new arena). This conflicts with decision 21 (one chest, 60/28/10/2, 0.5 KUB or 0.25 USDT), which is what the contract does. Rules live in `src/store/chests.ts`.

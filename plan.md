@@ -33,10 +33,15 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
 
 ### Korn: UI/UX
-- [ ] Vite + TS + Phaser 3 scaffold, scene shells, **Vercel deploy (confirmed)** linked to `main`
-- [ ] Battle scene on top of `sim/`, touch controls, mobile layout
-- [ ] **Named by Yoshi:** Shop (sells chests, show odds), chest system (earned chests, opening animation), Lobby
-- [ ] Proposed: Team, Create account, Result scenes
+- [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
+- [ ] **Vercel deploy (confirmed)** linked to `main`
+- [x] Battle scene with touch controls and portrait layout, on a placeholder sim (`src/scenes/sim-placeholder.ts`)
+- [x] **Named by Yoshi:** Shop (sells chests, shows odds), chest opening animation, Lobby, against a mock chain (`src/store/chain-stub.ts`)
+- [x] Proposed: Team, Create account, Result scenes, PVP opponent picker
+- [ ] Agree decisions 23 (map and placement) and 24 (chest tiers) with Yoshi
+- [ ] Wire scenes to `src/sim/` and `src/game/` + `src/chain/`, then delete `sim-placeholder.ts` and `chain-stub.ts`
+- [ ] Rename UI text to Brass Hours Duel terms (steam, Clocktower, hero names) per decision 22
+- [ ] Load Frong's sprites in `Boot.ts` as `hero_<id>`
 - [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 

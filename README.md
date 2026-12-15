@@ -2,7 +2,7 @@
 
 A lightweight 2D browser game for casual players. You play off-chain, then save your score to an on-chain leaderboard on **KUB Mainnet**. Built in one day with AI for the AI Arcade hackathon (15 Dec 2026, Bangkok).
 
-> Status: building. The game is **Brass Hours Duel**, a 2D lane card battler in a clockwork brass-and-amber city (see [THEME.md](THEME.md)), with PVE and async PVP, accounts, ranked ladder, chests, a chest shop and an auction. The sim, game logic and contracts exist; the Phaser scenes are not built yet.
+> Status: building. The game is **Brass Hours Duel**, a 2D lane card battler in a clockwork brass-and-amber city (see [THEME.md](THEME.md)), with PVE and async PVP, accounts, ranked ladder, chests, a chest shop and an auction. The sim, game logic and contracts exist. The Phaser scenes run on a placeholder sim and mock chain, and wiring them to `src/sim/` and `src/chain/` is next. Run `npm install`, then `npm run dev`.
 >
 > Read [docs/game-spec.md](docs/game-spec.md) for the full design, and [docs/idea-options.md](docs/idea-options.md) for the other ideas we discussed.
 
