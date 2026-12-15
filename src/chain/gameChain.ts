@@ -120,7 +120,8 @@ export function createGameChain(provider: EIP1193Provider, player: Address, asse
       await waitForTransaction(txHash);
     },
     async isSubmitted(replayHash: Hex) {
-      return (await game.read.submittedBy([replayHash])) !== zeroAddress;
+      // Only my own result counts as saved; another wallet may have claimed the same hash.
+      return (await game.read.submittedBy([replayHash])).toLowerCase() === player.toLowerCase();
     },
     async openChest() {
       return resumeChest(await actions.openChest());

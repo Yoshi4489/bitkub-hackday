@@ -44,7 +44,8 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [x] Show Brass Hours hero names and game terminology (steam and Clocktower).
 - [x] Load the 12 hero sprites, Clocktower, and arena art from `public/assets/`.
 - [x] Auction screen on the real adapter (branch `features/auction-live`), merged with custom decks and chest rewards, `deploy-market.cjs` (dry run verified on testnet, rehearsal verified locally)
-- [ ] **Needs approval:** deploy the new Market to KUB Testnet (`CONFIRM_DEPLOY=1 npx hardhat run scripts/deploy-market.cjs --network kubTestnet` in `contracts/`), then run `npx vite-node scripts/e2e-auction.ts` and record the result
+- [x] New Market deployed to KUB Testnet at `0xa15A629976afD71Ef90604c1886db5de7d3eBC24` (tx `0xac5f2769a64ee9361924fdf2d271fbebc40244651c5e13416d564263e44e6426`); old Market `0xaF55...A9C9` kept in `legacyMarkets`. `npx vite-node scripts/e2e-auction.ts`: **all 40 checks passed** against it (real adapter, three throwaway accounts)
+- [ ] Auction still untested with a real wallet on a phone (KUB Wallet app switch), and not deployed to mainnet
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling
