@@ -49,30 +49,30 @@ export class Lobby extends Phaser.Scene {
       else void this.connect();
     }, { w: 205, h: 62, size: 25, color: C.panelLight, enabled: !player.busy });
 
-    this.add.rectangle(W / 2, 262, W - 60, 130, C.panel).setStrokeStyle(2, C.panelLight);
+    this.add.rectangle(W / 2, 830, W - 60, 120, C.panel).setStrokeStyle(2, C.panelLight);
     const account = player.account;
     if (account?.hasAccount) {
-      label(this, W / 2, 232, `${account.trophies} trophies  ·  ${arenaFor(account.trophies)}`, 32);
-      button(this, W / 2, 292, `Chests · ${account.chests}/${player.maxChests}`, () => this.scene.start('Shop'), { w: 360, h: 56, size: 23, enabled: !player.busy });
+      label(this, W / 2, 802, `${account.trophies} trophies  ·  ${arenaFor(account.trophies)}`, 32);
+      button(this, W / 2, 858, `Chests · ${account.chests}/${player.maxChests}`, () => this.scene.start('Shop'), { w: 360, h: 56, size: 23, enabled: !player.busy });
     } else {
-      label(this, W / 2, 240, player.loading ? 'Checking your account…' : 'Practice with the six starter heroes', 28);
-      label(this, W / 2, 285, player.error || 'Create an account to climb the ladder', 22, MUTED);
+      label(this, W / 2, 812, player.loading ? 'Checking your account…' : 'Practice with the six starter heroes', 28);
+      label(this, W / 2, 855, player.error || 'Create an account to climb the ladder', 22, MUTED);
     }
 
-    const play = button(this, W / 2, 430, 'PLAY', () => { this.picking = true; this.render(); }, { w: 600, h: 150, size: 64, color: C.good, enabled: !player.busy });
+    const play = button(this, W / 2, 1075, 'PLAY', () => { this.picking = true; this.render(); }, { w: 600, h: 130, size: 64, color: C.good, enabled: !player.busy });
     if (!player.busy) this.tweens.add({ targets: play, scale: 1.03, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const address = player.address;
     const pending = address ? walletQueue(address).pending.length : 0;
-    if (pending && address) button(this, W / 2, 545, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
-      { w: 510, h: 60, size: 24, enabled: Boolean(account?.hasAccount) && !player.busy });
-    if (this.notice) label(this, W / 2, 603, this.notice, 21, '#edbe73');
-    this.leaderboard(pending ? 640 : 590);
+    if (pending && address) button(this, W / 2, 928, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
+      { w: 510, h: 50, size: 22, enabled: Boolean(account?.hasAccount) && !player.busy });
+    if (this.notice) label(this, W / 2, 975, this.notice, 20, '#edbe73');
+    this.leaderboard(200, 750);
     tabBar(this, 'Lobby');
     if (this.picking) this.modeDialog();
   }
 
-  private leaderboard(top: number) {
-    const h = 1150 - top;
+  private leaderboard(top: number, bottom: number) {
+    const h = bottom - top;
     this.add.rectangle(W / 2, top + h / 2, W - 60, h, C.panel).setStrokeStyle(3, C.brass);
     label(this, W / 2, top + 36, 'LEADERBOARD', 30, '#edbe73');
     label(this, W / 2, top + 72, 'Top 10 by trophies', 20, MUTED);
