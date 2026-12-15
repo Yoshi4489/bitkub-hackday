@@ -47,7 +47,7 @@ export function opponentAiLevel(config: MatchConfig): number {
 }
 
 export function validateDeck(deck: readonly number[]): string | null {
-  if (deck.length !== DECK_SIZE) return `Deck needs ${DECK_SIZE} heroes, got ${deck.length}`;
+  if (deck.length < HAND_SIZE || deck.length > DECK_SIZE) return `Deck needs ${HAND_SIZE} to ${DECK_SIZE} heroes, got ${deck.length}`;
   for (const id of deck) if (!Number.isInteger(id) || !HEROES[id]) return `Unknown hero id ${id}`;
   return null;
 }

@@ -1,4 +1,4 @@
-// Boot: the Night Market Duel loading screen (THEME.md Brass Hours style). The bar follows the real asset loader.
+// Boot: the Brass Hours Duel loading screen (THEME.md Brass Hours style). The bar follows the real asset loader.
 // If a file fails to load the player can retry, or play anyway (cards fall back to drawn shapes).
 import Phaser from 'phaser';
 import { HEROES } from '../sim';
@@ -90,16 +90,18 @@ export class Boot extends Phaser.Scene {
       this.tweens.add({ targets: g, angle: speed > 0 ? 360 : -360, duration: 26000 / Math.abs(speed), repeat: -1 });
     });
 
-    // Market stall awning with warm lamps, same as the Lobby.
-    const aw = 600, stripes = 10, sw = aw / stripes, top = 230;
-    const g = this.add.graphics();
-    g.fillStyle(BG.brass).fillRoundedRect(W / 2 - aw / 2 - 10, top - 50, aw + 20, 16, 8);
-    for (let i = 0; i < stripes; i++) {
-      const x = W / 2 - aw / 2 + i * sw;
-      g.fillStyle(i % 2 ? BG.polished : BG.wine).fillRect(x, top - 36, sw, 36);
-      g.fillCircle(x + sw / 2, top, sw / 2);
+    // Clocktower dial over the logo: brass rim, ivory face, a ticking amber hand.
+    const dial = this.add.graphics({ x: W / 2, y: 175 });
+    dial.fillStyle(BG.brass).fillCircle(0, 0, 92).fillStyle(BG.polished).fillCircle(0, 0, 84).fillStyle(0xf7dca0).fillCircle(0, 0, 74);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      dial.fillStyle(BG.black).fillCircle(Math.cos(a) * 62, Math.sin(a) * 62, i % 3 ? 3 : 6);
     }
-    const wire = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(10, 140), new Phaser.Math.Vector2(W / 2, 230), new Phaser.Math.Vector2(W - 10, 140));
+    this.add.rectangle(W / 2, 175, 8, 44, BG.black).setOrigin(0.5, 1);
+    const hand = this.add.rectangle(W / 2, 175, 6, 62, BG.amber).setOrigin(0.5, 1);
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => { hand.angle += 30; } });
+    this.add.circle(W / 2, 175, 9, BG.brass).setStrokeStyle(2, BG.black);
+    const wire = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(10, 60), new Phaser.Math.Vector2(W / 2, 140), new Phaser.Math.Vector2(W - 10, 60));
     this.add.graphics().lineStyle(2, 0x0b0b0d, 0.9).strokePoints(wire.getPoints(30));
     const colors = [BG.amber, BG.polished, 0xf7dca0, BG.polished];
     wire.getSpacedPoints(16).forEach((p, i) => {
@@ -111,11 +113,11 @@ export class Boot extends Phaser.Scene {
     // Logo plate
     box(this, W / 2, 500, 560, 330, BG.plate, 30, BG.brass, 5, 0.92);
     box(this, W / 2, 500, 536, 306, BG.plate, 24, BG.polished, 2, 0);
-    t(this, W / 2, 400, 'NIGHT MARKET', 64, GOLD, { head: true, stroke: true });
+    t(this, W / 2, 400, 'BRASS HOURS', 64, GOLD, { head: true, stroke: true });
     const duel = t(this, W / 2, 500, 'DUEL', 128, '#FF9125', { head: true, stroke: true });
     this.tweens.add({ targets: duel, scale: 1.04, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.rectangle(W / 2, 585, 380, 4, BG.brass);
-    t(this, W / 2, 620, 'A clockwork card duel on KUB Chain', 24, SOFT);
+    t(this, W / 2, 620, 'A clockwork lane duel on KUB Chain', 24, SOFT);
 
     // Progress bar: brass frame, amber fill
     box(this, W / 2, BAR_Y, BAR_W + 24, 52, 0x0b0b0d, 26, BG.brass, 4);

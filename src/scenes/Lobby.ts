@@ -9,8 +9,8 @@ import type { Mode } from '../game/modes';
 import { tabs } from '../ui/brass';
 import { applyActiveDeck, deckProblem, loadBook, saveBook } from '../store/decks';
 
-// Night Market Duel lobby in the Brass Hours look from THEME.md: smoke and cast-iron panels,
-// brass frames, amber only on what you can tap, wine/brass awning and warm lamps. Drawn with shapes; the arena picture is Frong's arena_N art.
+// Brass Hours Duel lobby in the look from THEME.md: smoke and cast-iron panels,
+// brass frames, amber only on what you can tap, a riveted brass header and warm lamps. Drawn with shapes; the arena picture is Frong's arena_N art.
 const N = {
   night: 0x16161a, grape: 0x343338, grapeLight: 0x4a4540, plate: 0x1d1d22,
   mango: 0xff9125, mangoDark: 0xa8560d, pink: 0xedbe73, mint: 0xedbe73, sky: 0x343338,
@@ -234,7 +234,7 @@ export class Lobby extends Phaser.Scene {
   private profileRow(trophies: number, ranked: boolean, arena: number) {
     this.box(W / 2, 140, W - 16, 92, N.grapeLight, 20, N.brass, 2, 0.85);
     this.box(58, 140, 66, 66, N.tentRed, 14, N.brass, 3);
-    this.txt(58, 138, '🏮', 34);
+    this.txt(58, 138, '🕰️', 34);
     const name = player.address ? shortAddr(player.address) : 'Guest player';
     this.txt(104, 124, name, 28, CREAM, { head: true, ox: 0, stroke: true });
     this.txt(104, 160, ranked ? ARENAS[arena].name : 'Practice mode', 19, '#EDBE73', { ox: 0 });
@@ -266,21 +266,20 @@ export class Lobby extends Phaser.Scene {
       img.setMask(shape.createGeometryMask());
     } else {
       this.box(cx, cy, w, h, N.grape, 22);
-      this.txt(cx, cy, '🏮', 120);
+      this.txt(cx, cy, '🕰️', 120);
     }
     this.box(cx, cy, w, h, 0x000000, 22, 0xedbe73, 3, 0);
 
-    // Tent awning across the top of the frame.
-    const top = cy - h / 2 - 16, aw = w + 60, stripes = 9, sw = aw / stripes;
+    // Riveted brass header plate across the top of the frame (clockwork city, not a market stall).
+    const top = cy - h / 2 - 16, aw = w + 60;
     const g = this.add.graphics();
-    for (let i = 0; i < stripes; i++) {
-      const x = cx - aw / 2 + i * sw;
-      g.fillStyle(i % 2 ? N.cream : N.tentRed).fillRect(x, top - 34, sw, 34);
-      g.fillCircle(x + sw / 2, top, sw / 2);
-    }
-    g.fillStyle(N.brass).fillRoundedRect(cx - aw / 2 - 8, top - 46, aw + 16, 14, 7);
+    g.fillStyle(0x000000, 0.6).fillRoundedRect(cx - aw / 2, top - 40, aw, 52, 12);
+    g.fillStyle(N.brass).fillRoundedRect(cx - aw / 2, top - 44, aw, 48, 12);
+    g.fillStyle(N.cream, 0.35).fillRoundedRect(cx - aw / 2 + 6, top - 40, aw - 12, 10, 5);
+    g.lineStyle(3, N.tentRed).strokeRoundedRect(cx - aw / 2, top - 44, aw, 48, 12);
+    for (let x = cx - aw / 2 + 22; x < cx + aw / 2 - 10; x += 44) g.fillStyle(N.tentRed).fillCircle(x, top - 20, 5).fillStyle(N.cream).fillCircle(x - 1, top - 21, 2);
 
-    // String lights swinging over the stall.
+    // Warm lamps strung over the arena.
     const colors = [0xff9125, 0xedbe73, 0xf7dca0, 0xedbe73];
     const lights: Phaser.GameObjects.Arc[] = [];
     const wire = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(12, 250), new Phaser.Math.Vector2(W / 2, 330), new Phaser.Math.Vector2(W - 12, 250));

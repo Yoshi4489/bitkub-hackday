@@ -1,4 +1,4 @@
-// Brass Hours look from THEME.md, shared by the Lobby and Team screens (Night Market Duel):
+// Brass Hours look from THEME.md, shared by the Lobby and Team screens (Brass Hours Duel):
 // ~70% smoke/cast iron, ~25% brass frames, ~5% amber for what you can tap.
 // Drawn with shapes only, so it works before any UI art lands.
 import Phaser from 'phaser';

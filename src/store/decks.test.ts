@@ -11,11 +11,18 @@ describe('custom decks', () => {
   it('starter templates are valid with only the free heroes', () => {
     for (const t of TEMPLATES) expect(deckProblem(t.heroes, STARTER_HEROES)).toBeNull();
   });
-  it('rejects wrong size, unknown heroes and heroes you do not own', () => {
-    expect(deckProblem([0, 1, 2], STARTER_HEROES)).toMatch(/needs 8/);
-    expect(deckProblem([0, 1, 2, 3, 4, 7, 0, 99], STARTER_HEROES)).toMatch(/Unknown/);
-    expect(deckProblem([0, 1, 2, 3, 4, 7, 0, 11], STARTER_HEROES)).toMatch(/own/);
-    expect(deckProblem([0, 1, 2, 3, 4, 7, 0, 11], [...STARTER_HEROES, 11])).toBeNull();
+  it('rejects wrong size, repeats, unknown heroes and heroes you do not own', () => {
+    expect(deckProblem([0, 1, 2], STARTER_HEROES)).toMatch(/needs 4 to 8/);
+    expect(deckProblem([0, 1, 2, 3, 4, 7, 1, 2, 3], STARTER_HEROES)).toMatch(/needs 4 to 8/);
+    expect(deckProblem([0, 1, 2, 3, 4, 7, 0], STARTER_HEROES)).toMatch(/only be in a deck once/);
+    expect(deckProblem([0, 1, 2, 99], STARTER_HEROES)).toMatch(/Unknown/);
+    expect(deckProblem([0, 1, 2, 11], STARTER_HEROES)).toMatch(/own/);
+    expect(deckProblem([0, 1, 2, 11], [...STARTER_HEROES, 11])).toBeNull();
+  });
+  it('allows 4 to 8 different heroes, and the same hero in different decks', () => {
+    expect(deckProblem([0, 1, 2, 3], STARTER_HEROES)).toBeNull();
+    expect(deckProblem([0, 1, 2, 3, 4, 7], STARTER_HEROES)).toBeNull();
+    expect(deckProblem([0, 7, 2, 3], STARTER_HEROES)).toBeNull(); // 0, 2, 3 are also in the deck above
   });
   it('saves and reloads up to five decks per wallet', () => {
     const s = mem();
@@ -34,7 +41,7 @@ describe('custom decks', () => {
     expect(loadBook(s, null).active).toBe(-1);
     s.setItem('bhd.decks.guest', JSON.stringify({ active: 2, decks: [{ name: 'x', heroes: [1, 2] }, null, null] }));
     const b = loadBook(s, null);
-    expect(b.decks[0]).toBeNull(); // wrong size is dropped
+    expect(b.decks[0]).toBeNull(); // too small is dropped
     expect(b.active).toBe(-1);
   });
   it('trims names to 16 characters and falls back when blank', () => {

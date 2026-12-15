@@ -11,7 +11,8 @@ import { AUCTION_MIN_SECONDS } from '../game/chainApi';
 import { DURATIONS, cancelAuction, formatKub, loadAuctions, placeBid, settleAuction, startAuction, withdrawProceeds, type AuctionView, type Step } from '../game/market';
 import { connectPlayer, marketAction, player, playerChain } from '../store/player';
 import { errorText } from '../ui/walletErrors';
-import { C, MUTED, TEXT, W, button, fadeIn, header, heroCard, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
+import { C, MUTED, TEXT, W, button, fadeIn, header, heroCard, label, showPlayerChanges, toast, withWallet } from '../ui/ui';
+import { tabs } from '../ui/brass';
 
 const PAGE = 5;
 const POLL_MS = 15_000; // AGENTS.md: never poll the RPC faster than every 12 s
@@ -123,7 +124,7 @@ export class Auction extends Phaser.Scene {
     } else if (this.tab === 'browse') this.renderBrowse();
     else this.renderSell();
 
-    tabBar(this, 'Auction');
+    tabs(this, 'Auction');
   }
 
   private async connect() {

@@ -113,7 +113,7 @@ export function getState(m: Match): MatchView {
       steam: p.steam,
       steamFrac: p.steamProgress / STEAM_TICKS,
       hand: [...p.hand],
-      next: p.queue[0],
+      next: p.queue[0] ?? p.hand[0], // a 4-hero deck has nothing queued
     },
     enemy: { towerHp: e.towerHp, steam: e.steam, handSize: e.hand.length },
     units: s.units.map((u) => ({ ...u, name: HEROES[u.heroId].name, progress: u.pos / 100 })),
