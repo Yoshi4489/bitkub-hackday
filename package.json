@@ -11,6 +11,7 @@
     "balance": "vitest run src/sim/balance.test.ts --reporter=verbose"
   },
   "dependencies": {
+    "@walletconnect/ethereum-provider": "^2.26.2",
     "phaser": "^3.80.1",
     "viem": "^2.21.0"
   },

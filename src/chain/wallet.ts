@@ -4,6 +4,30 @@ import { chain, contracts } from './config';
 type Announcement = { info: { rdns: string }; provider: EIP1193Provider };
 type Injected = EIP1193Provider & { isMetaMask?: boolean; providers?: Injected[] };
 
+// Reown (WalletConnect) project id. Needed only to reach KUB Wallet from a normal browser; set in .env or Vercel.
+const projectId = (import.meta as ImportMeta & { env?: { VITE_WALLETCONNECT_PROJECT_ID?: string } }).env?.VITE_WALLETCONNECT_PROJECT_ID;
+const KUB_WALLET_EXPLORER_ID = '014d1c4aaa277b04791ac27433485d1440a6aabbcb6b8228719ed1574eac4472';
+
+/** QR code on desktop, deep link on mobile. KUB Wallet offers only KUB Mainnet over WalletConnect. */
+async function connectWalletConnect() {
+  const { EthereumProvider } = await import('@walletconnect/ethereum-provider');
+  const wc = await EthereumProvider.init({
+    projectId: projectId!,
+    chains: [chain.id],
+    showQrModal: true,
+    qrModalOptions: { explorerRecommendedWalletIds: [KUB_WALLET_EXPLORER_ID] },
+    rpcMap: { [chain.id]: chain.rpcUrls.default.http[0] }, // reads use the public RPC, not the wallet
+    customStoragePrefix: 'kubwallet',
+    metadata: {
+      name: 'Brass Hours Duel', description: 'A clockwork card duel on KUB Chain',
+      url: window.location.origin, icons: [`${window.location.origin}/favicon.ico`],
+    },
+  });
+  // init() restores a saved session; pair again only when there is none or it ran out.
+  if (!wc.session || wc.session.expiry * 1000 < Date.now()) await wc.connect();
+  return { provider: wc as unknown as EIP1193Provider, close: () => wc.disconnect() };
+}
+
 export async function connectWallet() {
   if (!contracts) throw new Error(`Ranked play is unavailable on ${chain.name} until the contract is deployed.`);
   const discovered: Announcement[] = [];
@@ -21,11 +45,21 @@ export async function connectWallet() {
   const preferred = chain.id === 96 ? ['com.kubwallet', 'io.metamask'] : ['io.metamask', 'com.kubwallet'];
   const provider = preferred.map((rdns) => discovered.find((wallet) => wallet.info.rdns === rdns)?.provider)
     .find(Boolean) ?? discovered[0]?.provider ?? injected?.providers?.find((wallet) => wallet.isMetaMask) ?? injected;
-  if (!provider) throw new Error('Open the game in a wallet browser or install a supported browser wallet.');
-  const accounts = await provider.request({ method: 'eth_requestAccounts' });
-  if (!accounts[0]) throw new Error('No wallet account was shared.');
-  await ensureNetwork(provider);
-  return { provider, address: getAddress(accounts[0]) };
+  let close: (() => Promise<void>) | undefined;
+  let wallet = provider;
+  if (!wallet) {
+    if (chain.id !== 96 || !projectId) throw new Error('Open the game in a wallet browser or install a supported browser wallet.');
+    ({ provider: wallet, close } = await connectWalletConnect());
+  }
+  try {
+    const accounts = await wallet.request({ method: 'eth_requestAccounts' });
+    if (!accounts[0]) throw new Error('No wallet account was shared.');
+    await ensureNetwork(wallet);
+    return { provider: wallet, address: getAddress(accounts[0]), close };
+  } catch (error) {
+    void close?.().catch(() => undefined); // do not leave a half-made session behind
+    throw error;
+  }
 }
 
 async function ensureNetwork(provider: EIP1193Provider) {

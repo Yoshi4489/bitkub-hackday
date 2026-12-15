@@ -63,3 +63,4 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [x] Bridge navigation, unit spacing and replay v5 (decisions 29–30)
 - [x] Use the team Lobby, Team, Shop, Auction and Result UI with the 3D battle.
 - [x] Custom decks: up to 5 saved battle decks with rename/edit/delete, Rush and Fortress templates, deck picker in Lobby, validation and tests (features/custom-decks)
+- [ ] **Needs Frong or Yoshi:** create a Reown project id (cloud.reown.com), allow the Vercel domain, set `VITE_WALLETCONNECT_PROJECT_ID` in Vercel, then test the KUB Wallet QR and deep link on mainnet (code done, branch `features/walletconnect`)
