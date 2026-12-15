@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { C, MUTED, W, button, header, label, tabBar, toast, withWallet } from '../ui/ui';
 import { chain, type Leader } from '../store/chain-stub';
 import { arenaFor, session, shortAddr, type Mode } from '../store/session';
+import { CHEST_MAX, chestTotal, winsToNextChest } from '../store/chests';
 
 export class Lobby extends Phaser.Scene {
   private leaders: Leader[] = [];
@@ -46,11 +47,11 @@ export class Lobby extends Phaser.Scene {
     button(this, W / 2, 520, 'Ranked vs AI', () => this.play('ranked-pve'), { w: 560 });
     button(this, W / 2, 620, 'Ranked PVP', () => this.play('ranked-pvp'), { w: 560 });
     const pending = session.pending.length ? `  ·  ${session.pending.length} unsaved` : '';
-    button(this, W / 2, 720, `🎁 Chests: ${chain.chests}/5${pending}`, () => this.scene.start('Chests'), {
-      w: 560,
-      color: C.panelLight,
-      enabled: chain.hasAccount,
-    });
+    const n = winsToNextChest(chain.wins);
+    const chestText = chain.hasAccount
+      ? `🎁 Chests ${chestTotal(chain.chests)}/${CHEST_MAX}  ·  next in ${n} win${n > 1 ? 's' : ''}${pending}`
+      : '🎁 Chest shop';
+    button(this, W / 2, 720, chestText, () => this.scene.start('Shop'), { w: 560, color: C.panelLight, size: 28 });
 
     // Top 10
     label(this, W / 2, 805, 'Top 10', 30);

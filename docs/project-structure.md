@@ -35,8 +35,7 @@ bitkub-hackday/
       Battle.ts             the match: lanes, hand, chili bar, unit rendering          (Korn)
       Result.ts             win or loss, trophies, save to chain
       CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
-      Chests.ts             open chests, show the new hero
-      Shop.ts               fixed-price heroes                                          (should)
+      Shop.ts               3 chest tiers: buy, open earned chests, reveal (decision 19) (should)
       Auction.ts            fixed-price player market                                   (stretch)
     ui/                     reusable pieces: Card, Button, ChiliBar, TabBar, Toast, Modal
     chain/                                                                              (Yoshi; wallet.ts Frong)
@@ -47,7 +46,7 @@ bitkub-hackday/
     store/                  small client state shared by scenes (selected deck, session)
     config.ts               network choice, fee display, feature flags (shop, auction)
   contracts/                                                                            (Yoshi)
-    NightMarket.sol         account, ranked results, trophies, top 10, chests, buyHero
+    NightMarket.sol         account, ranked results, trophies, top 10, chests by tier, buyChest
     HeroNFT.sol             ERC-721 Enumerable, heroType per token, only NightMarket mints
     Market.sol              fixed-price player market, pull payments (stretch)
     mocks/                  test-only helpers
@@ -82,7 +81,7 @@ bitkub-hackday/
 
 **Notes on the named items**
 
-- **Gacha:** the spec's chests are *earned* by ranked wins and never sold. A paid random gacha is a loot box with gambling risk in Thailand, so the chest system stays earn-only unless the team decides otherwise after asking the organizers.
+- **Gacha (decision 19):** chests come in 3 tiers, are sold in the Shop with their odds shown, and are also earned by ranked wins. A paid random chest is a loot box with gambling risk in Thailand, so ask the organizers before the demo and fall back to earn-only chests (hide the buy buttons) if they say no.
 - **Modeling:** the game is 2D. 3D models (such as the Blender library in `Art/`) are fine as a source, but they must be rendered to 2D sprites and background images before they go in `public/assets/`.
 - **Towers and map:** each side has a tower at the end of the three lanes (the night-market stall in the spec), and the map is the arena background and lane layout. Frong provides tower sprites with a few damage states and 4 arena maps.
 - **Wallet connect is code, and Frong's list is long** (art, sound, funding, registration, wallet). If wallet connect is not working by 15:00, fall back to the copy-paste code in the KUB Wallet kit and ask Yoshi or Korn to pair for 30 minutes.

@@ -25,7 +25,7 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
-- [ ] Shop contract side (`buyHero`)
+- [ ] Shop contract side: `buyChest(tier)`, `openChest(tier)`, earn rule (decision 19, rules in `src/store/chests.ts`)
 - [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
 
 ### Korn: UI/UX

@@ -46,10 +46,10 @@ Four screens behind a bottom tab bar on mobile: **Team, Lobby, Shop, Auction**.
 | --- | --- | --- | --- |
 | Team setup | Hero collection (6 starters plus owned NFTs), an 8-slot battle deck, a defense deck for PVP, hero stats | `defenseDeck`, `setDefenseDeck`, the wallet's hero NFTs | Must |
 | Lobby | Rank and arena, Practice, Ranked PVE, Ranked PVP with the opponent list, chests ready to open, top 10 | `trophies`, `chests`, `topTen`, `playerAt`, `openChest`, `submitMatches` | Must |
-| Shop | Fixed-price Rare and Epic heroes, paid in KUB or USDT | `buyHero` | Should |
+| Shop | 3 chest tiers with odds shown, paid in KUB or USDT, plus opening earned chests (decision 19) | `buyChest`, `openChest`, `chests` | Should |
 | Auction | Players sell heroes to each other. Fixed-price listings first, timed bidding only if time remains | `Market.sol` | Stretch |
 
-**Shop.** You buy a *specific* hero at a fixed price, never a random one, so it is not a loot box. Legendary heroes are not for sale, which keeps chests worth opening. The shop is also where the USDT bonus lives.
+**Shop (decision 19).** The Shop sells chests only, never a specific hero. Three tiers (Market, Festival, Royal) show their odds before you buy, and a bought chest is paid and opened in one transaction. Earned chests are opened here too. **This is a loot box:** ask the organizers before the demo, and fall back to earn-only chests if they say no. The shop is also where the USDT bonus lives.
 
 **Auction (player market).** Build the fixed-price market first: list, buy, cancel. The seller approves the market for their hero (1 transaction) and lists it (1 transaction). A buyer pays in KUB, the seller is credited the price minus a 5% fee, and the hero moves to the buyer. A timed bidding auction (`createAuction`, `bid`, `settle`) comes only after the market works.
 
@@ -57,8 +57,8 @@ Four screens behind a bottom tab bar on mobile: **Team, Lobby, Shop, Auction**.
 
 ```solidity
 // NightMarket.sol additions
-function buyHero(uint8 heroType, bool payInUSDT) external payable;                     // fixed price, Rare and Epic only
-function setHeroPrice(uint8 heroType, uint256 kubPrice, uint256 usdtPrice) external;   // owner
+function buyChest(uint8 tier, bool payInUSDT) external payable;                        // pays and opens in one tx, mints HeroNFT
+function setChestPrice(uint8 tier, uint256 kubPrice, uint256 usdtPrice) external;      // owner
 
 // Market.sol: a separate contract, deployed after the core so it cannot block the core deploy
 function list(uint256 tokenId, uint256 priceKUB) external;    // needs setApprovalForAll first
@@ -130,8 +130,16 @@ Every account starts with the 6 starter heroes (the 4 commons plus Lantern Fox a
 
 ## Chests and heroes
 
-- Each ranked win adds 1 chest, up to 5 stored.
-- Opening a chest rolls a hero: Common 60%, Rare 28%, Epic 10%, Legendary 2%. The odds are shown in the game.
+- Three tiers (decision 19). Odds for Common / Rare / Epic / Legendary, shown in the game:
+
+  | Tier | Odds | Earned by |
+  | --- | --- | --- |
+  | Market Chest | 70 / 25 / 5 / 0 | The 1st ranked win ever, then every 3rd win |
+  | Festival Chest | 35 / 45 / 17 / 3 | Every 10th ranked win |
+  | Royal Chest | 0 / 50 / 40 / 10 | The first time you reach a new arena (300, 700, 1,200 trophies) |
+
+- All tiers can also be bought in the Shop. At most 5 earned chests are stored; a bought chest opens at once.
+- At a 60% win rate that is about one chest every 3 ranked matches, and the first comes with the first win, so the demo shows a chest quickly.
 - The hero is minted as an NFT to the player's wallet. A duplicate gives the same hero again, and a second copy upgrades nothing in the MVP.
 - The roll uses Durian Entropy (see the contract section).
 
@@ -164,11 +172,11 @@ function hasAccount(address) external view returns (bool);
 // Ranked results (batched to save wallet app switches)
 function submitMatches(bytes32[] calldata replayHashes, bool[] calldata won) external; // needs an account
 function trophies(address) external view returns (uint32);
-function chests(address) external view returns (uint8);
+function chests(address) external view returns (uint8[3] memory);   // earned chests by tier
 function topTen() external view returns (address[10] memory, uint32[10] memory);
 
 // Chests
-function openChest() external;                    // burns 1 chest, rolls a hero, mints HeroNFT
+function openChest(uint8 tier) external;          // burns 1 earned chest of that tier, rolls a hero, mints HeroNFT
 
 // Owner
 function setPrices(uint256 kubFee, uint256 usdtFee) external;
@@ -248,7 +256,7 @@ Yoshi holds the most critical work, so Korn and Frong take everything that does 
 
 **PVP tasks (about 1 hour in total).** Yoshi, 15:00 to 15:30: `setDefenseDeck`, `playerAt`, the batched opponent list, and the sim accepting an opponent deck. Korn, 15:30: an opponent picker scene and a "Set defense deck" button. If the team is behind at 15:00, ship ranked PVE first and land PVP by 15:45. Cut the USDT pass before cutting PVP.
 
-**Shop and market tasks.** Yoshi: `buyHero` and hero prices (30 minutes). Then, only after the core is on mainnet, `Market.sol` with list, buy, cancel and withdraw (about 1 hour). Korn: Shop screen (20 minutes), then Auction screen with fixed-price listings (45 minutes). Team and Lobby come first because they are on the core path. Start the market only if the core is deployed to mainnet by 15:30, and otherwise cut it.
+**Shop and market tasks.** Yoshi: `buyChest`, chest tiers, odds and prices (30 minutes). Then, only after the core is on mainnet, `Market.sol` with list, buy, cancel and withdraw (about 1 hour). Korn: Shop screen (20 minutes), then Auction screen with fixed-price listings (45 minutes). Team and Lobby come first because they are on the core path. Start the market only if the core is deployed to mainnet by 15:30, and otherwise cut it.
 
 ## Must, should, cut
 
@@ -258,9 +266,9 @@ Yoshi holds the most critical work, so Korn and Frong take everything that does 
 | Practice mode with no wallet | Replay viewer | Off-chain coins |
 | Account creation in KUB, starter heroes | USDT account fee | Hero upgrades |
 | Ranked results, trophies, top 10 | Arena backgrounds | Seasons and resets |
-| Chests, hero NFT mint | Chest opening animation | Paid chests |
+| Chests, hero NFT mint | Chest opening animation | Direct hero sales |
 | Async PVP with a saved defense deck | Real-time PVP relay | Real-time PVP in the MVP |
-| Team setup and Lobby pages | Shop with fixed-price heroes, then a fixed-price player market | Timed bidding auctions |
+| Team setup and Lobby pages | Shop with 3 chest tiers, then a fixed-price player market | Timed bidding auctions |
 
 ## How it scores
 

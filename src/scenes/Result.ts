@@ -3,11 +3,13 @@ import Phaser from 'phaser';
 import { C, MUTED, W, button, label, toast, withWallet } from '../ui/ui';
 import { chain } from '../store/chain-stub';
 import { session, trophyDelta } from '../store/session';
+import { chestInfo, chestsForWin, winsToNextChest } from '../store/chests';
 
 type ResultData = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
 
 export class Result extends Phaser.Scene {
   private data_!: ResultData;
+  private chestNote = '';
 
   constructor() {
     super('Result');
@@ -23,7 +25,24 @@ export class Result extends Phaser.Scene {
         pvp: session.mode === 'ranked-pvp',
       });
     }
+    this.chestNote = this.previewChests();
     this.render();
+  }
+
+  /** What this match will earn once saved, using the same rule as the contract. */
+  private previewChests(): string {
+    let wins = chain.wins;
+    let trophies = chain.trophies;
+    let best = chain.bestTrophies;
+    let earned: string[] = [];
+    for (const r of session.pending) {
+      trophies = Math.max(0, trophies + (r.won ? (r.pvp ? 40 : 30) : -20));
+      earned = r.won ? chestsForWin(++wins, best, trophies).map((t) => chestInfo(t).name) : [];
+      best = Math.max(best, trophies);
+    }
+    if (earned.length) return `🎁 ${earned.join(' + ')} when you save`;
+    const n = winsToNextChest(wins);
+    return `Next chest in ${n} ranked win${n > 1 ? 's' : ''}`;
   }
 
   private render(savedTx?: string) {
@@ -37,8 +56,9 @@ export class Result extends Phaser.Scene {
       label(this, W / 2, 380, 'Practice match: nothing is saved.', 26, MUTED);
     } else {
       const d = trophyDelta(session.mode, won);
-      label(this, W / 2, 370, `${d >= 0 ? '+' : ''}${d} trophies${won ? '  ·  +1 chest' : ''}`, 32, '#ffcc80');
-      label(this, W / 2, 425, `Replay ${replayHash.slice(0, 18)}…`, 20, MUTED);
+      label(this, W / 2, 365, `${d >= 0 ? '+' : ''}${d} trophies`, 32, '#ffcc80');
+      if (this.chestNote) label(this, W / 2, 415, this.chestNote, 26, won ? '#a5d6a7' : MUTED);
+      label(this, W / 2, 470, `Replay ${replayHash.slice(0, 18)}…`, 20, MUTED);
     }
 
     let y = 640;
