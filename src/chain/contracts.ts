@@ -20,6 +20,7 @@ import {
 } from "viem";
 import { entropyAbi, heroNftAbi, marketAbi, brassHoursAbi } from "./abi";
 import { chain, contracts, entropyKeeperUrl, POLL_INTERVAL_MS } from "./config";
+import { checkWallet } from "./wallet";
 
 const usdtAbi = parseAbi([
   "function allowance(address owner, address spender) view returns (uint256)",
@@ -101,13 +102,33 @@ export async function getLeaderboard() {
   return players.map((player, i) => ({ player, trophies: scores[i] })).filter(({ player }) => player !== zeroAddress);
 }
 
+export class TransactionRevertedError extends Error {
+  constructor(hash: Hex) {
+    super(`KUB transaction reverted: ${hash}`);
+    this.name = "TransactionRevertedError";
+  }
+}
+
 export async function waitForTransaction(hash: Hex) {
-  const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 180_000 });
-  if (receipt.status !== "success") throw new Error(`KUB transaction reverted: ${hash}`);
+  let superseded = false;
+  const receipt = await publicClient.waitForTransactionReceipt({
+    hash, timeout: 180_000,
+    onReplaced({ reason, replacedTransaction, transaction }) {
+      superseded = reason === "cancelled" || transaction.input !== replacedTransaction.input ||
+        transaction.to !== replacedTransaction.to || transaction.value !== replacedTransaction.value;
+    },
+  });
+  if (superseded || receipt.status !== "success") throw new TransactionRevertedError(hash);
   return receipt;
 }
 
-export function getChestRequestId(receipt: TransactionReceipt) {
+export class MissingChestEventError extends Error {
+  constructor() {
+    super("The confirmed transaction did not perform the requested chest action.");
+  }
+}
+
+export function getChestRequestId(receipt: TransactionReceipt, player?: Address) {
   if (!contracts) throw new Error("Brass Hours Duel is not deployed on the selected network.");
   const game = contracts.game.toLowerCase();
   const [event] = parseEventLogs({
@@ -115,8 +136,17 @@ export function getChestRequestId(receipt: TransactionReceipt) {
     eventName: "ChestRequested",
     logs: receipt.logs.filter(({ address }) => address.toLowerCase() === game),
   });
-  if (!event) throw new Error("No chest request found in the receipt.");
+  if (!event || (player && event.args.player.toLowerCase() !== player.toLowerCase())) throw new MissingChestEventError();
   return event.args.requestId;
+}
+
+export function verifyChestPurchase(receipt: TransactionReceipt, player: Address) {
+  const game = contracts?.game.toLowerCase();
+  const events = parseEventLogs({
+    abi: brassHoursAbi, eventName: "ChestPurchased",
+    logs: receipt.logs.filter(({ address }) => address.toLowerCase() === game),
+  });
+  if (!events.some(({ args }) => args.player.toLowerCase() === player.toLowerCase())) throw new MissingChestEventError();
 }
 
 export async function notifyEntropyKeeper(requestId: bigint) {
@@ -131,7 +161,7 @@ export async function notifyEntropyKeeper(requestId: bigint) {
   return response.ok;
 }
 
-export function createChainActions(provider: EIP1193Provider, account: Address) {
+export function createChainActions(provider: EIP1193Provider, account: Address, assertCurrent?: () => void) {
   const { game, usdt, nft, entropy, market } = getChainContracts();
   const wallet = createWalletClient({ account, chain, transport: custom(provider, { retryCount: 0 }) });
 
@@ -139,6 +169,9 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
     async (call: ContractWrite<T>, value?: bigint, gas?: bigint) => {
       const data = encodeFunctionData({ abi, ...call } as EncodeFunctionDataParameters<Abi>);
       const gasPrice = await publicClient.getGasPrice();
+      assertCurrent?.();
+      await checkWallet(provider, account);
+      assertCurrent?.();
       return wallet.sendTransaction({ to, data, value, gas, type: "legacy", gasPrice });
     };
 

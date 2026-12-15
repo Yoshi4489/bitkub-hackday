@@ -168,9 +168,14 @@ export class ResultQueue {
   private bad: RejectedResult[] = [];
   private inflight: Promise<Address | null> | null = null;
   private wallet: string | null = null;
+  private submitted: { hash: Address; replays: Address[] } | null = null;
   constructor(private storageKey = 'bhd.pendingResults') {
     this.items = this.load(storageKey) ?? [];
     this.bad = this.load(storageKey + '.rejected') ?? [];
+    try {
+      const sent = JSON.parse(globalThis.localStorage?.getItem(storageKey + '.sent') ?? 'null');
+      if (sent && /^0x[0-9a-f]{64}$/i.test(sent.hash) && Array.isArray(sent.replays)) this.submitted = sent;
+    } catch { /* Storage can be unavailable. */ }
   }
   /** Queue for one wallet, so results never get submitted from another account. */
   static forWallet(address: Address): ResultQueue {
@@ -207,12 +212,13 @@ export class ResultQueue {
   clear() {
     this.items = [];
     this.bad = [];
+    this.track(null);
     this.save();
   }
 
   private async run(chain: GameChain): Promise<Address | null> {
     if (this.wallet && chain.account()?.toLowerCase() !== this.wallet) throw new Error('Connected wallet does not match this result queue');
-    let last: Address | null = null;
+    let last = await this.confirmSent(chain);
     while (this.items.length > 0) {
       const tx = await this.sendBatch(chain, this.items.slice(0, MAX_BATCH));
       if (tx === 'stop') return last;
@@ -225,7 +231,10 @@ export class ResultQueue {
   private async sendBatch(chain: GameChain, batch: MatchSubmission[]): Promise<Address | null | 'stop'> {
     try {
       const tx = await chain.submitMatches(batch);
-      await chain.waitForTx?.(tx);
+      if (chain.waitForTx) {
+        this.track({ hash: tx, replays: batch.map((entry) => entry.replayHash) });
+        return await this.confirmSent(chain);
+      }
       this.drop(batch);
       return tx;
     } catch (e) {
@@ -250,6 +259,29 @@ export class ResultQueue {
       }
       return null;
     }
+  }
+
+  private async confirmSent(chain: GameChain): Promise<Address | null> {
+    const sent = this.submitted;
+    if (!sent) return null;
+    if (!chain.waitForTx) throw new Error('Cannot check the submitted ranked transaction.');
+    try {
+      await chain.waitForTx(sent.hash);
+    } catch (error) {
+      if ((error as Error)?.name === 'TransactionRevertedError') this.track(null);
+      throw error;
+    }
+    this.drop(this.items.filter((entry) => sent.replays.includes(entry.replayHash)));
+    this.track(null);
+    return sent.hash;
+  }
+
+  private track(sent: typeof this.submitted) {
+    this.submitted = sent;
+    try {
+      if (sent) globalThis.localStorage?.setItem(this.storageKey + '.sent', JSON.stringify(sent));
+      else globalThis.localStorage?.removeItem(this.storageKey + '.sent');
+    } catch { /* Keep the hash in memory while the game is open. */ }
   }
 
   private drop(batch: MatchSubmission[]) {

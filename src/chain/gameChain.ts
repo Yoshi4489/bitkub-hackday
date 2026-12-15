@@ -7,6 +7,8 @@ import {
 
 const delay = () => new Promise<void>((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
 type Listing = { tokenId: bigint; heroType: number; seller: Address; priceKUB: bigint };
+type ConfirmStep = (send: () => Promise<Hex>) => Promise<unknown>;
+const confirmStep: ConfirmStep = async (send) => waitForTransaction(await send());
 
 export class PendingChestError extends Error {
   constructor(public readonly txHash: Hex, public readonly requestId: bigint, public readonly cause: unknown) {
@@ -14,11 +16,11 @@ export class PendingChestError extends Error {
   }
 }
 
-export function createGameChain(provider: EIP1193Provider, player: Address) {
+export function createGameChain(provider: EIP1193Provider, player: Address, assertCurrent?: () => void) {
   const { game, market, nft, entropy } = getChainContracts();
-  const actions = createChainActions(provider, player);
+  const actions = createChainActions(provider, player, assertCurrent);
 
-  async function finishChest(txHash: Hex, requestId: bigint) {
+  async function finishChest(txHash: Hex, requestId: bigint, confirm: ConfirmStep) {
     try {
       if (entropyKeeperUrl) void notifyEntropyKeeper(requestId).catch(() => {});
       const read = () => Promise.all([game.read.chestRequests([requestId]), entropy.read.status([requestId])]);
@@ -33,9 +35,9 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
       if (status === 2) {
         try {
           if (entropyKeeperUrl && await entropy.read.sealedHash([requestId]) === zeroHash) {
-            await waitForTransaction(await actions.sealEntropy(requestId));
+            await confirm(() => actions.sealEntropy(requestId));
           }
-          await waitForTransaction(await actions.revealEntropy(requestId));
+          await confirm(() => actions.revealEntropy(requestId));
         } catch (error) {
           // The keeper can finish while the wallet prompt is open.
           [[, heroType, opened], status] = await read();
@@ -47,7 +49,7 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
 
       if (!opened && (status === 3 || status === 4)) {
         try {
-          await waitForTransaction(await actions.settleChest(requestId));
+          await confirm(() => actions.settleChest(requestId));
         } catch (error) {
           if (!(await game.read.chestRequests([requestId]))[2]) throw error;
         }
@@ -60,9 +62,9 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
     }
   }
 
-  async function resumeChest(txHash: Hex) {
+  async function resumeChest(txHash: Hex, confirm = confirmStep) {
     const receipt = await waitForTransaction(txHash);
-    return finishChest(txHash, getChestRequestId(receipt));
+    return finishChest(txHash, getChestRequestId(receipt, player), confirm);
   }
 
   async function listings(): Promise<Listing[]> {
@@ -117,7 +119,7 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
     playerAt: (i: number) => game.read.playerAt([BigInt(i)]),
     async ownedHeroes(addr: Address) {
       const owned: { tokenId: bigint; heroType: number }[] = [];
-      const blockNumber = await publicClient.getBlockNumber();
+      const blockNumber = await publicClient.getBlockNumber({ cacheTime: 0 });
       let offset = 0n;
       let total: bigint;
       do {
@@ -141,5 +143,5 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
     withdraw: actions.withdrawMarketPayout,
   };
 
-  return { ...adapter, resumeChest, createAccount: actions.createAccount, buyHero: actions.buyHero, buyChest: actions.buyChest };
+  return { ...adapter, requestChest: actions.openChest, resumeChest, createAccount: actions.createAccount, buyHero: actions.buyHero, buyChest: actions.buyChest };
 }

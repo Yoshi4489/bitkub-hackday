@@ -66,6 +66,9 @@ describe('ResultQueue', () => {
 
   it('removes results only after the tx is confirmed', async () => {
     const chain = await setup();
+    const submit = chain.submitMatches.bind(chain);
+    let submissions = 0;
+    chain.submitMatches = (results) => { submissions++; return submit(results); };
     chain.waitForTx = async () => {
       throw new Error('network dropped');
     };
@@ -75,6 +78,10 @@ describe('ResultQueue', () => {
     await expect(q.flush(chain)).rejects.toThrow('network dropped');
     expect(q.pending).toHaveLength(1);
     expect(q.rejected).toHaveLength(0);
+    chain.waitForTx = async () => {};
+    expect(await q.flush(chain)).toMatch(/^0x/);
+    expect(submissions).toBe(1);
+    expect(q.pending).toHaveLength(0);
   });
 
   it('keeps results on retryable errors (TooFast, network) and the user can try again', async () => {
