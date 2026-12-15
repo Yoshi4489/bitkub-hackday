@@ -1,0 +1,28 @@
+# Bitkub Hackday: AI Arcade entry
+
+A lightweight 2D browser game for casual players. You play off-chain, then save your score to an on-chain leaderboard on **KUB Mainnet**. Built in one day with AI for the AI Arcade hackathon (15 Dec 2026, Bangkok).
+
+> Status: planning. The game concept is not chosen yet, and no code exists yet.
+
+## Objectives
+- Ship a playable, polished game that works on mobile and desktop before **17:40** (Asia/Bangkok).
+- Score well on the judging criteria. The most weight is on meaningful KUB on-chain use (see [docs/event-requirements.md](docs/event-requirements.md)).
+- Keep scope small: no heavy engine, no 3D, no multiplayer, no backend unless justified.
+
+## Direction (approved)
+- Vite + TypeScript + Phaser 3, deployed on Vercel.
+- Anyone can play without a wallet. Connecting KUB Wallet or MetaMask is only needed to save a score on-chain. Optional reward item mint.
+- Solidity contract built with Hardhat 2 (evmVersion `istanbul`, OpenZeppelin 5.0.2), tested on KUB testnet, deployed to KUB Mainnet (chain id 96).
+- USDT bonus only if the core game is done by about 15:00. Solana is out of scope.
+
+## Docs
+| File | What it holds |
+| --- | --- |
+| [docs/event-requirements.md](docs/event-requirements.md) | Official hackathon rules, confirmed vs unverified |
+| [docs/project-constraints.md](docs/project-constraints.md) | Our agreed internal constraints and scope |
+| [docs/decision-log.md](docs/decision-log.md) | Decisions, rejected options, open questions |
+| [plan.md](plan.md) | Roadmap, milestones, task split |
+| [AGENTS.md](AGENTS.md) | Rules for AI coding agents |
+
+## Team
+Three people: Person A (gameplay and art), Person B (contract and wallet), Person C (UX, deploy, delivery). Names to be filled in.
