@@ -7,6 +7,7 @@ import {
 
 const delay = () => new Promise<void>((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
 type Listing = { tokenId: bigint; heroType: number; seller: Address; priceKUB: bigint };
+type AuctionInfo = { tokenId: bigint; heroType: number; seller: Address; startPrice: bigint; highBidder: Address | null; highBid: bigint; end: number };
 
 export class PendingChestError extends Error {
   constructor(public readonly txHash: Hex, public readonly requestId: bigint, public readonly cause: unknown) {
@@ -85,6 +86,25 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
     return listings;
   }
 
+  async function auctions(): Promise<AuctionInfo[]> {
+    const blockNumber = await publicClient.getBlockNumber();
+    const total = await market.read.auctionCount({ blockNumber });
+    const out: AuctionInfo[] = [];
+    for (let start = 0n; start < total; start += 25n) {
+      const count = Number(total - start > 25n ? 25n : total - start);
+      const tokens = await Promise.all(Array.from({ length: count }, (_, i) =>
+        market.read.auctionAt([start + BigInt(i)], { blockNumber })));
+      out.push(...await Promise.all(tokens.map(async (tokenId) => {
+        const [[seller, end, startPrice, highBidder, highBid], heroType] = await Promise.all([
+          market.read.auctions([tokenId], { blockNumber }),
+          nft.read.heroType([tokenId], { blockNumber }),
+        ]);
+        return { tokenId, heroType, seller, startPrice, highBidder: highBidder === zeroAddress ? null : highBidder, highBid, end: Number(end) };
+      })));
+    }
+    return out;
+  }
+
   const adapter = {
     account: () => player,
     hasAccount: (addr: Address) => game.read.hasAccount([addr]),
@@ -137,6 +157,12 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
     list: actions.listApprovedHero,
     buy: actions.buyListing,
     cancel: actions.cancelListing,
+    auctions,
+    createAuction: (tokenId: bigint, startPrice: bigint, durationSeconds: number) =>
+      actions.createAuction(tokenId, startPrice, BigInt(durationSeconds)),
+    bid: actions.placeBid,
+    settleAuction: actions.settleAuction,
+    cancelAuction: actions.cancelAuction,
     pending: (addr: Address) => market.read.pending([addr]),
     withdraw: actions.withdrawMarketPayout,
   };

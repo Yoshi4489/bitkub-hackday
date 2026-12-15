@@ -25,6 +25,17 @@ export interface Listing {
   priceKUB: bigint; // wei
 }
 
+/** A timed English auction for one hero (Market.sol). `end` is unix seconds. */
+export interface AuctionInfo {
+  tokenId: bigint;
+  heroType: number;
+  seller: Address;
+  startPrice: bigint; // wei
+  highBidder: Address | null; // null until the first bid
+  highBid: bigint; // wei, 0 until the first bid
+  end: number;
+}
+
 export interface GameChain {
   // Account and ladder (BrassHours.sol)
   account(): Address | null; // connected wallet, or null
@@ -59,7 +70,13 @@ export interface GameChain {
   list(tokenId: bigint, priceKUB: bigint): Promise<Address>;
   buy(tokenId: bigint, priceKUB: bigint): Promise<Address>; // msg.value = price
   cancel(tokenId: bigint): Promise<Address>;
-  pending(addr: Address): Promise<bigint>; // pull-payment balance
+  // Auctions (Market.sol). The hero is escrowed by the market while it is for sale.
+  auctions(): Promise<AuctionInfo[]>;
+  createAuction(tokenId: bigint, startPrice: bigint, durationSeconds: number): Promise<Address>;
+  bid(tokenId: bigint, amount: bigint): Promise<Address>; // msg.value = amount
+  settleAuction(tokenId: bigint): Promise<Address>; // anyone, after the end
+  cancelAuction(tokenId: bigint): Promise<Address>; // seller, before the first bid
+  pending(addr: Address): Promise<bigint>; // pull-payment balance (sale proceeds and refunds of outbid bids)
   withdraw(): Promise<Address>;
 }
 
@@ -73,6 +90,20 @@ const WIN_TROPHIES_PVE = 30;
 const WIN_TROPHIES_PVP = 40;
 const LOSS_TROPHIES = 20;
 const MAX_CHESTS = 5;
+
+// Market.sol constants, mirrored so the UI can validate before sending a transaction.
+export const AUCTION_MIN_SECONDS = 300;
+export const AUCTION_MAX_SECONDS = 7 * 24 * 3600;
+export const AUCTION_SNIPE_SECONDS = 120;
+export const BID_STEP_BPS = 500n;
+const MARKET_ESCROW: Address = '0x000000000000000000000000000000000000dEaD';
+
+/** Lowest bid the contract accepts now: the start price, or 5% above the leading bid. */
+export function minNextBid(a: Pick<AuctionInfo, 'startPrice' | 'highBidder' | 'highBid'>): bigint {
+  if (!a.highBidder) return a.startPrice;
+  const step = (a.highBid * BID_STEP_BPS) / 10000n;
+  return a.highBid + (step > 1n ? step : 1n);
+}
 
 let txCounter = 0;
 const fakeTx = (): Address => `0x${(++txCounter).toString(16).padStart(64, '0')}` as Address;
@@ -92,6 +123,9 @@ export class MockChain implements GameChain {
   tokens = new Map<bigint, { owner: Address; heroType: number }>();
   market = new Map<bigint, Listing>();
   nextToken = 1n;
+  auctionMap = new Map<bigint, AuctionInfo>();
+  /** Unix seconds. Tests move it to end an auction. */
+  clock: () => number = () => Math.floor(Date.now() / 1000);
   /** Tests can set this to simulate a confirmation that fails. */
   waitForTx?: (txHash: Address) => Promise<void>;
   claimed = new Set<string>(); // replay hashes already submitted (global, like the contract)
@@ -262,6 +296,50 @@ export class MockChain implements GameChain {
     const p = this.p(this.mustMe());
     if (p.pending === 0n) throw new Error('Nothing to withdraw');
     p.pending = 0n;
+    return fakeTx();
+  }
+
+  // ---- auctions (same rules as Market.sol) ----
+  async auctions() {
+    return [...this.auctionMap.values()];
+  }
+  async createAuction(tokenId: bigint, startPrice: bigint, durationSeconds: number) {
+    const me = this.mustMe();
+    const t = this.tokens.get(tokenId);
+    if (!t || t.owner.toLowerCase() !== me.toLowerCase()) throw new Error('Not your hero');
+    if (!this.p(me).approved) throw new Error('Market not approved');
+    if (startPrice <= 0n || durationSeconds < AUCTION_MIN_SECONDS || durationSeconds > AUCTION_MAX_SECONDS) throw new Error('InvalidAuction');
+    t.owner = MARKET_ESCROW;
+    this.auctionMap.set(tokenId, { tokenId, heroType: t.heroType, seller: me, startPrice, highBidder: null, highBid: 0n, end: this.clock() + durationSeconds });
+    return fakeTx();
+  }
+  async bid(tokenId: bigint, amount: bigint) {
+    const me = this.mustMe();
+    const a = this.auctionMap.get(tokenId);
+    if (!a || a.seller.toLowerCase() === me.toLowerCase()) throw new Error('InvalidAuction');
+    if (this.clock() >= a.end) throw new Error('AuctionEnded');
+    if (amount < minNextBid(a)) throw new Error('BidTooLow');
+    if (a.highBidder) this.p(a.highBidder).pending += a.highBid; // refund by withdraw
+    a.highBidder = me;
+    a.highBid = amount;
+    if (a.end - this.clock() < AUCTION_SNIPE_SECONDS) a.end = this.clock() + AUCTION_SNIPE_SECONDS;
+    return fakeTx();
+  }
+  async settleAuction(tokenId: bigint) {
+    const a = this.auctionMap.get(tokenId);
+    if (!a) throw new Error('InvalidAuction');
+    if (this.clock() < a.end) throw new Error('AuctionRunning');
+    this.auctionMap.delete(tokenId);
+    this.tokens.get(tokenId)!.owner = a.highBidder ?? a.seller;
+    if (a.highBidder) this.p(a.seller).pending += a.highBid - (a.highBid * BigInt(this.feeBps)) / 10000n;
+    return fakeTx();
+  }
+  async cancelAuction(tokenId: bigint) {
+    const a = this.auctionMap.get(tokenId);
+    if (!a || a.seller.toLowerCase() !== this.mustMe().toLowerCase()) throw new Error('InvalidAuction');
+    if (a.highBidder) throw new Error('HasBids');
+    this.auctionMap.delete(tokenId);
+    this.tokens.get(tokenId)!.owner = a.seller;
     return fakeTx();
   }
 

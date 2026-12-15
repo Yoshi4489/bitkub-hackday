@@ -225,6 +225,11 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
       if (quotedPrice !== undefined && price !== quotedPrice) throw new Error("Listing price changed.");
       return writeMarket({ functionName: "buy", args: [tokenId] }, price);
     },
+    createAuction: (tokenId: bigint, startPrice: bigint, duration: bigint) =>
+      writeMarket({ functionName: "createAuction", args: [tokenId, startPrice, duration] }),
+    placeBid: (tokenId: bigint, amount: bigint) => writeMarket({ functionName: "bid", args: [tokenId] }, amount),
+    settleAuction: (tokenId: bigint) => writeMarket({ functionName: "settle", args: [tokenId] }),
+    cancelAuction: (tokenId: bigint) => writeMarket({ functionName: "cancelAuction", args: [tokenId] }),
     cancelListing: (tokenId: bigint) => writeMarket({ functionName: "cancel", args: [tokenId] }),
     withdrawMarketPayout: () => writeMarket({ functionName: "withdraw" }),
   };
