@@ -71,7 +71,9 @@ export async function connectWallet() {
     const accounts = await wallet.request({ method: 'eth_requestAccounts' });
     if (!accounts[0]) throw new Error('No wallet account was shared.');
     await ensureNetwork(wallet);
-    return { provider: wallet, address: getAddress(accounts[0]), close };
+    const address = getAddress(accounts[0]);
+    await checkWallet(wallet, address);
+    return { provider: wallet, address, close };
   } catch (error) {
     void close?.().catch(() => undefined); // do not leave a half-made session behind
     throw error;
@@ -106,6 +108,21 @@ export async function checkWallet(provider: EIP1193Provider, address: Address) {
     provider.request({ method: 'eth_accounts' }),
     provider.request({ method: 'eth_chainId' }),
   ]);
-  if (accounts[0]?.toLowerCase() !== address.toLowerCase()) throw new Error('Wallet account changed. Reconnect to continue.');
+  if (!accounts[0]) throw Object.assign(new Error('Wallet account access is required.'), {code:4100});
+  if (accounts[0].toLowerCase() !== address.toLowerCase()) throw new Error('Wallet account changed. Reconnect to continue.');
   if (Number(chainId) !== chain.id) throw new Error(`Switch your wallet to ${chain.name} and reconnect.`);
+  return accounts[0];
+}
+
+/** Only from an explicit permission review. Never resubmit a payment here. */
+export async function reviewWalletAccess(provider: EIP1193Provider, address: Address) {
+  try {
+    await provider.request({ method:'wallet_requestPermissions', params:[{eth_accounts:{}}] });
+  } catch (error) {
+    const code = (error as {code?:number})?.code;
+    if (code !== 4200 && code !== -32601) throw error;
+    await provider.request({method:'eth_requestAccounts'});
+  }
+  await ensureNetwork(provider);
+  await checkWallet(provider, address);
 }

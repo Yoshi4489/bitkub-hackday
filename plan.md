@@ -58,6 +58,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [ ] **Confirmed:** sound effects and music
 - [x] Injected wallet connection and network switching via EIP-6963/EIP-1193, with handling for cancellation and account/disconnect events.
 - [x] Handle late wallet discovery and provide a MetaMask app link, desktop QR handoff and retry when no wallet is detected.
+- [x] Stop on authorization failures and offer separate account permission review. Cover blocked KUB payments and USDT approvals with simulated providers.
 - [ ] Verify injected MetaMask on a physical phone and finish remote WalletConnect handoff for mobile browsers without an injected provider.
 - [ ] **Confirmed, first:** install KUB Wallet and MetaMask, get about 1 KUB and a few USDT, register at developers.kubchain.com, ask organizers the open questions
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes

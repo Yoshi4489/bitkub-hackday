@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { connectWallet, WalletNotFound } from './wallet';
+import { connectWallet, reviewWalletAccess, WalletNotFound } from './wallet';
+import type { EIP1193Provider } from 'viem';
 
 vi.mock('./config', () => ({ chain: { id: 25925, name: 'KUB Testnet' }, contracts: {} }));
 
 const address = '0x0000000000000000000000000000000000000001';
 function wallet() {
   return {
-    request: vi.fn(async ({method}: {method:string}) => {
-      if (method === 'eth_requestAccounts') return [address];
+    request: vi.fn(async ({method}: {method:string}): Promise<string | string[]> => {
+      if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [address];
       if (method === 'eth_chainId') return '0x6545';
       throw new Error('Unexpected request ' + method);
     }),
@@ -45,7 +46,7 @@ describe('browser wallet connection', () => {
     const connection = connectWallet();
     await vi.advanceTimersByTimeAsync(400);
     expect((await connection).address).toBe(address);
-    expect(provider.request.mock.calls.map(([arg]) => arg.method)).toEqual(['eth_requestAccounts','eth_chainId']);
+    expect(provider.request.mock.calls.map(([arg]) => arg.method)).toEqual(['eth_requestAccounts','eth_chainId','eth_accounts','eth_chainId']);
   });
 
   it('prefers KUB Wallet by rdns when both wallets are available', async () => {
@@ -64,5 +65,36 @@ describe('browser wallet connection', () => {
     Object.assign(window,{ ethereum: provider });
     await expect(connectWallet()).rejects.toMatchObject({code:4001});
     expect(provider.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('reviews access separately without requesting a signature or payment', async () => {
+    const provider = wallet();
+    provider.request.mockResolvedValueOnce([]);
+    await reviewWalletAccess(provider as unknown as EIP1193Provider,address);
+    expect(provider.request).toHaveBeenNthCalledWith(1,{method:'wallet_requestPermissions',params:[{eth_accounts:{}}]});
+    expect(provider.request.mock.calls.map(([arg]) => arg.method)).toEqual(['wallet_requestPermissions','eth_chainId','eth_accounts','eth_chainId']);
+  });
+
+  it('uses the standard accounts request only if permissions are unsupported', async () => {
+    const provider = wallet();
+    provider.request.mockRejectedValueOnce({code:-32601});
+    await reviewWalletAccess(provider as unknown as EIP1193Provider,address);
+    expect(provider.request).toHaveBeenNthCalledWith(2,{method:'eth_requestAccounts'});
+  });
+
+  it('does not reopen a denied permission prompt', async () => {
+    const provider = wallet();
+    provider.request.mockRejectedValueOnce({code:4001});
+    await expect(reviewWalletAccess(provider as unknown as EIP1193Provider,address)).rejects.toMatchObject({code:4001});
+    expect(provider.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not bind a cached account to a different account after switching chains', async () => {
+    const provider = wallet();
+    provider.request.mockResolvedValueOnce([address]).mockResolvedValueOnce('0x1')
+      .mockResolvedValueOnce([]).mockResolvedValueOnce('0x6545')
+      .mockResolvedValueOnce(['0x0000000000000000000000000000000000000002']);
+    Object.assign(window,{ethereum:provider});
+    await expect(connectWallet()).rejects.toThrow(/account changed/);
   });
 });

@@ -168,27 +168,18 @@ export function createChainActions(provider: EIP1193Provider, account: Address, 
       const data = encodeFunctionData({ abi, ...call } as EncodeFunctionDataParameters<Abi>);
       const gasPrice = await publicClient.getGasPrice();
       assertCurrent?.();
-      await checkWallet(provider, account);
+      const from = await checkWallet(provider, account);
       assertCurrent?.();
       // Send straight to the wallet as a legacy tx; the wallet fills nonce and gas itself.
-      const send = () => provider.request({
+      // Use the wallet's authorized address as returned. A 4100 must go back
+      // to the player for permission review, never trigger a second send.
+      return provider.request({
         method: "eth_sendTransaction",
         params: [{
-          from: account, to, data, type: "0x0", gasPrice: toHex(gasPrice),
+          from, to, data, chainId: toHex(chain.id), type: "0x0", gasPrice: toHex(gasPrice),
           ...(value ? { value: toHex(value) } : {}), ...(gas ? { gas: toHex(gas) } : {}),
         }],
       });
-      try {
-        return await send();
-      } catch (error) {
-        // MetaMask answers 4100 when the site is connected but not allowed on this network
-        // (e.g. the network was switched inside MetaMask). Ask again for the account and network, then retry once.
-        if ((error as { code?: number }).code !== 4100) throw error;
-        await provider.request({ method: "eth_requestAccounts" });
-        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: toHex(chain.id) }] });
-        await checkWallet(provider, account);
-        return send();
-      }
     };
 
   const writeGame = bind(brassHoursAbi, game.address);

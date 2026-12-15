@@ -5,14 +5,27 @@ type WalletError = {
   message?: string;
   details?: string;
   cause?: WalletError;
+  data?: {originalError?: WalletError};
 };
 
-export function errorText(error: unknown): string {
+function inspectWalletError(error: unknown) {
   const root = error as WalletError | undefined;
   const errors: WalletError[] = [];
-  for (let current = root; current && errors.length < 8; current = current.cause) errors.push(current);
+  for (let current = root; current && errors.length < 8; current = current.cause ?? current.data?.originalError) errors.push(current);
   const details = errors.flatMap((item) => [item.name, item.shortMessage, item.message, item.details]).join(' ');
-  if (errors.some((item) => item.code === 4001) || /UserRejected|user rejected/i.test(details)) return 'Wallet request cancelled.';
+  const cancelled = errors.some(item => Number(item.code) === 4001) || /UserRejected|user rejected/i.test(details);
+  const denied = !cancelled && (errors.some(item => Number(item.code) === 4100)
+    || /requested (account and\/or method|method and\/or account) has not been authorized/i.test(details));
+  return {root,errors,details,cancelled,denied};
+}
+
+export const needsPermissionReview = (error: unknown) => inspectWalletError(error).denied;
+
+export function errorText(error: unknown): string {
+  const {root,errors,details,cancelled,denied} = inspectWalletError(error);
+  if (cancelled) return 'Wallet request cancelled.';
+  if (denied) return 'Check account and network permissions for this site in your wallet, then reconnect.';
+  if (errors.some(item => item.code === -32002)) return 'A wallet request is already open. Check your wallet.';
   if (errors.some((item) => item.code === 4900 || item.code === 4901)) return 'Wallet disconnected. Reconnect to continue.';
   if (/insufficient funds|insufficient balance|InsufficientFunds/i.test(details)) return 'Not enough KUB for this payment or gas. Check your wallet balance.';
   if (/TooFast|0x73e6dcff/i.test(details)) return 'The ranked result is queued. Wait a moment, then try saving again.';

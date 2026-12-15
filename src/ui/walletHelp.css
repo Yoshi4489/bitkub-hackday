@@ -27,6 +27,15 @@
 }
 .wallet-help h2 { font: 700 29px Kanit, system-ui, sans-serif; margin: 12px 0 4px; }
 .wallet-help p { margin: 0 0 14px; color: #d6c8b6; }
+.wallet-help .account {
+  padding: 12px 5px;
+  border-radius: 8px;
+  background: #15151a;
+  color: #ffe3ab;
+  font: 12px/1.5 monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
 .wallet-help a { color: #ffbd75; }
 .wallet-help button, .wallet-help .open {
   display: block;

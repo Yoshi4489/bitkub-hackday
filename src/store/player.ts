@@ -5,7 +5,7 @@ import {
   TransactionRevertedError, verifyChestPurchase, waitForTransaction, type Payment,
 } from '../chain/contracts';
 import { createGameChain } from '../chain/gameChain';
-import { connectWallet } from '../chain/wallet';
+import { connectWallet, reviewWalletAccess } from '../chain/wallet';
 import { ResultQueue } from '../game/modes';
 
 type Wallet = Awaited<ReturnType<typeof connectWallet>>;
@@ -168,6 +168,16 @@ export async function refreshPlayer() {
 }
 
 export const readLeaders = getLeaderboard;
+
+export function reviewPlayerAccess(expected: Address) {
+  return exclusive(async () => {
+    const current = requireConnection();
+    if (current.address !== expected) throw new Error('Wallet changed. Reconnect to continue.');
+    await reviewWalletAccess(current.provider, expected);
+    if (current !== connected) throw new Error('Wallet changed. Reconnect to continue.');
+    await refreshPlayer();
+  });
+}
 
 async function confirmedWrite(send: (adapter: Adapter) => Promise<Hex>) {
   return exclusive(async () => {

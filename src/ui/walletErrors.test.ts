@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { errorText } from './walletErrors';
+import { errorText, needsPermissionReview } from './walletErrors';
 
 describe('wallet feedback', () => {
+  it('distinguishes missing permission from a cancellation and a pending prompt', () => {
+    expect(needsPermissionReview({code:4100})).toBe(true);
+    expect(needsPermissionReview({cause:{data:{originalError:{code:'4100'}}}})).toBe(true);
+    expect(needsPermissionReview({message:'The requested account and/or method has not been authorized by the user.'})).toBe(true);
+    expect(needsPermissionReview({code:4001,cause:{code:4100}})).toBe(false);
+    expect(needsPermissionReview({code:-32002})).toBe(false);
+    expect(errorText({code:4100})).toMatch(/permissions/);
+  });
   it('recognizes nested wallet rejection and disconnect errors', () => {
     expect(errorText({ cause: { cause: { code: 4001 } } })).toBe('Wallet request cancelled.');
     expect(errorText({ cause: { code: 4900 } })).toMatch(/Reconnect/);

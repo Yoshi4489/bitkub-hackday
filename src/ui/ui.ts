@@ -3,10 +3,10 @@
 import Phaser from 'phaser';
 import { PALETTE } from '../theme';
 import { HEROES } from '../sim';
-import { watchPlayer } from '../store/player';
-import { errorText } from './walletErrors';
+import { player, reviewPlayerAccess, watchPlayer } from '../store/player';
+import { errorText, needsPermissionReview } from './walletErrors';
 import { WalletNotFound } from '../chain/wallet';
-import { walletHelp } from './walletHelp';
+import { walletHelp, walletPermissionHelp } from './walletHelp';
 
 export const W = 720;
 export const H = 1280;
@@ -192,6 +192,17 @@ export async function withWallet<T>(scene: Scene, fn: () => Promise<T>, busy = '
       try {
         return await fn();
       } catch (error) {
+        const account = player.address;
+        if (account && needsPermissionReview(error)) {
+          if (scene.scene.isActive() && await walletPermissionHelp(scene,account)) {
+            msg.setText('Check wallet permissions…');
+            await reviewPlayerAccess(account);
+            if (scene.scene.isActive()) scene.time.delayedCall(0, () =>
+              toast(scene,'Account and network checked. Review your action before trying again.'));
+          }
+          // Never repeat a transaction after refreshing permissions.
+          return undefined;
+        }
         if (!(error instanceof WalletNotFound)) throw error;
         if (!scene.scene.isActive() || !(await walletHelp(scene))) return undefined;
       }
