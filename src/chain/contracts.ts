@@ -1,13 +1,12 @@
 import {
   createPublicClient,
-  createWalletClient,
-  custom,
   encodeFunctionData,
   getContract,
   http,
   parseAbi,
   parseEventLogs,
   stringToHex,
+  toHex,
   zeroAddress,
   type Abi,
   type Address,
@@ -163,7 +162,6 @@ export async function notifyEntropyKeeper(requestId: bigint) {
 
 export function createChainActions(provider: EIP1193Provider, account: Address, assertCurrent?: () => void) {
   const { game, usdt, nft, entropy, market } = getChainContracts();
-  const wallet = createWalletClient({ account, chain, transport: custom(provider, { retryCount: 0 }) });
 
   const bind = <const T extends Abi>(abi: T, to: Address) =>
     async (call: ContractWrite<T>, value?: bigint, gas?: bigint) => {
@@ -172,7 +170,25 @@ export function createChainActions(provider: EIP1193Provider, account: Address, 
       assertCurrent?.();
       await checkWallet(provider, account);
       assertCurrent?.();
-      return wallet.sendTransaction({ to, data, value, gas, type: "legacy", gasPrice });
+      // Send straight to the wallet as a legacy tx; the wallet fills nonce and gas itself.
+      const send = () => provider.request({
+        method: "eth_sendTransaction",
+        params: [{
+          from: account, to, data, type: "0x0", gasPrice: toHex(gasPrice),
+          ...(value ? { value: toHex(value) } : {}), ...(gas ? { gas: toHex(gas) } : {}),
+        }],
+      });
+      try {
+        return await send();
+      } catch (error) {
+        // MetaMask answers 4100 when the site is connected but not allowed on this network
+        // (e.g. the network was switched inside MetaMask). Ask again for the account and network, then retry once.
+        if ((error as { code?: number }).code !== 4100) throw error;
+        await provider.request({ method: "eth_requestAccounts" });
+        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: toHex(chain.id) }] });
+        await checkWallet(provider, account);
+        return send();
+      }
     };
 
   const writeGame = bind(brassHoursAbi, game.address);
