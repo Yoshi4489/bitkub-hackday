@@ -1,6 +1,6 @@
 # Project structure
 
-Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. Items Yoshi named are marked as such. Owners for everything else are proposed in the table below and need Yoshi's confirmation.
+Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. The table below shows which owners are confirmed and which are still proposed and need Yoshi's confirmation.
 
 ## Folder tree
 
@@ -39,7 +39,7 @@ bitkub-hackday/
       Shop.ts               fixed-price heroes                                          (should)
       Auction.ts            fixed-price player market                                   (stretch)
     ui/                     reusable pieces: Card, Button, ChiliBar, TabBar, Toast, Modal
-    chain/                                                                              (Yoshi; wallet.ts Korn)
+    chain/                                                                              (Yoshi; wallet.ts Frong)
       kub.ts                chain 96 and testnet 25925 definitions, legacy gas helper
       wallet.ts             EIP-6963 and WalletConnect connect, account state, error 4001
       contracts.ts          ABIs, addresses per network, typed read and write helpers
@@ -67,12 +67,16 @@ bitkub-hackday/
 | Work | Owner | Status |
 | --- | --- | --- |
 | PVE and async PVP match logic (`src/sim/`, replay hash), auction (`Market.sol`) | Yoshi (game system) | Named by Yoshi |
+| Smart contracts, tests, deploy scripts, mainnet deploy | Yoshi | **Confirmed** |
 | Shop, chest system (gacha), Lobby | Korn (UI/UX) | Named by Yoshi |
-| Characters, towers, map (modeling) | Frong (graphics) | Named by Yoshi |
-| Contracts for accounts, ranked results and chests, tests, deploy scripts, mainnet deploy, `chain/` helpers | Yoshi | **Proposed**, needs confirmation |
-| Battle scene, Team, Create account and Result scenes, Auction screen, wallet connect flow, mobile layout, Vercel deploy | Korn | **Proposed**, needs confirmation |
-| UI art, sound, cover image, screenshots, demo video | Frong | **Proposed** |
-| Wallets, KUB and USDT funding, Developer Center registration, questions to organizers | Frong, early | **Proposed.** Yoshi is the heaviest role. Alternative: Yoshi |
+| Vercel deploy | Korn | **Confirmed** |
+| Characters, towers, map (modeling), sound | Frong (graphics) | **Confirmed** |
+| Getting KUB and USDT, Developer Center registration | Frong | **Confirmed** |
+| Wallet connect in the app (`src/chain/wallet.ts`) | Frong | **Confirmed** |
+| `chain/` helpers for contract reads and writes | Yoshi | **Proposed**, needs confirmation |
+| Battle, Team, Create account and Result scenes, Auction screen, mobile layout | Korn | **Proposed**, needs confirmation |
+| Card frames, UI art, chest art | Frong | **Proposed** |
+| Cover image, screenshots, demo video | Frong | **Proposed** |
 | Pitch script, submission form text, rehearsal | Korn | **Proposed** |
 | Final submission and the mainnet game transaction hash | Yoshi | **Proposed** |
 
@@ -81,6 +85,7 @@ bitkub-hackday/
 - **Gacha:** the spec's chests are *earned* by ranked wins and never sold. A paid random gacha is a loot box with gambling risk in Thailand, so the chest system stays earn-only unless the team decides otherwise after asking the organizers.
 - **Modeling:** the game is 2D. 3D models (such as the Blender library in `Art/`) are fine as a source, but they must be rendered to 2D sprites and background images before they go in `public/assets/`.
 - **Towers and map:** each side has a tower at the end of the three lanes (the night-market stall in the spec), and the map is the arena background and lane layout. Frong provides tower sprites with a few damage states and 4 arena maps.
+- **Wallet connect is code, and Frong's list is long** (art, sound, funding, registration, wallet). If wallet connect is not working by 15:00, fall back to the copy-paste code in the KUB Wallet kit and ask Yoshi or Korn to pair for 30 minutes.
 
 ## Boundaries that keep three people from colliding
 
@@ -129,7 +134,7 @@ bitkub-hackday/
 
 ## Build order (matches the spec timeline)
 
-1. Frong: wallets and funds (proposed). Yoshi: Hardhat project that compiles and `sim/` with a Node test. Korn: scaffold and the Vercel deploy.
+1. Frong: wallets, funds and Developer Center. Yoshi: Hardhat project that compiles and `sim/` with a Node test. Korn: scaffold and the Vercel deploy.
 2. Korn: `Battle` scene on placeholder shapes, then `Boot`, `Lobby`, `Team`, `CreateAccount` shells. Yoshi: testnet deploy. Frong: hero sprites.
 3. Wire `chain/` into `Lobby`, `CreateAccount` and `Result`. Chests and PVP lists next.
 4. Mainnet deploy at 15:30, then `Shop`, then `Auction` only if time remains.

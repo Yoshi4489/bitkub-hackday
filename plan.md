@@ -16,30 +16,31 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 
 ## Tasks
 ### Now (all)
-- [ ] Yoshi confirms the proposed owners in docs/project-structure.md
+- [ ] Yoshi confirms the still-proposed owners in docs/project-structure.md (video, cover, form text, final submission)
 - [ ] Record the "implementation start" decision in docs/decision-log.md
 
 ### Yoshi: game system
 - [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, chili, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
-- [ ] Hardhat 2 project (istanbul, OZ 5.0.2): NightMarket and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
-- [ ] Testnet deploy, test with MetaMask, then mainnet deploy and a real tx hash
+- [ ] **Confirmed:** smart contracts (istanbul, OZ 5.0.2): NightMarket and HeroNFT (account, matches, trophies, top 10, chests, defense deck)
+- [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
 - [ ] Shop contract side (`buyHero`)
 - [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
 
 ### Korn: UI/UX
-- [ ] Vite + TS + Phaser 3 scaffold, scene shells, Vercel project linked to `main`
+- [ ] Vite + TS + Phaser 3 scaffold, scene shells, **Vercel deploy (confirmed)** linked to `main`
 - [ ] Battle scene on top of `sim/`, touch controls, mobile layout
 - [ ] **Named by Yoshi:** Shop, chest system (earned chests, opening animation), Lobby
 - [ ] Proposed: Team, Create account, Result scenes
-- [ ] Proposed: wallet connect flow (KUB Wallet kit and MetaMask), friendly error 4001, Auction screen if time allows
+- [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 
 ### Frong: graphics and modeling
 - [ ] Choose the art direction (Brass Hours library or night-market spirits) and update THEME.md
 - [ ] **Named by Yoshi:** 12 characters, towers (with damage states), map (4 arena backgrounds and lane layout). 2D sprites, rendered from 3D models if used
 - [ ] Proposed: card frames, UI art, chest art
-- [ ] Sound effects and music
-- [ ] **Proposed, first:** install KUB Wallet and MetaMask, get about 1 KUB and a few USDT, register at developers.kubchain.com, ask organizers the open questions
+- [ ] **Confirmed:** sound effects and music
+- [ ] **Confirmed:** wallet connect in the app (KUB Wallet kit and MetaMask), friendly error 4001. Fallback at 15:00: copy the kit code and pair with Yoshi or Korn
+- [ ] **Confirmed, first:** install KUB Wallet and MetaMask, get about 1 KUB and a few USDT, register at developers.kubchain.com, ask organizers the open questions
 - [ ] Cover image (16:9), 1 to 3 screenshots, demo video under 3 minutes

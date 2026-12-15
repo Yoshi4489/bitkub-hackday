@@ -15,11 +15,11 @@ These are team choices, not event rules. Event rules are in [event-requirements.
 ## Team (3 people, all can code)
 | Role | Owns |
 | --- | --- |
-| Yoshi: Game system | PVE and PVP logic (sim, replay hash), auction. Proposed: contracts, tests, deploy scripts, mainnet deploy, `chain/` helpers |
-| Korn: UI/UX | Shop, chest system, Lobby. Proposed: Battle, Team, Create account, Result and Auction screens, mobile layout, Vercel deploy, wallet connect flow, pitch script and form text |
-| Frong: Graphics and modeling | Characters, towers, map. Proposed: UI art, audio, art direction, cover image, screenshots, demo video |
+| Yoshi: Game system | PVE and PVP logic (sim, replay hash), auction. Confirmed: smart contracts and mainnet deploy. Proposed: tests, `chain/` helpers |
+| Korn: UI/UX | Shop, chest system, Lobby. Confirmed: Vercel deploy. Proposed: Battle, Team, Create account, Result and Auction screens, mobile layout, pitch script and form text |
+| Frong: Graphics and modeling | Characters, towers, map, sound. Confirmed: getting KUB and USDT, Developer Center registration, wallet connect in the app. Proposed: UI art, cover image, screenshots, demo video |
 
-Roles were set by Yoshi on 15 Dec. The ownership of wallet and funding setup, the video, the form and the final submission is proposed in [project-structure.md](project-structure.md) and awaits Yoshi's confirmation.
+Roles were set by Yoshi on 15 Dec. Ownership of the video, cover and screenshots, the form text and the final submission is still proposed in [project-structure.md](project-structure.md) and awaits Yoshi's confirmation.
 
 ## Technology
 - Frontend: Vite + TypeScript + Phaser 3, viem.
@@ -30,7 +30,7 @@ Roles were set by Yoshi on 15 Dec. The ownership of wallet and funding setup, th
 
 ## Budget and infrastructure
 - Free tiers only. Real cost is KUB for gas: about 1 KUB covers deploys and demo txs (estimate), plus a few USDT if the bonus is attempted.
-- As of 10:52 the team has no KUB Wallet, KUB, USDT or Developer Center account. **Proposed: Frong sets these up first (Yoshi to confirm).**
+- As of 10:52 the team has no KUB Wallet, KUB, USDT or Developer Center account. **Frong sets these up first (confirmed).**
 
 ## Devices
 - Mobile-first, touch controls, portrait-friendly. Must also work in desktop browsers.

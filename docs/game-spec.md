@@ -235,14 +235,14 @@ For PVP, the opponent is a saved 8-hero deck instead of a scripted deck id: `run
 
 | Time | Yoshi: game system | Korn: UI/UX | Frong: graphics |
 | --- | --- | --- | --- |
-| 13:30 | Sim core: lanes, movement, attacks, stall HP, win rule, a Node test. Hardhat 2 project, both contracts compile with istanbul | Vite and Phaser scaffold, scene shells (Boot, Lobby, Team, Create account), Vercel deploy of a placeholder | **First (proposed):** wallets, KUB, USDT, Developer Center. Then art direction and hero silhouettes |
+| 13:30 | Sim core: lanes, movement, attacks, stall HP, win rule, a Node test. Hardhat 2 project, both contracts compile with istanbul | Vite and Phaser scaffold, scene shells (Boot, Lobby, Team, Create account), Vercel deploy of a placeholder | **First:** KUB, USDT, Developer Center. Then art direction and hero silhouettes |
 | 14:15 | Testnet deploy, test with MetaMask. Sim exposes `runMatch` | Battle scene on placeholder shapes, tap to play a card, mobile layout | 12 hero sprites at low resolution, tower sprites, map layout |
-| 15:00 | Scripted opponent, six traits, `chain/` helpers, create account and submit matches | Wallet connect flow, wire Lobby, Create account and Result to `chain/` | UI art: buttons, chili bar, chest, 4 map backgrounds, sound effects |
+| 15:00 | Scripted opponent, six traits, `chain/` helpers, create account and submit matches | Wire Lobby, Shop, chests, Create account and Result to `chain/` | Wallet connect in the app (`wallet.ts`), then UI art, 4 map backgrounds, sound effects |
 | 15:30 | Chest roll (Plan A or B), mainnet deploy, one real tx | Test on a phone with KUB Wallet, polish pass | Final art pass, cover image, screenshots |
 | 16:30 | **Freeze**, final submission form | **Freeze**, pitch script and rehearsal | **Freeze**, edit the demo video |
 | 17:40 | Submissions close |  |  |
 
-Yoshi holds the most critical work, so Korn and Frong take everything that does not need the sim or the contracts. Owners for wallets and funding, the video, the form text and the final submission are proposed in [project-structure.md](project-structure.md) and need Yoshi's confirmation.
+Yoshi holds the most critical work, so Korn and Frong take everything that does not need the sim or the contracts. Confirmed owners: Vercel Korn, KUB, USDT and Developer Center Frong, wallet connect Frong, contracts and mainnet deploy Yoshi, sound Frong. The video, the form text and the final submission are still proposed in [project-structure.md](project-structure.md). Frong's list is long, so wallet connect has a fallback in that file.
 
 **Go/no-go at 15:00:** if the sim and the save-score flow are not both working, cut in this order: USDT payment (keep KUB only), the HeroNFT mint (chests give a hero recorded as an event), hero traits beyond 6, then the heroes down to 8.
 
@@ -287,14 +287,14 @@ Yoshi holds the most critical work, so Korn and Frong take everything that does 
 | The sim runs late | Yoshi starts with the pure TypeScript sim and a Node test before any graphics |
 | The Entropy call is unclear | Yoshi reads the kit first and switches to Plan B at 15:00 |
 | KUB Wallet mobile flow is slow | Batch results with `submitMatches`, and keep a backup video |
-| Wallet or funds not ready | Frong (proposed) starts now. Ask mentors about KUB at the venue |
+| Wallet or funds not ready | Frong starts now. Ask mentors about KUB at the venue |
 | Cheating on results | State plainly that results are trust-based with replays, and that is acceptable for a hackathon |
 
 ## Open decisions for you
 
 - Confirm the **one-time account fee** (instead of a refundable deposit) and the **earned chests** model above.
 - Set the account fee in KUB and in USDT.
-- Confirm the proposed owners for wallets and funding, the video, the form text and the final submission.
+- Confirm the proposed owners for the video, the form text and the final submission.
 - Ask organizers whether prior code and paid-entry games are allowed.
 
 ## Submission draft

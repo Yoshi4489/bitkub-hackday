@@ -18,7 +18,7 @@
 | 13 | Pages: Team setup, Lobby, Shop, Auction (priority: Team and Lobby must, Shop should, Auction stretch) | Yoshi's page list; scope cut for the timeline | 13:26 |
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 | 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
-| 16 | Roles: **Yoshi** game system (PVP, PVE, auction), **Korn** UI/UX (Shop, chest system, Lobby), **Frong** graphics and modeling (characters, towers, map). Frong owns art direction, so the Brass Hours art library can become the game's look. Owners for everything else are proposed and pending Yoshi's confirmation. | Yoshi's assignment | 13:39, refined 13:41 |
+| 16 | Roles: **Yoshi** game system (PVP, PVE, auction), **Korn** UI/UX (Shop, chest system, Lobby), **Frong** graphics and modeling (characters, towers, map). Frong owns art direction, so the Brass Hours art library can become the game's look. Confirmed at 13:42: Vercel deploy Korn; KUB, USDT and Developer Center Frong; wallet connect in the app Frong; smart contracts and mainnet deploy Yoshi; sound Frong. Still proposed: video, cover and screenshots, pitch script and form text, final submission. | Yoshi's assignment | 13:39, refined 13:41 and 13:42 |
 
 ## Rejected
 | Option | Why |
@@ -42,8 +42,8 @@
 | Account fee amount in KUB and USDT | Team |
 | Real Entropy call for chest rolls (read the Durian Entropy kit) | Yoshi |
 | Is a paid-entry game allowed? | Ask organizers |
-| Confirm proposed owners in [project-structure.md](project-structure.md): wallets and funding, Developer Center, cover and video, form text, final submission | Yoshi |
-| Getting KUB, KUB Wallet, USDT, Developer Center account | Proposed Frong, urgent. Yoshi to confirm |
+| Confirm proposed owners in [project-structure.md](project-structure.md): cover, screenshots and video, form text, final submission | Yoshi |
+| Getting KUB, KUB Wallet, USDT, Developer Center account | Frong, urgent (confirmed) |
 | Is code written before the event allowed? | Ask organizers |
 | Pitch length and Q&A format | Ask organizers |
 | How the +500 booster fits under the 1,500 cap | Ask organizers |
