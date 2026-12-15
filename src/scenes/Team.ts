@@ -1,9 +1,9 @@
 // Team: the 8-slot battle deck, the PVP defense deck, and the hero collection.
 // Tap a slot, then tap a hero in the collection to put it there.
 import Phaser from 'phaser';
-import { HEROES } from './sim-placeholder';
-import { C, MUTED, W, button, header, heroCard, label, tabBar, toast, withWallet } from '../ui/ui';
-import { chain } from '../store/chain-stub';
+import { HEROES } from '../sim';
+import { C, MUTED, W, button, header, heroCard, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
+import { player, refreshPlayer, saveDefense } from '../store/player';
 import { ownedHeroes, session } from '../store/session';
 
 export class Team extends Phaser.Scene {
@@ -11,17 +11,36 @@ export class Team extends Phaser.Scene {
   private slot = 0;
   private defense: number[] = [];
   private info = 'Tap a slot, then a hero';
+  private dirty = false;
+  private wallet = player.address;
 
   constructor() {
     super('Team');
   }
 
-  create() {
+  create(data?: { reward?: number }) {
     this.editing = 'battle';
     this.slot = 0;
-    this.defense = chain.defenseDeck.length === 8 ? [...chain.defenseDeck] : [...session.deck];
-    this.info = 'Tap a slot, then a hero';
+    this.wallet = player.address;
+    this.dirty = false;
+    this.refreshDefense();
+    const reward = data?.reward === undefined ? undefined : HEROES[data.reward];
+    this.info = reward ? `Tap a slot, then ${reward.name} to add it` : 'Tap a slot, then a hero';
     this.render();
+    showPlayerChanges(this, () => {
+      if (this.wallet !== player.address) {
+        this.wallet = player.address;
+        this.dirty = false;
+        this.info = 'Tap a slot, then a hero';
+      }
+      this.refreshDefense();
+      this.render();
+    });
+    if (player.address) void refreshPlayer();
+  }
+
+  private refreshDefense() {
+    if (!this.dirty) this.defense = player.account?.hasDefenseDeck ? [...player.account.defenseDeck] : [...session.deck];
   }
 
   private get deck() {
@@ -39,7 +58,9 @@ export class Team extends Phaser.Scene {
     tab(125, 'Battle deck', 'battle');
     tab(345, 'Defense deck', 'defense');
     button(this, 580, 160, 'Save defense', () => this.saveDefense(), {
-      w: 230, h: 70, size: 24, color: C.good, enabled: this.editing === 'defense',
+      w: 230, h: 70, size: 24, color: C.good,
+      enabled: this.editing === 'defense' && Boolean(player.account?.hasAccount) &&
+        !player.busy && this.defense.every((id) => ownedHeroes().includes(id)),
     });
 
     // 8 slots in two rows
@@ -50,31 +71,39 @@ export class Team extends Phaser.Scene {
       });
     });
     const avg = this.deck.reduce((sum, h) => sum + HEROES[h].cost, 0) / this.deck.length;
-    label(this, W / 2, 600, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg chili ${avg.toFixed(1)}`, 24, MUTED);
-    label(this, W / 2, 640, this.info, 22);
+    label(this, W / 2, 590, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg steam ${avg.toFixed(1)}`, 24, MUTED);
+    label(this, W / 2, 650, player.error || this.info, 23);
 
     // Collection
     ownedHeroes().forEach((heroId, i) => {
-      heroCard(this, 120 + (i % 4) * 160, 760 + Math.floor(i / 4) * 175, heroId, {
-        w: 140, h: 160,
+      heroCard(this, 120 + (i % 4) * 160, 750 + Math.floor(i / 4) * 135, heroId, {
+        w: 140, h: 125,
         onClick: () => this.place(heroId),
       });
     });
+    if (player.address) button(this, W / 2, 1123, player.loading ? 'Refreshing heroes…' : 'Refresh heroes',
+      () => { void refreshPlayer(); }, { w: 330, h: 57, size: 23, enabled: !player.loading && !player.busy, color: C.panelLight });
 
     tabBar(this, 'Team');
   }
 
   private place(heroId: number) {
     this.deck[this.slot] = heroId;
+    if (this.editing === 'defense') this.dirty = true;
     const h = HEROES[heroId];
-    this.info = `${h.name} (${h.rarity}): ${h.cost} chili, ${h.hp} HP, ${h.atk} atk. ${h.trait}`;
+    this.info = `${h.name} · ${h.cost} steam · ${h.hp} HP · ${h.traitText}`;
     this.slot = (this.slot + 1) % 8;
     this.render();
   }
 
   private async saveDefense() {
-    if (!chain.hasAccount) return toast(this, 'Create an account first (Lobby → Ranked)');
-    const ok = await withWallet(this, () => chain.setDefenseDeck(this.defense).then(() => true));
-    if (ok) toast(this, 'Defense deck saved on KUB');
+    if (!player.account?.hasAccount) return toast(this, 'Create an account first.');
+    const ok = await withWallet(this, () => saveDefense(this.defense));
+    if (!this.scene.isActive()) return;
+    if (ok) {
+      this.dirty = false;
+      this.info = 'Defense deck saved on KUB';
+    }
+    this.render();
   }
 }

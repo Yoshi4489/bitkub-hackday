@@ -1,7 +1,5 @@
-// The ONE file where game logic meets the chain. src/chain/ (owned by the
-// contracts work) will provide a real implementation of GameChain; until then
-// MockChain keeps everything playable in memory. Scenes and game logic only
-// ever see the GameChain interface.
+// Shared interface for game modes. Live scenes use the wallet adapter, while
+// deterministic game tests use MockChain.
 
 import { keccak256, stringToHex } from 'viem';
 
@@ -280,13 +278,4 @@ export function rollHero(r: number): number {
   if (r < 0.88) return pick([4, 5, 6, 7], (r - 0.6) / 0.28);
   if (r < 0.98) return pick([8, 9], (r - 0.88) / 0.1);
   return pick([10, 11], (r - 0.98) / 0.02);
-}
-
-/** The chain the app uses. src/chain/ swaps in the real one with setChain(). */
-let current: GameChain = new MockChain();
-export function getChain(): GameChain {
-  return current;
-}
-export function setChain(c: GameChain) {
-  current = c;
 }

@@ -92,7 +92,7 @@ export function walletQueue(address: Address) {
   const key = address.toLowerCase();
   let queue = queues.get(key);
   if (!queue) {
-    queue = ResultQueue.forWallet(address);
+    queue = ResultQueue.forWallet(address, `${network.id}.${contracts?.game}`);
     queues.set(key, queue);
   }
   return queue;

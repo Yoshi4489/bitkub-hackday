@@ -1,104 +1,110 @@
-// Shop: chests in 3 tiers (decision 19). No direct hero sales.
-// Each chest shows its odds before you buy. Earned chests are opened here too.
 import Phaser from 'phaser';
-import { HEROES } from './sim-placeholder';
-import { C, MUTED, W, button, header, heroCard, label, tabBar, toast, withWallet } from '../ui/ui';
-import { chain, type Token } from '../store/chain-stub';
-import { CHEST_MAX, CHEST_TIERS, chestTotal, winsToNextChest, type ChestInfo } from '../store/chests';
+import { HEROES, RARITY_ODDS } from '../sim';
+import { C, MUTED, RARITY_COLOR, W, button, header, heroCard, label, showPlayerChanges, tabBar, withWallet } from '../ui/ui';
+import { buyChest, connectPlayer, openChest, player, refreshPlayer, resumeChest, type ChestOutcome } from '../store/player';
 
-const RARITIES = ['Common', 'Rare', 'Epic', 'Legendary'];
+const BRASS = 0xbb8546;
 
-/** A simple chest drawn with shapes, in the tier's colour, until Frong's chest art lands. */
-function chestArt(scene: Phaser.Scene, x: number, y: number, color: number, scale = 1) {
-  return scene.add
-    .container(x, y, [
-      scene.add.rectangle(0, 14, 140, 90, color).setStrokeStyle(6, 0xffca28),
-      scene.add.rectangle(0, -40, 150, 36, color).setStrokeStyle(6, 0xffca28),
-      scene.add.rectangle(0, -18, 26, 30, 0xffca28),
-    ])
-    .setScale(scale);
+function chestArt(scene: Phaser.Scene, x: number, y: number, scale = 1) {
+  return scene.add.container(x, y, [
+    scene.add.rectangle(0, 14, 140, 90, BRASS).setStrokeStyle(6, 0xedbe73),
+    scene.add.rectangle(0, -40, 150, 36, BRASS).setStrokeStyle(6, 0xedbe73),
+    scene.add.rectangle(0, -18, 26, 30, 0xedbe73),
+  ]).setScale(scale);
 }
 
 export class Shop extends Phaser.Scene {
-  constructor() {
-    super('Shop');
-  }
+  private revealing = false;
+  private notice = '';
+  constructor() { super('Shop'); }
 
   create() {
+    this.revealing = false;
+    this.notice = '';
     this.render();
+    showPlayerChanges(this, () => { if (!this.revealing) this.render(); });
+    if (player.address) void refreshPlayer();
   }
 
   private render() {
     this.children.removeAll(true);
-    header(this, 'Shop', 'Chests only. Odds are shown on every chest.');
+    header(this, 'Shop', 'Hero chests');
+    this.add.rectangle(W / 2, 504, W - 58, 716, C.panel).setStrokeStyle(3, BRASS);
+    chestArt(this, W / 2, 283, 1.32);
+    label(this, W / 2, 402, 'Hero Chest', 40, '#edbe73');
+    const odds = RARITY_ODDS;
+    label(this, W / 2, 461, `Common ${odds.common}%  ·  Rare ${odds.rare}%\nEpic ${odds.epic}%  ·  Legendary ${odds.legendary}%`, 25, MUTED);
+    const count = player.account?.chests;
+    const capacity = player.maxChests;
+    label(this, W / 2, 550, count === undefined || capacity === null
+      ? (!player.address ? 'Connect to see your chests' : player.loading ? 'Checking inventory…' : 'Inventory unavailable')
+      : `${count} of ${capacity} chests available${player.error ? ' (last checked)' : ''}`, 32);
 
-    if (chain.hasAccount) {
-      label(this, W / 2, 150, `Earned chests ${chestTotal(chain.chests)}/${CHEST_MAX}  ·  next in ${winsToNextChest(chain.wins)} ranked win${winsToNextChest(chain.wins) > 1 ? 's' : ''}`, 22, '#ffcc80');
+    if (!player.address) {
+      button(this, W / 2, 670, 'Connect wallet', () => this.perform(connectPlayer, 'Connecting wallet…'), { w: 570 });
+    } else if (player.account && !player.account.hasAccount) {
+      button(this, W / 2, 670, 'Create account', () => this.scene.start('CreateAccount'), { w: 570 });
+    } else if (player.pending) {
+      button(this, W / 2, 670, 'Resume pending chest', () => this.act(resumeChest), { w: 570, enabled: !player.busy, color: C.good });
+      label(this, W / 2, 773, 'A transaction was submitted. Resume it without starting another.', 23, MUTED, 535);
     } else {
-      label(this, W / 2, 150, 'Create an account (Lobby → Ranked) to buy or earn chests', 22, '#ffcc80');
+      const ready = Boolean(player.account?.hasAccount && !player.loading && !player.busy && !player.error);
+      button(this, W / 2, 665, 'Open chest', () => this.act(openChest), { w: 570, color: C.good, enabled: ready && Boolean(count) });
+      const canBuy = ready && capacity !== null && count !== undefined && count < capacity;
+      for (const [i, currency] of (['KUB', 'USDT'] as const).entries()) {
+        const quote = player.chestPrice?.[currency];
+        if (!quote || quote === '0') continue;
+        button(this, 218 + 284 * i, 775, `Buy · ${quote} ${currency}`, () => this.act(() => buyChest(currency)), {
+          w: 270, h: 78, size: 24, enabled: canBuy,
+        });
+      }
     }
-
-    CHEST_TIERS.forEach((tier, i) => this.row(tier, 300 + i * 260));
-
-    label(this, W / 2, 1060, 'Earn chests by playing ranked: your 1st win and every 3rd win give a Market Chest, every 10th win a Festival Chest, each new arena a Royal Chest.', 19, MUTED, W - 80);
+    const status = player.error || this.notice || 'Win and save a ranked match to earn one chest.';
+    label(this, W / 2, 928, status, 25, player.error ? '#ffbc9c' : MUTED, 610);
+    if (player.address) {
+      button(this, W / 2, 1040, player.loading ? 'Refreshing…' : 'Refresh inventory', () => {
+        this.notice = '';
+        void refreshPlayer();
+      }, { w: 430, h: 68, size: 25, enabled: !player.loading && !player.busy, color: C.panelLight });
+    }
     tabBar(this, 'Shop');
   }
 
-  private row(tier: ChestInfo, y: number) {
-    const owned = chain.chests[tier.id];
-    this.add.rectangle(W / 2, y, W - 40, 240, C.panel).setStrokeStyle(3, tier.color);
-    chestArt(this, 105, y - 10, tier.color, 0.85);
-    if (owned) {
-      this.add.circle(160, y - 70, 22, C.chili).setStrokeStyle(2, 0xffffff);
-      label(this, 160, y - 70, String(owned), 22);
-    }
-    label(this, 210, y - 85, tier.name, 30).setOrigin(0, 0.5);
-    const odds = tier.odds.map((p, r) => (p ? `${RARITIES[r]} ${p}%` : '')).filter(Boolean).join('  ·  ');
-    label(this, 210, y - 40, odds, 19, MUTED, 470).setOrigin(0, 0.5);
-    label(this, 210, y - 5, owned ? `You have ${owned} earned` : 'None earned yet', 20, owned ? '#a5d6a7' : MUTED).setOrigin(0, 0.5);
-
-    const by = y + 65;
-    button(this, 285, by, owned ? 'Open' : 'Open', () => this.open(tier), { w: 150, h: 70, size: 24, color: C.good, enabled: owned > 0 });
-    button(this, 450, by, `${tier.price.KUB} KUB`, () => this.buy(tier, 'KUB'), { w: 160, h: 70, size: 22 });
-    button(this, 618, by, `${tier.price.USDT} USDT`, () => this.buy(tier, 'USDT'), { w: 160, h: 70, size: 22 });
+  private async perform(work: () => Promise<unknown>, message: string) {
+    await withWallet(this, work, message);
+    if (this.scene.isActive()) this.render();
   }
 
-  private async open(tier: ChestInfo) {
-    const hero = await withWallet(this, () => chain.openChest(tier.id), 'Confirm in your wallet… then opening');
-    if (hero !== undefined) this.reveal(hero, tier);
+  private async act(work: () => Promise<ChestOutcome>) {
+    this.notice = '';
+    const wallet = player.address;
+    const result = await withWallet(this, work, 'Confirm in your wallet. Opening waits for the on-chain draw.');
+    if (!this.scene.isActive()) return;
+    if (wallet !== player.address) return this.render();
+    if (result?.kind === 'open') return this.reveal(result.heroType);
+    if (result?.kind === 'buy') this.notice = 'Chest added to your inventory.';
+    this.render();
   }
 
-  private async buy(tier: ChestInfo, token: Token) {
-    if (!chain.hasAccount) return toast(this, 'Create an account first (Lobby → Ranked)');
-    const busy = token === 'USDT' ? 'Confirm twice in your wallet (approve, then pay)…' : 'Confirm in your wallet…';
-    const hero = await withWallet(this, () => chain.buyChest(tier.id, token), busy);
-    if (hero !== undefined) this.reveal(hero, tier);
-  }
-
-  /** Shakes the chest, then flips the new hero card out of it. */
-  private reveal(heroId: number, tier: ChestInfo) {
+  private reveal(heroId: number) {
+    this.revealing = true;
     this.children.removeAll(true);
     const hero = HEROES[heroId];
-    this.add.rectangle(W / 2, 640, W, 1280, 0x000000, 0.75);
-    label(this, W / 2, 140, tier.name, 40, '#ffcc80');
-    const chest = chestArt(this, W / 2, 520, tier.color, 1.6);
+    header(this, 'Chest opened');
+    const chest = chestArt(this, W / 2, 540, 1.7);
     this.tweens.add({
-      targets: chest,
-      angle: { from: -8, to: 8 },
-      duration: 80,
-      yoyo: true,
-      repeat: 5,
+      targets: chest, angle: { from: -8, to: 8 }, duration: 85, yoyo: true, repeat: 4,
       onComplete: () => {
-        this.tweens.add({ targets: chest, scale: 2.2, alpha: 0, duration: 250, onComplete: () => chest.destroy() });
-        const glow = this.add.circle(W / 2, 480, 220, tier.color, 0.35);
-        this.tweens.add({ targets: glow, scale: { from: 0.6, to: 1.2 }, alpha: { from: 0.7, to: 0.2 }, duration: 900, yoyo: true, repeat: -1 });
-        const card = heroCard(this, W / 2, 480, heroId, { w: 260, h: 330 }).setScale(0);
-        this.tweens.add({ targets: card, scale: 1, angle: { from: -20, to: 0 }, duration: 600, ease: 'Back.easeOut' });
-        label(this, W / 2, 720, 'New hero!', 48, '#ffcc80');
-        label(this, W / 2, 780, hero.name, 36);
-        label(this, W / 2, 830, `${hero.rarity}  ·  ${hero.trait}`, 24, MUTED);
-        label(this, W / 2, 875, 'Minted to your wallet as an NFT', 20, MUTED);
-        button(this, W / 2, 990, 'Nice!', () => this.render(), { w: 400, color: C.good });
+        chest.destroy();
+        const color = RARITY_COLOR[hero.rarity];
+        this.add.circle(W / 2, 475, 220, color, 0.24);
+        const card = heroCard(this, W / 2, 475, heroId, { w: 290, h: 345 }).setScale(0.2);
+        this.tweens.add({ targets: card, scale: 1, duration: 380, ease: 'Back.easeOut' });
+        label(this, W / 2, 730, hero.name, 42);
+        label(this, W / 2, 790, `${hero.rarity.toUpperCase()}  ·  ${hero.traitText}`, 25, '#edbe73');
+        label(this, W / 2, 840, player.error ? 'NFT minted. Refresh Team if it has not appeared yet.' : 'Hero NFT confirmed in your wallet.', 24, MUTED);
+        button(this, W / 2, 935, 'View in Team', () => this.scene.start('Team', { reward: heroId }), { w: 515, color: C.good });
+        button(this, W / 2, 1035, 'Back to chests', () => { this.revealing = false; this.render(); }, { w: 515, color: C.panelLight });
       },
     });
   }

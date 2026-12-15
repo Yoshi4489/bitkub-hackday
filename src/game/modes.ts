@@ -178,8 +178,9 @@ export class ResultQueue {
     } catch { /* Storage can be unavailable. */ }
   }
   /** Queue for one wallet, so results never get submitted from another account. */
-  static forWallet(address: Address): ResultQueue {
-    const q = new ResultQueue(`bhd.pending.${address.toLowerCase()}`);
+  static forWallet(address: Address, deployment?: string): ResultQueue {
+    const namespace = deployment ? `${deployment}.` : '';
+    const q = new ResultQueue(`bhd.pending.${namespace}${address.toLowerCase()}`);
     q.wallet = address.toLowerCase();
     return q;
   }

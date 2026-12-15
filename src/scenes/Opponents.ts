@@ -1,37 +1,64 @@
-// Opponent picker for async PVP: another player's saved defense deck, run by the scripted AI.
 import Phaser from 'phaser';
-import { C, MUTED, W, button, header, label, toast } from '../ui/ui';
-import { chain, type Opponent } from '../store/chain-stub';
-import { session, shortAddr } from '../store/session';
+import { loadPvpOpponents, type PvpOpponent } from '../game/modes';
+import { player, playerChain } from '../store/player';
+import { C, MUTED, W, button, header, label, showPlayerChanges } from '../ui/ui';
+import { session } from '../store/session';
 
 export class Opponents extends Phaser.Scene {
-  constructor() {
-    super('Opponents');
-  }
+  private entry = 0;
+  private rivals: PvpOpponent[] = [];
+  private message = '';
+  private retry = false;
+  constructor() { super('Opponents'); }
 
   create() {
-    header(this, 'Pick a rival', 'You play against their saved defense deck');
-    const loading = label(this, W / 2, 300, 'Loading rivals…', 28, MUTED);
-    button(this, W / 2, 1180, 'Back', () => this.scene.start('Lobby'), { w: 560, color: C.panelLight });
-    if (chain.defenseDeck.length !== 8) {
-      label(this, W / 2, 160, 'Tip: save your own defense deck in Team so others can challenge you.', 20, '#ffcc80');
-    }
-    chain.opponents().then((list) => {
-      if (!this.scene.isActive()) return;
-      loading.destroy();
-      list.forEach((o, i) => this.row(o, 260 + i * 130));
-    }).catch(() => toast(this, 'Could not load rivals. Try again.'));
+    ++this.entry;
+    this.rivals = [];
+    this.retry = false;
+    showPlayerChanges(this, () => this.render());
+    void this.loadRivals();
   }
 
-  private row(o: Opponent, y: number) {
-    const bg = this.add.rectangle(W / 2, y, W - 60, 110, C.panel).setStrokeStyle(2, C.panelLight).setInteractive({ useHandCursor: true });
-    label(this, 70, y - 18, shortAddr(o.address) + (o.bot ? '  (bot)' : ''), 28).setOrigin(0, 0.5);
-    label(this, 70, y + 22, `🏆 ${o.trophies}`, 22, MUTED).setOrigin(0, 0.5);
-    label(this, W - 70, y, 'Fight ›', 30, '#ffcc80').setOrigin(1, 0.5);
-    bg.on('pointerup', () => {
-      session.mode = 'ranked-pvp';
-      session.opponent = o;
-      this.scene.start('Battle');
-    });
+  private async loadRivals() {
+    const entry = this.entry;
+    const address = player.address;
+    this.message = 'Loading rivals…';
+    this.retry = false;
+    this.render();
+    try {
+      if (!address || !player.account?.hasAccount) throw new Error();
+      const rivals = await loadPvpOpponents(playerChain(), address, player.account.trophies);
+      if (entry !== this.entry || player.address !== address) return;
+      this.rivals = rivals;
+      this.message = rivals.length ? '' : 'No available rivals.';
+    } catch {
+      if (entry !== this.entry) return;
+      this.message = 'Could not load rivals.';
+      this.retry = true;
+    }
+    if (this.scene.isActive()) this.render();
+  }
+
+  private render() {
+    this.children.removeAll(true);
+    header(this, 'Pick a rival', 'Challenge their saved defense deck');
+    if (!player.address) label(this, W / 2, 270, 'Reconnect your wallet from the Lobby.', 28, MUTED);
+    else {
+      if (this.message) label(this, W / 2, 270, this.message, 28, MUTED);
+      if (this.retry) button(this, W / 2, 380, 'Retry', () => this.loadRivals());
+      if (!player.account?.hasDefenseDeck) {
+        label(this, W / 2, 163, 'Save a defense deck in Team so others can challenge you.', 22, '#edbe73');
+      }
+      this.rivals.slice(0, 6).forEach((rival, i) => {
+        button(this, W / 2, 260 + i * 130,
+          `${rival.name}${rival.bot ? ' (AI)' : ''}  ·  ${rival.trophies} trophies`,
+          () => {
+            session.mode = 'pvp';
+            session.opponent = rival;
+            this.scene.start('Battle');
+          }, { w: 650, h: 100, size: 27, color: C.panelLight });
+      });
+    }
+    button(this, W / 2, 1180, 'Back', () => this.scene.start('Lobby'), { w: 560, color: C.panelLight });
   }
 }

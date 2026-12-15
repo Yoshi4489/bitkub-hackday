@@ -1,79 +1,107 @@
-// Lobby: wallet status, rank and arena, play buttons and the top 10. Chests live in the Shop tab.
 import Phaser from 'phaser';
-import { C, MUTED, W, button, header, label, tabBar, toast, withWallet } from '../ui/ui';
-import { chain, type Leader } from '../store/chain-stub';
-import { arenaFor, session, shortAddr, type Mode } from '../store/session';
+import { C, MUTED, W, button, header, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
+import { connectPlayer, disconnectPlayer, player, readLeaders, refreshPlayer, saveRankedResults, walletQueue } from '../store/player';
+import { arenaFor, session, shortAddr } from '../store/session';
+import type { Mode } from '../game/modes';
 
 export class Lobby extends Phaser.Scene {
-  private leaders: Leader[] = [];
+  private leaders: Awaited<ReturnType<typeof readLeaders>> = [];
+  private leaderState: 'loading' | 'error' | 'ready' = 'loading';
+  private entry = 0;
+  private notice = '';
+  constructor() { super('Lobby'); }
 
-  constructor() {
-    super('Lobby');
+  create(data?: { toast?: string }) {
+    this.notice = data?.toast ?? '';
+    this.leaders = [];
+    this.leaderState = 'loading';
+    this.entry++;
+    this.render();
+    showPlayerChanges(this, () => this.render());
+    if (player.address) void refreshPlayer();
+    void this.loadLeaders();
   }
 
-  create(data: { toast?: string }) {
-    this.render();
-    if (data?.toast) toast(this, data.toast);
-    chain.topTen().then((list) => {
-      this.leaders = list;
-      if (this.scene.isActive()) this.render();
-    });
+  private async loadLeaders() {
+    const entry = this.entry;
+    try {
+      const leaders = await readLeaders();
+      if (entry !== this.entry) return;
+      this.leaders = leaders;
+      this.leaderState = 'ready';
+    } catch {
+      if (entry !== this.entry) return;
+      this.leaderState = 'error';
+    }
+    if (this.scene.isActive() && !player.busy) this.render();
   }
 
   private render() {
     this.children.removeAll(true);
     header(this, 'Brass Hours Duel', 'Lane duel on KUB Chain');
+    label(this, 266, 155, player.address ? `Wallet ${shortAddr(player.address)}` : 'Practice needs no wallet', 24, MUTED, 450);
+    button(this, 590, 155, player.address ? 'Disconnect' : 'Connect', () => {
+      if (player.address) disconnectPlayer();
+      else void this.connect();
+    }, { w: 205, h: 62, size: 25, color: C.panelLight, enabled: !player.busy });
 
-    // Wallet row
-    const who = chain.account ? `Wallet ${shortAddr(chain.account)}` : 'No wallet: Practice is free';
-    label(this, chain.account ? W / 2 : 250, 155, who, 24, MUTED);
-    if (!chain.account) {
-      button(this, 600, 155, 'Connect', () => this.connect(), { w: 180, h: 60, size: 26, color: C.panelLight });
-    }
-
-    // Rank panel
-    this.add.rectangle(W / 2, 270, W - 60, 150, C.panel).setStrokeStyle(2, C.panelLight);
-    if (chain.hasAccount) {
-      label(this, W / 2, 240, `🏆 ${chain.trophies}`, 44);
-      label(this, W / 2, 298, `Arena: ${arenaFor(chain.trophies)}`, 26, MUTED);
+    this.add.rectangle(W / 2, 270, W - 60, 148, C.panel).setStrokeStyle(2, C.panelLight);
+    const account = player.account;
+    if (account?.hasAccount) {
+      label(this, W / 2, 235, `${account.trophies} trophies  ·  ${arenaFor(account.trophies)}`, 32);
+      button(this, W / 2, 300, `Chests · ${account.chests}/${player.maxChests}`, () => this.scene.start('Shop'), { w: 360, h: 58, size: 23, enabled: !player.busy });
     } else {
-      label(this, W / 2, 245, 'Practice with the 6 starter heroes', 28);
-      label(this, W / 2, 295, 'Create an account to climb the ladder', 24, MUTED);
+      label(this, W / 2, 250, player.loading ? 'Checking your account…' : 'Practice with the six starter heroes', 28);
+      label(this, W / 2, 296, player.error || 'Create an account to climb the ladder', 22, MUTED);
     }
 
-    // Play buttons
-    button(this, W / 2, 420, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good });
-    button(this, W / 2, 520, 'Ranked vs AI', () => this.play('ranked-pve'), { w: 560 });
-    button(this, W / 2, 620, 'Ranked PVP', () => this.play('ranked-pvp'), { w: 560 });
-    const unsaved = session.pending.length;
-    if (unsaved) label(this, W / 2, 690, `${unsaved} ranked result${unsaved > 1 ? 's' : ''} not saved yet: save after your next match`, 20, '#ffcc80');
-
-    // Top 10
-    label(this, W / 2, 760, 'Top 10', 30);
-    if (!this.leaders.length) label(this, W / 2, 805, 'Loading…', 22, MUTED);
-    this.leaders.forEach((l, i) => {
-      const me = l.address === chain.account;
-      const y = 805 + i * 33;
-      label(this, 140, y, `${i + 1}. ${shortAddr(l.address)}${me ? ' (you)' : ''}`, 22, me ? '#ffcc80' : MUTED).setOrigin(0, 0.5);
-      label(this, 580, y, `🏆 ${l.trophies}`, 22, me ? '#ffcc80' : MUTED).setOrigin(1, 0.5);
+    button(this, W / 2, 408, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good, enabled: !player.busy });
+    button(this, W / 2, 500, 'Ranked vs AI', () => this.play('pve'), { w: 560, enabled: !player.busy && !player.loading });
+    button(this, W / 2, 592, 'Ranked PVP', () => this.play('pvp'), { w: 560, enabled: !player.busy && !player.loading });
+    const address = player.address;
+    const pending = address ? walletQueue(address).pending.length : 0;
+    if (pending && address) button(this, W / 2, 679, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
+      { w: 510, h: 64, size: 24, enabled: Boolean(account?.hasAccount) && !player.busy });
+    if (this.notice) label(this, W / 2, 729, this.notice, 21, '#edbe73');
+    label(this, W / 2, 777, 'Top 10', 29);
+    this.leaders.forEach(({ player: address, trophies }, i) => {
+      const mine = address.toLowerCase() === player.address?.toLowerCase();
+      const y = 817 + i * 31;
+      label(this, 140, y, `${i + 1}. ${shortAddr(address)}${mine ? ' (you)' : ''}`, 21, mine ? '#edbe73' : MUTED).setOrigin(0, 0.5);
+      label(this, 580, y, String(trophies), 21, MUTED).setOrigin(1, 0.5);
     });
-
+    if (this.leaderState === 'error') button(this, W / 2, 842, 'Retry leaderboard', () => {
+      this.leaderState = 'loading'; this.render(); void this.loadLeaders();
+    }, { w: 340, h: 60, size: 24 });
+    else if (!this.leaders.length) label(this, W / 2, 826, this.leaderState === 'loading' ? 'Loading…' : 'No ranked players yet', 22, MUTED);
     tabBar(this, 'Lobby');
   }
 
   private async connect() {
-    await withWallet(this, () => chain.connect(), 'Connecting wallet…');
-    this.render();
+    await withWallet(this, connectPlayer, 'Connecting wallet…');
+    if (this.scene.isActive()) this.render();
   }
 
   private async play(mode: Mode) {
     if (mode !== 'practice') {
-      if (!chain.account) await withWallet(this, () => chain.connect(), 'Connecting wallet…');
-      if (!chain.account) return;
-      if (!chain.hasAccount) return this.scene.start('CreateAccount');
+      if (!player.address) await this.connect();
+      else if (!player.account || player.error) await refreshPlayer();
+      if (!this.scene.isActive() || !player.address) return;
+      if (!player.account || player.error) return toast(this, player.error || 'Could not check this account.');
+      if (!player.account.hasAccount) return this.scene.start('CreateAccount');
     }
     session.mode = mode;
     session.opponent = null;
-    this.scene.start(mode === 'ranked-pvp' ? 'Opponents' : 'Battle');
+    this.scene.start(mode === 'pvp' ? 'Opponents' : 'Battle');
+  }
+
+  private async save(address: NonNullable<typeof player.address>) {
+    const hash = await withWallet(this, () => saveRankedResults(address), 'Waiting for the ranked result to confirm…');
+    if (!this.scene.isActive()) return;
+    if (hash) {
+      this.notice = 'Results saved. Check the Shop for earned chests.';
+      void this.loadLeaders();
+    }
+    this.render();
   }
 }
