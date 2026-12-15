@@ -15,6 +15,8 @@ contract NightMarket is Ownable, ReentrancyGuard {
 
     uint8 public constant MAX_CHESTS = 5;
     uint8 public constant MAX_BATCH = 20;
+    uint16 public constant MAX_REPLAY_BYTES = 4096;
+    uint32 public constant MAX_MIN_MATCH_SECONDS = 600;
     uint32 public constant CALLBACK_GAS = 250_000;
     IERC20 public immutable usdt;
     IDurianEntropy public immutable entropy;
@@ -30,7 +32,12 @@ contract NightMarket is Ownable, ReentrancyGuard {
     mapping(address => bool) public hasAccount;
     mapping(address => uint32) public trophies;
     mapping(address => uint8) public chests;
-    mapping(address => mapping(bytes32 => bool)) public submitted;
+    /// Who first submitted a replay hash. A replay can be claimed once, by one wallet.
+    mapping(bytes32 => address) public submittedBy;
+    /// Virtual clock for the submission rate limit (see _spendMatches).
+    mapping(address => uint64) public matchClock;
+    /// Seconds of play each submitted result is "worth". Owner-tunable, 0 disables the limit.
+    uint32 public minMatchSeconds = 30;
     mapping(uint256 => Chest) public chestRequests;
     mapping(address => uint8[8]) private decks;
     mapping(address => bool) private savedDeck;
@@ -39,6 +46,8 @@ contract NightMarket is Ownable, ReentrancyGuard {
 
     event AccountCreated(address indexed player, bool paidInUSDT);
     event MatchSubmitted(address indexed player, bytes32 indexed replayHash, address indexed opponent, bool won, uint32 score);
+    /// The canonical replay JSON, so anyone can re-run the match and check the claimed result.
+    event ReplayPublished(bytes32 indexed replayHash, address indexed player, bytes replay);
     event DefenseDeckSaved(address indexed player, uint8[8] heroIds);
     event ChestRequested(address indexed player, uint256 indexed requestId);
     event ChestOpened(address indexed player, uint256 indexed requestId, uint8 heroId, uint256 tokenId);
@@ -49,6 +58,7 @@ contract NightMarket is Ownable, ReentrancyGuard {
     error WrongPayment();
     error InvalidResult();
     error InvalidOpponent();
+    error TooFast();
     error InvalidDeck();
     error HeroUnavailable();
     error NoChest();
@@ -91,6 +101,7 @@ contract NightMarket is Ownable, ReentrancyGuard {
     function _createAccount(bool payInUSDT) private {
         if (hasAccount[msg.sender]) revert AccountExists();
         hasAccount[msg.sender] = true;
+        matchClock[msg.sender] = uint64(block.timestamp); // no burst allowance for brand-new accounts
         players.push(msg.sender);
         leaderboard.add(msg.sender);
         _takePayment(accountPrice, payInUSDT);
@@ -125,28 +136,40 @@ contract NightMarket is Ownable, ReentrancyGuard {
         return true;
     }
 
-    function submitResult(bytes32 replayHash, bool won, address opponent) external onlyPlayer {
-        _submit(replayHash, won, opponent);
+    function submitResult(bytes32 replayHash, bool won, address opponent, bytes calldata replay) external onlyPlayer {
+        _spendMatches(1);
+        _submit(replayHash, won, opponent, replay);
         leaderboard.update(trophies, msg.sender);
     }
 
-    function submitMatches(bytes32[] calldata hashes, bool[] calldata wins, address[] calldata opponents)
-        external onlyPlayer
-    {
+    function submitMatches(
+        bytes32[] calldata hashes,
+        bool[] calldata wins,
+        address[] calldata opponents,
+        bytes[] calldata replays
+    ) external onlyPlayer {
         uint256 length = hashes.length;
-        if (length == 0 || length > MAX_BATCH || length != wins.length || length != opponents.length) {
-            revert InvalidResult();
-        }
-        for (uint256 i; i < length; ++i) _submit(hashes[i], wins[i], opponents[i]);
+        if (
+            length == 0 || length > MAX_BATCH || length != wins.length || length != opponents.length
+                || length != replays.length
+        ) revert InvalidResult();
+        _spendMatches(length);
+        for (uint256 i; i < length; ++i) _submit(hashes[i], wins[i], opponents[i], replays[i]);
         leaderboard.update(trophies, msg.sender);
     }
 
-    // The MVP accepts self-reported match outcomes and publishes replay hashes for off-chain inspection.
-    function _submit(bytes32 replayHash, bool won, address opponent) private {
-        if (replayHash == bytes32(0) || submitted[msg.sender][replayHash]) revert InvalidResult();
+    // Results are still self-reported: the contract cannot run the sim. What it does enforce:
+    // the published replay must hash to replayHash, each hash is claimable once (by one wallet),
+    // and results arrive no faster than minMatchSeconds each. Anyone can re-run the published
+    // replay off-chain (src/sim/verify.ts) and compare it with the claimed result.
+    function _submit(bytes32 replayHash, bool won, address opponent, bytes calldata replay) private {
+        if (
+            replayHash == bytes32(0) || submittedBy[replayHash] != address(0) || replay.length == 0
+                || replay.length > MAX_REPLAY_BYTES || keccak256(replay) != replayHash
+        ) revert InvalidResult();
         bool pvp = opponent != address(0);
         if (pvp && (opponent == msg.sender || !hasDefenseDeck(opponent))) revert InvalidOpponent();
-        submitted[msg.sender][replayHash] = true;
+        submittedBy[replayHash] = msg.sender;
         uint32 score = trophies[msg.sender];
         if (won) {
             score += pvp ? 40 : 30;
@@ -156,6 +179,25 @@ contract NightMarket is Ownable, ReentrancyGuard {
         }
         trophies[msg.sender] = score;
         emit MatchSubmitted(msg.sender, replayHash, opponent, won, score);
+        emit ReplayPublished(replayHash, msg.sender, replay);
+    }
+
+    // Leaky bucket on a virtual clock: `n` results cost n * minMatchSeconds of clock, the clock
+    // may not run ahead of block.timestamp, and unused time banks for at most MAX_BATCH matches.
+    function _spendMatches(uint256 n) private {
+        uint256 step = minMatchSeconds;
+        if (step == 0) return;
+        uint256 floor_ = block.timestamp > MAX_BATCH * step ? block.timestamp - MAX_BATCH * step : 0;
+        uint256 clock = matchClock[msg.sender];
+        if (clock < floor_) clock = floor_;
+        clock += n * step;
+        if (clock > block.timestamp) revert TooFast();
+        matchClock[msg.sender] = uint64(clock);
+    }
+
+    function setMinMatchSeconds(uint32 seconds_) external onlyOwner {
+        if (seconds_ > MAX_MIN_MATCH_SECONDS) revert InvalidResult();
+        minMatchSeconds = seconds_;
     }
 
     function getLeaderboard() external view returns (address[10] memory, uint32[10] memory) {

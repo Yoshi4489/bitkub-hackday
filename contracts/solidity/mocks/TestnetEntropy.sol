@@ -31,6 +31,8 @@ contract TestnetEntropy is IDurianEntropy {
 
     function fee(uint32) external pure returns (uint256) { return TEST_FEE; }
 
+    function sealedHash(uint256 id) external view returns (bytes32) { return requests[id].sealedHash; }
+
     function requestCallback(bytes32 seed, address consumer, uint32 callbackGas)
         external payable returns (uint256 id)
     {

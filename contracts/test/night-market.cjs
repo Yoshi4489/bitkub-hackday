@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
 const { artifacts, network } = require("hardhat");
 const {
-  createPublicClient, createWalletClient, custom, getAddress, getContractAddress,
-  parseEventLogs, toHex, zeroAddress,
+  createPublicClient, createWalletClient, custom, getAddress,
+  keccak256, parseEventLogs, stringToHex, toHex, zeroAddress,
 } = require("viem");
 
 const transport = custom({ request: ({ method, params }) => network.provider.send(method, params) });
@@ -12,7 +12,12 @@ const wallet = createWalletClient({ chain, transport });
 const kubFee = 1000n;
 const usdtFee = 500n;
 const starters = [0, 1, 2, 3, 4, 7, 0, 1];
-const hashOf = (number) => toHex(number, { size: 32 });
+const replayOf = (number) => stringToHex(`{\"v\":1,\"n\":${number}}`);
+const hashOf = (number) => keccak256(replayOf(number));
+const mine = async (seconds) => {
+  await network.provider.send("evm_increaseTime", [seconds]);
+  await network.provider.send("evm_mine");
+};
 
 async function receipt(hash) {
   const tx = await client.getTransactionReceipt({ hash });
@@ -49,11 +54,12 @@ describe("Night Market Duel", function () {
     game = await deploy(owner, "NightMarket", [token.address, entropy.address, owner, kubFee, usdtFee]);
     nft = await contract("HeroNFT", getAddress(await game.read("heroNFT")));
     market = await deploy(owner, "Market", [nft.address, owner]);
+    await game.write(owner, "setMinMatchSeconds", [0]); // rate limit has its own tests below
   });
 
   const join = (account) => game.write(account, "createAccountKUB", [], kubFee);
   const result = (account, id, won, opponent = zeroAddress) =>
-    game.write(account, "submitResult", [hashOf(id), won, opponent]);
+    game.write(account, "submitResult", [hashOf(id), won, opponent, replayOf(id)]);
 
   it("charges KUB or six-decimal USDT once and grants the named starters", async function () {
     await assert.rejects(game.write(alice, "createAccount", [false], kubFee - 1n));
@@ -86,10 +92,13 @@ describe("Night Market Duel", function () {
     assert.equal(await game.read("trophies", [alice]), 40);
     assert.equal(await game.read("trophies", [bob]), 0);
     await assert.rejects(result(alice, 2, true));
-    await assert.rejects(game.write(alice, "submitMatches", [[hashOf(10), hashOf(10)], [true, true], [zeroAddress, zeroAddress]]));
-    assert.equal(await game.read("submitted", [alice, hashOf(10)]), false);
+    await assert.rejects(game.write(alice, "submitMatches", [
+      [hashOf(10), hashOf(10)], [true, true], [zeroAddress, zeroAddress], [replayOf(10), replayOf(10)],
+    ]));
+    assert.equal(await game.read("submittedBy", [hashOf(10)]), zeroAddress);
     await game.write(alice, "submitMatches", [
       [3, 4, 5, 6, 7, 8].map(hashOf), [true, true, true, true, true, false], Array(6).fill(zeroAddress),
+      [3, 4, 5, 6, 7, 8].map(replayOf),
     ]);
     assert.equal(await game.read("trophies", [alice]), 170);
     assert.equal(await game.read("chests", [alice]), 5);
@@ -165,18 +174,83 @@ describe("Night Market Duel", function () {
     await game.write(alice, "setDefenseDeck", [[...starters.slice(0, 7), 8]]);
     await nft.write(alice, "setApprovalForAll", [market.address, true]);
     await market.write(alice, "list", [1n, 100n]);
+    await game.write(alice, "buyHero", [8, false], 1n);
+    await market.write(alice, "list", [2n, 150n]);
+    assert.equal(await market.read("listingCount"), 2n);
     assert.equal(await game.read("hasDefenseDeck", [alice]), false);
     await assert.rejects(market.write(bob, "cancel", [1n]));
     await market.write(alice, "cancel", [1n]);
+    assert.equal(await market.read("listingAt", [0n]), 2n);
     assert.equal(await game.read("hasDefenseDeck", [alice]), true);
     await market.write(alice, "list", [1n, 100n]);
     await assert.rejects(market.write(bob, "buy", [1n], 99n));
     await market.write(bob, "buy", [1n], 100n);
+    assert.equal(await market.read("listingCount"), 1n);
     assert.equal(await nft.read("ownerOf", [1n]), bob);
     assert.equal(await market.read("pending", [alice]), 95n);
     assert.equal(await market.read("pending", [owner]), 5n);
     await market.write(alice, "withdraw");
     assert.equal(await market.read("pending", [alice]), 0n);
     assert.equal(await client.getBalance({ address: market.address }), 5n);
+  });
+
+  describe("result submission limits", function () {
+    const batch = (ids) => [ids.map(hashOf), ids.map(() => true), ids.map(() => zeroAddress), ids.map(replayOf)];
+
+    it("rejects a replay that does not hash to the claimed hash, empty or oversized replays", async function () {
+      await join(alice);
+      await assert.rejects(game.write(alice, "submitResult", [hashOf(1), true, zeroAddress, replayOf(2)]));
+      await assert.rejects(game.write(alice, "submitResult", [keccak256("0x"), true, zeroAddress, "0x"]));
+      const big = toHex("a".repeat(4097));
+      await assert.rejects(game.write(alice, "submitResult", [keccak256(big), true, zeroAddress, big]));
+      assert.equal(await game.read("trophies", [alice]), 0);
+    });
+
+    it("publishes the replay in an event and binds it to the submitter", async function () {
+      await join(alice);
+      const tx = await result(alice, 1, true);
+      const [event] = game.logs("ReplayPublished", tx);
+      assert.equal(event.args.replayHash, hashOf(1));
+      assert.equal(event.args.player, alice);
+      assert.equal(event.args.replay, replayOf(1));
+      assert.equal(await game.read("submittedBy", [hashOf(1)]), alice);
+    });
+
+    it("lets a replay be claimed once across all wallets", async function () {
+      await join(alice);
+      await join(bob);
+      await result(alice, 1, true);
+      await assert.rejects(result(bob, 1, true));
+      assert.equal(await game.read("trophies", [bob]), 0);
+    });
+
+    it("limits submissions to one result per minMatchSeconds, with no burst for new accounts", async function () {
+      await game.write(owner, "setMinMatchSeconds", [30]);
+      await join(alice);
+      await assert.rejects(result(alice, 1, true)); // TooFast: account was just created
+      await mine(61);
+      await result(alice, 1, true); // 61 s banked pays for 2 results, 1 spent
+      await assert.rejects(game.write(alice, "submitMatches", batch([2, 3]))); // only 1 left
+      await mine(30);
+      await game.write(alice, "submitMatches", batch([2, 3]));
+      assert.equal(await game.read("trophies", [alice]), 90);
+      await assert.rejects(result(alice, 4, true));
+    });
+
+    it("caps banked time at MAX_BATCH matches and a batch at MAX_BATCH results", async function () {
+      await game.write(owner, "setMinMatchSeconds", [30]);
+      await join(alice);
+      await mine(30 * 100);
+      await assert.rejects(game.write(alice, "submitMatches", batch(Array.from({ length: 21 }, (_, i) => i + 1))));
+      await game.write(alice, "submitMatches", batch(Array.from({ length: 20 }, (_, i) => i + 1)));
+      await assert.rejects(result(alice, 99, true)); // bank was capped, nothing left
+    });
+
+    it("only the owner can tune the limit, within bounds", async function () {
+      await assert.rejects(game.write(alice, "setMinMatchSeconds", [10]));
+      await assert.rejects(game.write(owner, "setMinMatchSeconds", [601]));
+      await game.write(owner, "setMinMatchSeconds", [600]);
+      assert.equal(await game.read("minMatchSeconds"), 600);
+    });
   });
 });
