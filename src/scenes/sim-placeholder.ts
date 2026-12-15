@@ -1,11 +1,14 @@
 // TEMPORARY stand-in for src/sim/ (owned by Yoshi), so the Battle scene can be built now.
 // Follows the match rules in docs/game-spec.md, trimmed: only the Fast, Slow and Ranged traits.
+// Map: one road leaves each stall and splits into 3 lanes in the middle (decision 18).
+// A hero picks its lane at the fork with a seeded roll, so the same seed and inputs
+// always give the same match and replays still verify.
 // Battle.ts only uses createMatch, playCard, step and HEROES, so switching to the real sim
 // means changing one import. Delete this file once src/sim/ lands.
 
 export type Lane = 0 | 1 | 2;
 export type Side = 0 | 1; // 0 = player (bottom), 1 = rival (top)
-export type PlayerInput = { tick: number; heroId: number; lane: Lane };
+export type PlayerInput = { tick: number; heroId: number }; // the lane is rolled, not chosen
 export type Rarity = 'Common' | 'Rare' | 'Epic' | 'Legendary';
 
 export type Hero = {
@@ -44,10 +47,23 @@ export const CHILI_EVERY = 28; // 1.4 s
 const CHILI_START = 5;
 const AI_EVERY = 40; // 2 s
 const ATTACK_EVERY = 20; // 1 attack per second
+/** Lane positions 0..FORK and LANE_LENGTH-FORK..LANE_LENGTH are the single road at each stall. */
+export const FORK = 15;
+export const onRoad = (pos: number) => pos < FORK || pos > LANE_LENGTH - FORK;
+
+/** Seeded lane roll: 0, 1 or 2, the same every time for the same seed and unit id. */
+function rollLane(seed: number, unitId: number): Lane {
+  let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(unitId, 0xc2b2ae35);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d);
+  h ^= h >>> 15;
+  return ((h >>> 0) % 3) as Lane;
+}
 
 export type Unit = { id: number; side: Side; heroId: number; lane: Lane; pos: number; hp: number; cooldown: number };
 
 export type MatchState = {
+  seed: number;
   tick: number;
   chili: [number, number];
   hands: [number[], number[]];
@@ -59,8 +75,9 @@ export type MatchState = {
   inputs: PlayerInput[];
 };
 
-export function createMatch(playerDeck: number[], rivalDeck: number[]): MatchState {
+export function createMatch(playerDeck: number[], rivalDeck: number[], seed: number): MatchState {
   return {
+    seed,
     tick: 0,
     chili: [CHILI_START, CHILI_START],
     hands: [playerDeck.slice(0, 4), rivalDeck.slice(0, 4)],
@@ -73,16 +90,18 @@ export function createMatch(playerDeck: number[], rivalDeck: number[]): MatchSta
   };
 }
 
-/** Plays the card in hand slot `slot` on `lane`. Returns false if there is not enough chili. */
-export function playCard(s: MatchState, side: Side, slot: number, lane: Lane): boolean {
+/** Plays the card in hand slot `slot`. The hero walks the road and takes a rolled lane at the fork.
+ *  Returns false if there is not enough chili. */
+export function playCard(s: MatchState, side: Side, slot: number): boolean {
   const heroId = s.hands[side][slot];
   const hero = HEROES[heroId];
   if (s.over || hero === undefined || s.chili[side] < hero.cost) return false;
   s.chili[side] -= hero.cost;
-  s.units.push({ id: s.nextId++, side, heroId, lane, pos: side === 0 ? 4 : LANE_LENGTH - 4, hp: hero.hp, cooldown: 0 });
+  const id = s.nextId++;
+  s.units.push({ id, side, heroId, lane: rollLane(s.seed, id), pos: side === 0 ? 4 : LANE_LENGTH - 4, hp: hero.hp, cooldown: 0 });
   s.hands[side][slot] = s.queues[side].shift()!;
   s.queues[side].push(heroId);
-  if (side === 0) s.inputs.push({ tick: s.tick, heroId, lane });
+  if (side === 0) s.inputs.push({ tick: s.tick, heroId });
   return true;
 }
 
@@ -92,11 +111,7 @@ function rivalTurn(s: MatchState) {
   hand.forEach((h, i) => {
     if (HEROES[h].cost <= s.chili[1] && (best < 0 || HEROES[h].cost < HEROES[hand[best]].cost)) best = i;
   });
-  if (best < 0) return;
-  const counts = [0, 0, 0];
-  for (const u of s.units) if (u.side === 0) counts[u.lane]++;
-  const lane = counts.indexOf(Math.max(...counts)) as Lane;
-  playCard(s, 1, best, lane);
+  if (best >= 0) playCard(s, 1, best);
 }
 
 export function step(s: MatchState) {
@@ -114,7 +129,9 @@ export function step(s: MatchState) {
     let target: Unit | null = null;
     let dist = Infinity;
     for (const e of s.units) {
-      if (e.side === u.side || e.lane !== u.lane || e.hp <= 0) continue;
+      if (e.side === u.side || e.hp <= 0) continue;
+      // On the road at either stall all lanes meet, so anyone there can fight.
+      if (e.lane !== u.lane && !onRoad(e.pos) && !onRoad(u.pos)) continue;
       const d = (e.pos - u.pos) * dir;
       if (d >= 0 && d < dist) { dist = d; target = e; }
     }
