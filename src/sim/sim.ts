@@ -1,6 +1,7 @@
 // The deterministic battle sim. Pure TypeScript: no Phaser, no wallet, no Date,
 // no Math.random. Same config + same inputs => same result, in the browser and in Node.
 import { aiDecide } from './ai';
+import { SIDESTEP_TICKS, gapToObstacle, sidestepLane } from './arena';
 import { scriptedDeck } from './decks';
 import { replayHash } from './hash';
 import { HEROES, hero } from './heroes';
@@ -118,6 +119,8 @@ export function applyPlay(state: MatchState, side: Side, heroId: number, lane: L
     stunned: 0,
     shield: h.trait === 'shield',
     charged: h.trait === 'charge',
+    toLane: lane,
+    shift: 0,
   };
   state.units.push(u);
   state.events.push({ t: 'spawn', tick: state.tick, uid: u.uid, side, heroId, lane });
@@ -235,6 +238,11 @@ function hitTower(state: MatchState, u: Unit) {
 function stepUnit(state: MatchState, u: Unit) {
   if (u.hp <= 0) return;
   if (u.cooldown > 0) u.cooldown--;
+  if (u.shift > 0) {
+    // Stepping around an obstacle: no attacks or walking until it is done.
+    if (--u.shift === 0) u.lane = u.toLane;
+    return;
+  }
   if (u.stunned > 0) {
     u.stunned--;
     return;
@@ -266,6 +274,16 @@ function stepUnit(state: MatchState, u: Unit) {
   let move = h.speed / TICK_RATE;
   if (near) move = Math.min(move, near.d - h.range);
   move = Math.min(move, towerDist - h.range);
+  const gap = gapToObstacle(u.lane, u.pos, dir);
+  if (move > 0 && gap <= 0.001) {
+    const to = sidestepLane(u.lane, u.pos, u.uid);
+    if (to !== null) {
+      u.toLane = to;
+      u.shift = SIDESTEP_TICKS;
+    }
+    return; // blocked: step aside, or wait if both neighbours are blocked too
+  }
+  move = Math.min(move, gap);
   if (move > 0) u.pos = Math.min(LANE_LENGTH, Math.max(0, u.pos + dir * move));
 }
 

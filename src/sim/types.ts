@@ -45,6 +45,10 @@ export interface Unit {
   stunned: number; // ticks left stunned
   shield: boolean;
   charged: boolean; // Tuk-Tuk: true until its first hit
+  /** Lane the unit is stepping into around an obstacle (same as `lane` when not stepping). */
+  toLane: Lane;
+  /** Ticks left in the sidestep, 0 when walking normally. The lane changes when it reaches 0. */
+  shift: number;
 }
 
 export interface SideState {

@@ -4,7 +4,7 @@
 import { keccak256, stringToHex } from 'viem';
 import type { MatchConfig, PlayerInput } from './types';
 
-export const REPLAY_VERSION = 2;
+export const REPLAY_VERSION = 3; // 3: obstacles and sidestep routes (arena.ts)
 const ZERO = '0x0000000000000000000000000000000000000000';
 
 export function canonicalReplay(config: MatchConfig, inputs: readonly PlayerInput[]): string {
