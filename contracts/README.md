@@ -39,7 +39,7 @@ Set `VITE_NETWORK` to `testnet` or `mainnet`. Lobby connects an injected wallet 
 
 If confirmation or settlement is interrupted, reconnect the same wallet on the same network and choose **Resume pending chest** in Shop. The app keeps the submitted hash in local storage for that deployment and wallet. On testnet the wallet may need to confirm an extra reveal transaction because the test oracle has no keeper.
 
-On KUB Testnet the mobile-size browser flow saved a [ranked win](https://testnet.kubscan.com/tx/0xba6ceefe710a17fc30de4c38b4d340a143e4efe02c55957e6bd481d469248698), opened the earned chest, [minted the Brass Crab NFT](https://testnet.kubscan.com/tx/0x0e01b066198caf6f90e5aa4be62baeca01e41c7e4d285b38d9d9d15a5518de9f), and [saved that hero in the defense deck](https://testnet.kubscan.com/tx/0x0b75970c9766cb82f60bf79a19dbf06bde2a24e4762526711730268450da4c62). The browser harness used an injected test signer and submitted real transactions.
+On KUB Testnet the final mobile-size browser flow saved a [ranked win](https://testnet.kubscan.com/tx/0x5192e7bc128014e0026389a026f5bda79403f2631666d395bd4e26ef237264fb), opened the earned chest, [minted the Cog Imp NFT](https://testnet.kubscan.com/tx/0x621f67b546d827f5cfb9c213ad3ebed91b7d507e8cb60ea203f33961a63b0a46), and [saved that hero in the defense deck](https://testnet.kubscan.com/tx/0x044c93e565d393a76e735b7d33252937680075f046461b04e5d7f7cf7937ffde). The browser harness used an injected test signer and submitted real transactions.
 
 Ranked results are player-reported. The contract checks account and opponent eligibility, caps the submission rate, accepts each replay hash once, and publishes the replay bytes for independent verification. The match simulation runs off-chain.
 
