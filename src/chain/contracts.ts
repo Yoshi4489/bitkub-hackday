@@ -136,10 +136,10 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
   const wallet = createWalletClient({ account, chain, transport: custom(provider, { retryCount: 0 }) });
 
   const bind = <const T extends Abi>(abi: T, to: Address) =>
-    async (call: ContractWrite<T>, value?: bigint) => {
+    async (call: ContractWrite<T>, value?: bigint, gas?: bigint) => {
       const data = encodeFunctionData({ abi, ...call } as EncodeFunctionDataParameters<Abi>);
       const gasPrice = await publicClient.getGasPrice();
-      return wallet.sendTransaction({ to, data, value, type: "legacy", gasPrice });
+      return wallet.sendTransaction({ to, data, value, gas, type: "legacy", gasPrice });
     };
 
   const writeGame = bind(brassHoursAbi, game.address);
@@ -174,7 +174,15 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
     openChest: () => writeGame({ functionName: "openChest" }),
     settleChest: (id: bigint) => writeGame({ functionName: "settleChest", args: [id] }),
     sealEntropy: (id: bigint) => writeEntropy({ functionName: "seal", args: [id] }),
-    revealEntropy: (id: bigint) => writeEntropy({ functionName: "reveal", args: [id] }),
+    async revealEntropy(id: bigint) {
+      const call = { functionName: "reveal", args: [id] } as const;
+      const [estimate, callbackGas] = await Promise.all([
+        publicClient.estimateContractGas({ address: entropy.address, abi: entropyAbi, account, ...call }),
+        game.read.CALLBACK_GAS(),
+      ]);
+      // The oracle can swallow a failed callback, so its estimate may exclude the full callback budget.
+      return writeEntropy(call, undefined, estimate + (BigInt(callbackGas) * 64n + 62n) / 63n);
+    },
     async buyHero(heroId: number, payment: Payment) {
       const [kub, token] = await game.read.heroPrices([heroId]);
       const price = payment === "KUB" ? kub : token;
