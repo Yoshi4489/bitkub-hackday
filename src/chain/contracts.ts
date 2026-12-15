@@ -18,7 +18,7 @@ import {
   type Hex,
   type TransactionReceipt,
 } from "viem";
-import { entropyAbi, heroNftAbi, marketAbi, nightMarketAbi } from "./abi";
+import { entropyAbi, heroNftAbi, marketAbi, brassHoursAbi } from "./abi";
 import { chain, contracts, entropyKeeperUrl, POLL_INTERVAL_MS } from "./config";
 
 const usdtAbi = parseAbi([
@@ -58,10 +58,10 @@ type ContractWrite<T extends Abi> = {
 }[ContractFunctionName<T, WriteMutability>];
 
 export function getChainContracts() {
-  if (!contracts) throw new Error(`Night Market Duel has no deployment for ${chain.name}.`);
+  if (!contracts) throw new Error(`Brass Hours Duel has no deployment for ${chain.name}.`);
   const client = publicClient;
   return {
-    game: getContract({ address: contracts.game, abi: nightMarketAbi, client }),
+    game: getContract({ address: contracts.game, abi: brassHoursAbi, client }),
     nft: getContract({ address: contracts.nft, abi: heroNftAbi, client }),
     market: getContract({ address: contracts.market, abi: marketAbi, client }),
     usdt: getContract({ address: contracts.usdt, abi: usdtAbi, client }),
@@ -108,10 +108,10 @@ export async function waitForTransaction(hash: Hex) {
 }
 
 export function getChestRequestId(receipt: TransactionReceipt) {
-  if (!contracts) throw new Error("Night Market Duel is not deployed on the selected network.");
+  if (!contracts) throw new Error("Brass Hours Duel is not deployed on the selected network.");
   const game = contracts.game.toLowerCase();
   const [event] = parseEventLogs({
-    abi: nightMarketAbi,
+    abi: brassHoursAbi,
     eventName: "ChestRequested",
     logs: receipt.logs.filter(({ address }) => address.toLowerCase() === game),
   });
@@ -142,7 +142,7 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
       return wallet.sendTransaction({ to, data, value, type: "legacy", gasPrice });
     };
 
-  const writeGame = bind(nightMarketAbi, game.address);
+  const writeGame = bind(brassHoursAbi, game.address);
   const writeUSDT = bind(usdtAbi, usdt.address);
   const writeNFT = bind(heroNftAbi, nft.address);
   const writeMarket = bind(marketAbi, market.address);
@@ -182,6 +182,16 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
       if (payment === "USDT") await prepareUSDT(price);
       return writeGame({ functionName: "buyHero", args: [heroId, payment === "USDT"] }, payment === "KUB" ? price : undefined);
     },
+    /** Buy one chest (random hero when opened, odds 60/28/10/2). */
+    async buyChest(payment: Payment) {
+      const [kub, token] = await game.read.chestPrice();
+      const price = payment === "KUB" ? kub : token;
+      if (price === 0n) throw new Error("Chests are not for sale in that currency.");
+      if (payment === "USDT") await prepareUSDT(price);
+      return writeGame({ functionName: "buyChest", args: [payment === "USDT"] }, payment === "KUB" ? price : undefined);
+    },
+    setChestPrice: (kubPrice: bigint, usdtPrice: bigint) =>
+      writeGame({ functionName: "setChestPrice", args: [kubPrice, usdtPrice] }),
     setPrices: (kubFee: bigint, usdtFee: bigint) => writeGame({ functionName: "setPrices", args: [kubFee, usdtFee] }),
     setHeroPrice: (heroId: number, kubPrice: bigint, usdtPrice: bigint) =>
       writeGame({ functionName: "setHeroPrice", args: [heroId, kubPrice, usdtPrice] }),

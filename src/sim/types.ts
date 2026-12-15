@@ -1,4 +1,4 @@
-// Night Market Duel: shared sim types. Pure data, no Phaser, no wallet.
+// Brass Hours Duel: shared sim types. Pure data, no Phaser, no wallet.
 
 export type Side = 0 | 1; // 0 = player (bottom), 1 = opponent (top)
 export type Lane = 0 | 1 | 2;
@@ -13,7 +13,7 @@ export type Trait =
   | 'splash' // damages enemies near the target
   | 'reflect' // attackers take 10 damage
   | 'stun' // chance to stun on hit
-  | 'charge' // first hit double, double damage to the stall
+  | 'charge' // first hit double, double damage to the tower
   | 'laneHit' // hits every enemy in its lane within reach
   | 'aura' // +20% attack to allies in its lane
   | 'stomp'; // hits every enemy unit near it
@@ -22,7 +22,7 @@ export interface HeroDef {
   id: number; // 0..11, sprite is hero_<id>.png
   name: string;
   rarity: Rarity;
-  cost: number; // chili
+  cost: number; // steam
   hp: number;
   atk: number;
   range: number; // lane units (lane is 0..100)
@@ -37,7 +37,7 @@ export interface Unit {
   side: Side;
   heroId: number;
   lane: Lane;
-  /** Distance from side 0's stall (0) toward side 1's stall (100). */
+  /** Distance from side 0's tower (0) toward side 1's tower (100). */
   pos: number;
   hp: number;
   maxHp: number;
@@ -48,9 +48,9 @@ export interface Unit {
 }
 
 export interface SideState {
-  stallHp: number;
-  chili: number; // whole chili, 0..MAX_CHILI
-  chiliProgress: number; // ticks toward the next chili
+  towerHp: number;
+  steam: number; // whole steam, 0..MAX_STEAM
+  steamProgress: number; // ticks toward the next steam
   hand: number[]; // hero ids, up to 4
   queue: number[]; // hero ids waiting to be drawn
   deck: number[]; // the 8 hero ids this side brought
@@ -67,11 +67,11 @@ export type SimEvent =
   | { t: 'spawn'; tick: number; uid: number; side: Side; heroId: number; lane: Lane }
   | { t: 'hit'; tick: number; from: number; to: number; dmg: number }
   | { t: 'heal'; tick: number; from: number; to: number; amount: number }
-  | { t: 'stall'; tick: number; from: number; side: Side; dmg: number }
+  | { t: 'tower'; tick: number; from: number; side: Side; dmg: number }
   | { t: 'die'; tick: number; uid: number }
   | { t: 'stun'; tick: number; uid: number }
   | { t: 'block'; tick: number; uid: number }
-  | { t: 'end'; tick: number; winner: Side; reason: 'stall' | 'time' };
+  | { t: 'end'; tick: number; winner: Side; reason: 'tower' | 'time' };
 
 export type Opponent =
   | { deckId: number } // scripted deck from decks.ts
@@ -97,14 +97,14 @@ export interface MatchState {
   events: SimEvent[]; // events produced by the last step() calls (cleared by drainEvents)
   over: boolean;
   winner: Side | null;
-  endReason: 'stall' | 'time' | null;
+  endReason: 'tower' | 'time' | null;
 }
 
 export interface MatchResult {
   won: boolean;
   winner: Side;
-  reason: 'stall' | 'time';
-  stallHp: [number, number];
+  reason: 'tower' | 'time';
+  towerHp: [number, number];
   ticks: number;
   seconds: number;
   replayHash: `0x${string}`;

@@ -1,4 +1,4 @@
-# Night Market Duel: ready-to-build spec
+# Brass Hours Duel: ready-to-build spec
 
 Prepared 15 Dec 2026, 13:30 Bangkok. A 2D mobile browser lane-duel card game on KUB Mainnet. **Code freeze 16:30, submissions close 17:40.** That leaves about 3 hours of build time, so this spec is cut to the minimum that still scores.
 
@@ -9,13 +9,13 @@ You asked for play that requires KUB or USDT, a Clash Royale style ladder, and c
 | Your idea | What the spec does | Why |
 | --- | --- | --- |
 | Deposit first to create an account with starter heroes | A **one-time account fee** in KUB or USDT creates the account on-chain and unlocks the 6 starter heroes. It is a fee, not a refundable balance held in the contract. Free practice mode needs no wallet and no account. | A flat one-time fee is a normal product. A held, withdrawable deposit means custody of player funds, which adds security and legal risk. |
-| Chests open new heroes | Chests are **earned by winning ranked matches**, never sold. Heroes can also be bought directly at a fixed price in USDT (stretch). | A paid random chest is a loot box. In Thailand that carries gambling risk, and the event rules on it are unverified. |
+| Chests open new heroes | Chests are earned by winning ranked matches **and sold in the Shop at 0.5 KUB or 0.25 USDT** (decision 21). Heroes are never sold directly. | A paid random chest is a loot box. In Thailand that carries gambling risk, so show the odds and ask the organizers. |
 
 If you want paid chests anyway, that is your call. Ask the organizers first, and show the odds in the game.
 
 ## Game overview
 
-**Pitch:** Play spirit heroes onto three lanes, spend chili to deploy them, and break the rival's stall before they break yours. Climb the ladder, win chests, collect new heroes as NFTs.
+**Pitch:** Command clockwork heroes in a brass-and-amber factory city. Play them onto three lanes, spend steam to deploy them, and break the rival's tower before they break yours. Climb the ladder, win chests, collect new heroes as NFTs.
 
 | Mode | Wallet | Cost | Result |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Four screens behind a bottom tab bar on mobile: **Team, Lobby, Shop, Auction**.
 **Pull payments, not pushes.** KUB Wallet accounts are smart accounts, and the Builder Hub reports that contracts paying them with `transfer()` revert (found with the KKUB unwrapper, checked 11 Dec). So the market credits sellers and outbid bidders in a `pending` balance, and they collect it with `withdraw()`. Use `call`, never `transfer`.
 
 ```solidity
-// NightMarket.sol additions
+// BrassHours.sol additions
 function buyHero(uint8 heroType, bool payInUSDT) external payable;                     // fixed price, Rare and Epic only
 function setHeroPrice(uint8 heroType, uint256 kubPrice, uint256 usdtPrice) external;   // owner
 
@@ -93,38 +93,38 @@ Both modes use the same deterministic sim and the same decks. PVE means a script
 
 ## How a match works
 
-- **Board:** 3 lanes. Each side has a **tower** (the night-market stall) at its end with 1,000 HP.
-- **Time:** 120 seconds. At the end, the side with more stall HP wins. A tie counts as a loss.
-- **Chili:** you start with 5, the maximum is 10, and you gain 1 every 1.4 seconds.
+- **Board:** 3 lanes. Each side has a **tower** (the Clocktower) at its end with 1,000 HP.
+- **Time:** 120 seconds. At the end, the side with more tower HP wins. A tie counts as a loss.
+- **Steam:** you start with 5, the maximum is 10, and you gain 1 every 1.4 seconds.
 - **Deck:** 8 heroes. You see 4 in hand. Playing one draws the next from the queue.
-- **Playing a hero:** tap a card, then tap a lane. The hero costs its chili and walks down the lane.
-- **Fighting:** a hero attacks the nearest enemy ahead in its lane. If none is left, it hits the stall. Melee range is 8, ranged is 25, on a lane 0 to 100 long.
+- **Playing a hero:** tap a card, then tap a lane. The hero costs its steam and walks down the lane.
+- **Fighting:** a hero attacks the nearest enemy ahead in its lane. If none is left, it hits the tower. Melee range is 8, ranged is 25, on a lane 0 to 100 long.
 - **Opponent:** a scripted AI deck. Every 2 seconds it plays its cheapest affordable hero on the lane where you have the most units.
 - **Deterministic:** the sim runs at 20 ticks per second with no randomness. Same inputs always give the same result, so any match can be replayed and checked.
 
 ## Heroes (12, starting numbers to tune)
 
-| Hero | Rarity | Chili | HP | Attack | Trait |
+| Hero | Rarity | Steam | HP | Attack | Trait |
 | --- | --- | --- | --- | --- | --- |
-| Chili Imp | Common | 2 | 90 | 25 | Fast |
-| Sticky Rice Golem | Common | 3 | 300 | 20 | Slow tank |
-| Satay Sprite | Common | 3 | 100 | 22 | Ranged |
-| Mango Monk | Common | 3 | 120 | 10 | Heals nearest ally |
-| Coconut Crab | Rare | 4 | 200 | 25 | Blocks the first hit |
-| Boat Noodle Ghost | Rare | 4 | 150 | 30 | Splash damage |
-| Durian Brute | Rare | 5 | 400 | 40 | Reflects 10 damage |
-| Lantern Fox | Rare | 3 | 110 | 18 | Stuns on hit |
-| Tuk-Tuk Phantom | Epic | 4 | 160 | 35 | Charges, double damage to stall |
-| Canal Naga | Epic | 6 | 350 | 45 | Hits the whole lane |
-| Market Queen | Legendary | 6 | 300 | 30 | +20% attack to allies |
-| Parade Elephant | Legendary | 7 | 700 | 50 | Stomp hits all units in its lane |
+| Cog Imp | Common | 2 | 90 | 25 | Fast |
+| Boiler Golem | Common | 3 | 300 | 20 | Slow tank |
+| Rivet Sprite | Common | 3 | 100 | 22 | Ranged |
+| Oil Tender | Common | 3 | 120 | 10 | Heals nearest ally |
+| Brass Crab | Rare | 4 | 200 | 25 | Blocks the first hit |
+| Steam Wraith | Rare | 4 | 150 | 30 | Splash damage |
+| Piston Brute | Rare | 5 | 400 | 40 | Reflects 10 damage |
+| Amber Fox | Rare | 3 | 110 | 18 | Stuns on hit |
+| Vesper Phantom | Epic | 4 | 160 | 35 | Charges, double damage to tower |
+| Pipe Serpent | Epic | 6 | 350 | 45 | Hits the whole lane |
+| Clockmaker Queen | Legendary | 6 | 300 | 30 | +20% attack to allies |
+| Brass Elephant | Legendary | 7 | 700 | 50 | Stomp hits all units in its lane |
 
-Every account starts with the 6 starter heroes (the 4 commons plus Lantern Fox and Coconut Crab). They are granted at account creation with no mint, and practice mode uses the same 6. New heroes come only from chests.
+Every account starts with the 6 starter heroes (the 4 commons plus Amber Fox and Brass Crab). They are granted at account creation with no mint, and practice mode uses the same 6. New heroes come only from chests.
 
 ## Ladder (trophies)
 
 - A ranked win gives **+30** trophies. A loss costs **20**, with a floor of 0.
-- Arenas by trophies: Alley (0 to 299), Canal Market (300 to 699), Night Bazaar (700 to 1,199), Grand Festival (1,200 and up).
+- Arenas by trophies: Gear Alley (0 to 299), Canal Foundry (300 to 699), Brass Quarter (700 to 1,199), Grand Clockworks (1,200 and up).
 - You face a scripted deck matched to your arena, from a table of 12 pre-made decks.
 - The contract keeps a **top 10** list for the leaderboard.
 
@@ -139,7 +139,7 @@ Every account starts with the 6 starter heroes (the 4 commons plus Lantern Fox a
 
 | Currency | Where it lives | Earned by | Used for |
 | --- | --- | --- | --- |
-| Chili | In match only | Time | Playing heroes |
+| Steam | In match only | Time | Playing heroes |
 | Trophies | On-chain, non-transferable | Ranked wins | Ladder rank, arenas, leaderboard |
 | Chests | On-chain count | Ranked wins | Opening for a new hero |
 | Hero NFTs | On-chain ERC-721 | Chests | Deck building, collection |
@@ -152,7 +152,7 @@ There are no off-chain coins in the MVP. That removes a whole system.
 
 Two contracts, both small. Compile with Hardhat 2, `evmVersion: "istanbul"`, OpenZeppelin 5.0.2. OZ 5.0.2 needs Solidity 0.8.20 or newer, which targets PUSH0 by default, so setting `evmVersion` to istanbul is mandatory.
 
-### NightMarket.sol
+### BrassHours.sol
 
 ```solidity
 // Account (one-time fee, no balances held)
@@ -193,7 +193,7 @@ function submitMatches(bytes32[] calldata replayHashes, bool[] calldata won, add
 
 ### HeroNFT.sol
 
-ERC-721 with Enumerable (to list a wallet's heroes without an indexer). Stores a `heroType` (0 to 11) per token. Only NightMarket can mint.
+ERC-721 with Enumerable (to list a wallet's heroes without an indexer). Stores a `heroType` (0 to 11) per token. Only BrassHours can mint.
 
 ### Randomness for chests
 
@@ -213,15 +213,15 @@ src/
     sim.ts        step(state), runMatch(inputs) -> MatchResult
   scenes/         Boot, Menu, Deck, Battle, Result, Chests, Ladder
   chain/          kub.ts (chain 96 + testnet), wallet.ts, contracts.ts
-  ui/             card, lane, chili bar, buttons
-contracts/        NightMarket.sol, HeroNFT.sol
+  ui/             card, lane, steam bar, buttons
+contracts/        BrassHours.sol, HeroNFT.sol
 ```
 
 **The interface Yoshi (sim) and Korn (scenes) must agree on:**
 
 ```ts
 type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2 };
-type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
+type MatchResult = { won: boolean; towerHp: [number, number]; replayHash: `0x${string}` };
 runMatch(deck: number[], opponentDeckId: number, inputs: PlayerInput[]): MatchResult;
 ```
 
@@ -235,7 +235,7 @@ For PVP, the opponent is a saved 8-hero deck instead of a scripted deck id: `run
 
 | Time | Yoshi: game system | Korn: UI/UX | Frong: graphics |
 | --- | --- | --- | --- |
-| 13:30 | Sim core: lanes, movement, attacks, stall HP, win rule, a Node test. Hardhat 2 project, both contracts compile with istanbul | Vite and Phaser scaffold, scene shells (Boot, Lobby, Team, Create account), Vercel deploy of a placeholder | **First:** KUB, USDT, Developer Center. Then art direction and hero silhouettes |
+| 13:30 | Sim core: lanes, movement, attacks, tower HP, win rule, a Node test. Hardhat 2 project, both contracts compile with istanbul | Vite and Phaser scaffold, scene shells (Boot, Lobby, Team, Create account), Vercel deploy of a placeholder | **First:** KUB, USDT, Developer Center. Then art direction and hero silhouettes |
 | 14:15 | Testnet deploy, test with MetaMask. Sim exposes `runMatch` | Battle scene on placeholder shapes, tap to play a card, mobile layout | 12 hero sprites at low resolution, tower sprites, map layout |
 | 15:00 | Scripted opponent, six traits, `chain/` helpers, create account and submit matches | Wire Lobby, Shop, chests, Create account and Result to `chain/` | Wallet connect in the app (`wallet.ts`), then UI art, 4 map backgrounds, sound effects |
 | 15:30 | Chest roll (Plan A or B), mainnet deploy, one real tx | Test on a phone with KUB Wallet, polish pass | Final art pass, cover image, screenshots |
@@ -274,7 +274,7 @@ Yoshi holds the most critical work, so Korn and Frong take everything that does 
 
 ## 90-second demo script
 
-1. **Hook (10s):** "A lane duel with Thai night-market spirits, where your ladder and heroes live on KUB."
+1. **Hook (10s):** "A lane duel in a clockwork city of brass and amber, where your ladder and heroes live on KUB."
 2. **Play one round (40s):** connect, create the account with the starter fee, play a ranked match, win.
 3. **On-chain (20s):** open the transaction on KUB Scan, show the trophies and the top 10.
 4. **Chest (10s):** open a chest and show the new hero NFT.
@@ -299,6 +299,6 @@ Yoshi holds the most critical work, so Korn and Frong take everything that does 
 
 ## Submission draft
 
-- **Pitch:** Play Thai night-market spirits in a 2-minute lane duel, in PVE or against other players' decks. Create an account, climb an on-chain ladder, win chests, and collect hero NFTs on KUB.
+- **Pitch:** Command clockwork heroes in a 2-minute lane duel, in PVE or against other players' decks. Create an account, climb an on-chain ladder, win chests, and collect hero NFTs on KUB.
 - **On-chain:** an account created with a one-time KUB or USDT fee, trophies and a top 10, async PVP defense decks, chests, hero NFTs, and a verifiable replay hash per match.
 - **Built with AI:** list each tool and what it produced (code, contracts, art, sound).

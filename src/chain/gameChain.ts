@@ -141,5 +141,5 @@ export function createGameChain(provider: EIP1193Provider, player: Address) {
     withdraw: actions.withdrawMarketPayout,
   };
 
-  return { ...adapter, resumeChest, createAccount: actions.createAccount, buyHero: actions.buyHero };
+  return { ...adapter, resumeChest, createAccount: actions.createAccount, buyHero: actions.buyHero, buyChest: actions.buyChest };
 }

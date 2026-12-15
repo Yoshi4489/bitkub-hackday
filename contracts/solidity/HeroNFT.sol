@@ -12,7 +12,7 @@ contract HeroNFT is ERC721Enumerable {
 
     error OnlyGame();
 
-    constructor() ERC721("Night Market Duel Heroes", "NMDH") {
+    constructor() ERC721("Brass Hours Duel Heroes", "BHDH") {
         game = msg.sender;
     }
 

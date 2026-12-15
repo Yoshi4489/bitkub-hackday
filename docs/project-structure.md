@@ -1,6 +1,6 @@
 # Project structure
 
-Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. The table below shows which owners are confirmed and which are still proposed and need Yoshi's confirmation.
+Layout for Brass Hours Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. The table below shows which owners are confirmed and which are still proposed and need Yoshi's confirmation.
 
 ## Folder tree
 
@@ -32,13 +32,13 @@ bitkub-hackday/
       Boot.ts               preload assets
       Lobby.ts              rank, Practice, Ranked PVE, Ranked PVP, chests, top 10
       Team.ts               collection, 8-slot battle deck, defense deck
-      Battle.ts             the match: lanes, hand, chili bar, unit rendering          (Korn)
+      Battle.ts             the match: lanes, hand, steam bar, unit rendering          (Korn)
       Result.ts             win or loss, trophies, save to chain
       CreateAccount.ts      fee, starter heroes, pay in KUB or USDT
       Chests.ts             open chests, show the new hero
       Shop.ts               fixed-price heroes                                          (should)
       Auction.ts            fixed-price player market                                   (stretch)
-    ui/                     reusable pieces: Card, Button, ChiliBar, TabBar, Toast, Modal
+    ui/                     reusable pieces: Card, Button, SteamBar, TabBar, Toast, Modal
     chain/                                                                              (Yoshi; wallet.ts Frong)
       kub.ts                chain 96 and testnet 25925 definitions, legacy gas helper
       wallet.ts             EIP-6963 and WalletConnect connect, account state, error 4001
@@ -47,8 +47,8 @@ bitkub-hackday/
     store/                  small client state shared by scenes (selected deck, session)
     config.ts               network choice, fee display, feature flags (shop, auction)
   contracts/                                                                            (Yoshi)
-    NightMarket.sol         account, ranked results, trophies, top 10, chests, buyHero
-    HeroNFT.sol             ERC-721 Enumerable, heroType per token, only NightMarket mints
+    BrassHours.sol         account, ranked results, trophies, top 10, chests, buyHero
+    HeroNFT.sol             ERC-721 Enumerable, heroType per token, only BrassHours mints
     Market.sol              fixed-price player market, pull payments (stretch)
     mocks/                  test-only helpers
   test/                     Hardhat tests for the contracts                              (Yoshi)
@@ -84,7 +84,7 @@ bitkub-hackday/
 
 - **Gacha:** the spec's chests are *earned* by ranked wins and never sold. A paid random gacha is a loot box with gambling risk in Thailand, so the chest system stays earn-only unless the team decides otherwise after asking the organizers.
 - **Modeling:** the game is 2D. 3D models (such as the Blender library in `Art/`) are fine as a source, but they must be rendered to 2D sprites and background images before they go in `public/assets/`.
-- **Towers and map:** each side has a tower at the end of the three lanes (the night-market stall in the spec), and the map is the arena background and lane layout. Frong provides tower sprites with a few damage states and 4 arena maps.
+- **Towers and map:** each side has a tower at the end of the three lanes (the Clocktower in the spec), and the map is the arena background and lane layout. Frong provides tower sprites with a few damage states and 4 arena maps.
 - **Wallet connect is code, and Frong's list is long** (art, sound, funding, registration, wallet). If wallet connect is not working by 15:00, fall back to the copy-paste code in the KUB Wallet kit and ask Yoshi or Korn to pair for 30 minutes.
 
 ## Boundaries that keep three people from colliding
@@ -102,7 +102,7 @@ bitkub-hackday/
 1. **Sim to scenes and chain (Yoshi to Korn):**
    ```ts
    type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2 };
-   type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
+   type MatchResult = { won: boolean; towerHp: [number, number]; replayHash: `0x${string}` };
    runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[]): MatchResult;
    ```
 2. **Chain to scenes (Yoshi and Korn):** one object with `account`, `hasAccount`, `trophies`, `chests`, `heroes`, `defenseDeck`, and functions `connect()`, `createAccount(token)`, `submitMatches(results)`, `openChest()`, `setDefenseDeck(deck)`, `topTen()`, `opponents()`.
@@ -110,7 +110,7 @@ bitkub-hackday/
 
 ## Environment and config
 
-- `.env.example` lists names only: `VITE_NETWORK`, `VITE_WC_PROJECT_ID`, `VITE_NIGHTMARKET_ADDRESS`, `VITE_HERONFT_ADDRESS`, `DEPLOYER_PRIVATE_KEY` (local only, never committed), `KUB_RPC_URL`, `KUB_TESTNET_RPC_URL`.
+- `.env.example` lists names only: `VITE_NETWORK`, `VITE_WC_PROJECT_ID`, `VITE_BRASSHOURS_ADDRESS`, `VITE_HERONFT_ADDRESS`, `DEPLOYER_PRIVATE_KEY` (local only, never committed), `KUB_RPC_URL`, `KUB_TESTNET_RPC_URL`.
 - Mainnet is chain 96, testnet is 25925. Legacy transactions only, with `gasPrice` read from the chain.
 - Dependencies, approved: `phaser`, `viem`, `vite`, `typescript`, `hardhat@2`, `@openzeppelin/contracts@5.0.2`, and a Hardhat 2 compatible test toolbox. Ask before adding anything else.
 

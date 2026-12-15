@@ -22,6 +22,9 @@
 | 17 | **Implementation start.** Application code may now be written. First code: `src/sim/` (deterministic battle sim, PVE AI, replay hash) and `src/game/` (practice, ranked PVE, async PVP, market flow against a stub `GameChain` in `src/game/chainApi.ts`). Test runner: `vitest` (dev dependency only). | Yoshi asked Claude to build the sim and game logic | 13:46 |
 | 18 | **Result-forgery mitigation, not a fix.** `submitMatches` / `submitResult` now take the canonical replay JSON. The contract checks `keccak256(replay) == replayHash`, lets each hash be claimed once across all wallets, rate-limits results to one per `minMatchSeconds` (30 s default, owner-tunable 0 to 600, no burst for new accounts, bank capped at 20), and emits `ReplayPublished` so anyone can re-run it with `verifyReplay` (`src/sim/verify.ts`). The replay now includes the player wallet (REPLAY_VERSION 2). Results are still self-reported and **not trustless**: a wallet can still claim one fake win per 30 s. Say so in the pitch. | Review of 15 Dec found free, unlimited fake wins | 14:10 |
 | 19 | Git rule from Yoshi: work on `features/<name>` branches, commit and push after every task, never one big push at the end. | Yoshi's standing instruction | 14:12 |
+| 20 | **No direct hero sales.** Heroes come only from earned chests. Mainnet account fee is **1 KUB or 0.5 USDT**, paid once. Hero shop prices are deployed as 0, so `buyHero` reverts with HeroUnavailable and the Shop page is cut. Chest reserve 1 KUB. This changes decision 14 and the Shop row of the spec. | Yoshi's call | 14:30 |
+| 21 | **Paid chests are in, reversing decision 14 and the 'paid random chests' rejection.** The Shop page sells chests at **0.5 KUB or 0.25 USDT** (`buyChest`, max 5 stored); hero shop prices stay 0; the Auction trades heroes between players only. The UI must show the odds (60/28/10/2). Entropy reserve raised to 2 KUB. **Risk:** a paid random reward is a loot box and may carry gambling risk in Thailand. Ask the organizers before the demo. | Yoshi's call, confirmed 14:40 | 14:40 |
+| 22 | **Renamed to Brass Hours Duel and re-themed to the Brass Hours art direction** ([THEME.md](../THEME.md)): clockwork city, brass and amber. Energy chili is now **steam**, the stall is the **Clocktower**, the 12 heroes, 4 arenas, scripted decks and bots are renamed (same ids, stats and traits, so replay hashes do not change). Contract `NightMarket` is now `BrassHours`, ABI `brassHoursAbi`, local storage keys `bhd.*`, env `BRASS_HOURS_OWNER`. Earlier rows keep the old names as history. Resolves the open art-direction question. | Yoshi's call | 15:00 |
 
 ## Rejected
 | Option | Why |
@@ -33,7 +36,7 @@
 | Plain Canvas with no library | Would need hand-written scenes and collision |
 | Battle royale with pay-per-kill payouts | Real-money wager risk and needs realtime multiplayer |
 | Refundable deposit held by the contract | Custody of player funds, extra attack surface and legal risk |
-| Paid random chests | Loot-box and gambling risk, rules unverified |
+| ~~Paid random chests~~ | Reversed by decision 21 |
 | Real-time PVP in the MVP | Needs a relay server, matchmaking and sync (2 to 3 extra hours) |
 | Vercel serverless battle verifier (re-runs a replay and signs the result) | Deferred, not rejected forever. It is a backend, so it is out for this phase. Results stay trust-based with a public replay hash. Could be added later to stop score cheating. |
 | Spin Siege, Ghost Royale, Fort Siege, Dive or Bank, Durian Drop and others | Not chosen. Kept in [idea-options.md](idea-options.md) |

@@ -3,7 +3,7 @@
 Read `docs/event-requirements.md`, `docs/project-constraints.md` and `docs/decision-log.md` before changing anything. Official rules live in the first file, and team choices live in the other two. Don't mix them up.
 
 ## Current phase
-The concept is chosen: **Night Market Duel**. Build from [docs/game-spec.md](docs/game-spec.md). **Do not write application code** until `docs/decision-log.md` records the "implementation start" decision. Other ideas are in `docs/idea-options.md` and are not approved.
+The concept is chosen: **Brass Hours Duel**. Build from [docs/game-spec.md](docs/game-spec.md). **Do not write application code** until `docs/decision-log.md` records the "implementation start" decision. Other ideas are in `docs/idea-options.md` and are not approved.
 
 ## Hard rules (from event requirements, do not break)
 - Target **KUB Mainnet**: chain id `96`, RPC `https://rpc.bitkubchain.io` (fallback `https://rpc.kubchain.io`). Testnet `25925` (`https://rpc-testnet.bitkubchain.io`) is for development only.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalReplay, parseReplay } from './hash';
 import { HEROES, STARTER_DECK } from './heroes';
 import { SCRIPTED_DECKS } from './decks';
-import { MATCH_TICKS, STALL_HP, createMatch, runMatch, step } from './sim';
+import { MATCH_TICKS, TOWER_HP, createMatch, runMatch, step } from './sim';
 import { botMatch } from './testkit';
 import { getState, playCard, result, startMatch, tick } from './index';
 import type { MatchConfig } from './types';
@@ -57,11 +57,11 @@ describe('determinism', () => {
 });
 
 describe('rules', () => {
-  it('chili starts at 5 and caps at 10', () => {
+  it('steam starts at 5 and caps at 10', () => {
     const s = createMatch(cfg());
-    expect(s.sides[0].chili).toBe(5);
+    expect(s.sides[0].steam).toBe(5);
     for (let i = 0; i < 400; i++) step(s);
-    expect(s.sides[0].chili).toBe(10);
+    expect(s.sides[0].steam).toBe(10);
   });
   it('hand has 4 cards and playing draws the next', () => {
     const m = startMatch(cfg());
@@ -71,7 +71,7 @@ describe('rules', () => {
     expect(playCard(m, cheap, 1)).toEqual({ ok: true });
     const after = getState(m).player;
     expect(after.hand).toHaveLength(4);
-    expect(after.chili).toBe(5 - HEROES[cheap].cost);
+    expect(after.steam).toBe(5 - HEROES[cheap].cost);
     expect(getState(m).units.filter((u) => u.side === 0)).toHaveLength(1);
   });
   it('refuses cards not in hand or too expensive', () => {
@@ -82,7 +82,7 @@ describe('rules', () => {
   it('an idle player loses to the AI', () => {
     const r = runMatch(cfg({ opponent: { deckId: 2 } }), []);
     expect(r.won).toBe(false);
-    expect(r.stallHp[0]).toBeLessThan(STALL_HP);
+    expect(r.towerHp[0]).toBeLessThan(TOWER_HP);
   });
   it('ends by time at 120 s with a winner', () => {
     const m = startMatch(cfg({ seed: 5 }));
@@ -97,14 +97,14 @@ describe('traits', () => {
   // Put one unit of each side in lane 0 and let them fight.
   function duel(a: number, b: number, ticks = 400) {
     const s = createMatch(cfg({ deck: [a, a, a, a, a, a, a, a], opponent: { deck: [b, b, b, b, b, b, b, b] }, aiLevel: 0 }));
-    s.sides[0].chili = 10;
-    // Disable the AI by giving it no chili income: place the enemy manually.
+    s.sides[0].steam = 10;
+    // Disable the AI by giving it no steam income: place the enemy manually.
     const events: string[] = [];
     s.units.push({ uid: 999, side: 1, heroId: b, lane: 0, pos: 50, hp: HEROES[b].hp, maxHp: HEROES[b].hp, cooldown: 0, stunned: 0, shield: HEROES[b].trait === 'shield', charged: HEROES[b].trait === 'charge' });
     s.units.push({ uid: 998, side: 0, heroId: a, lane: 0, pos: 40, hp: HEROES[a].hp, maxHp: HEROES[a].hp, cooldown: 0, stunned: 0, shield: HEROES[a].trait === 'shield', charged: HEROES[a].trait === 'charge' });
     for (let i = 0; i < ticks; i++) {
-      s.sides[1].chili = 0;
-      s.sides[0].chili = 0;
+      s.sides[1].steam = 0;
+      s.sides[0].steam = 0;
       step(s);
       for (const e of s.events) events.push(e.t);
       s.events.length = 0;

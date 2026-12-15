@@ -3,7 +3,7 @@
 //   const m = startMatch({ deck, opponent: { deckId: 0 } });
 //   // in Phaser update(time, delta):  const events = update(m, delta);
 //   playCard(m, heroId, lane);      // on tap
-//   getState(m);                    // draw units, hand, chili, stall HP
+//   getState(m);                    // draw units, hand, steam, tower HP
 //   result(m);                      // non-null once the match is over
 //
 import { HEROES } from './heroes';
@@ -17,14 +17,14 @@ import {
   matchResult,
   playerPlay,
   step,
-  CHILI_TICKS,
+  STEAM_TICKS,
 } from './sim';
 import type { Lane, MatchConfig, MatchResult, MatchState, Opponent, SimEvent, Unit } from './types';
 
 export * from './types';
 export { HEROES, STARTER_DECK, STARTER_HEROES, RARITY_ODDS, hero } from './heroes';
 export { SCRIPTED_DECKS, BOT_DEFENSES, ARENAS, arenaFor, deckForArena, scriptedDeck } from './decks';
-export { runMatch, validateDeck, TICK_RATE, MATCH_TICKS, MATCH_SECONDS, STALL_HP, MAX_CHILI, LANE_LENGTH, DECK_SIZE, HAND_SIZE } from './sim';
+export { runMatch, validateDeck, TICK_RATE, MATCH_TICKS, MATCH_SECONDS, TOWER_HP, MAX_STEAM, LANE_LENGTH, DECK_SIZE, HAND_SIZE } from './sim';
 export { replayHash, canonicalReplay, parseReplay } from './hash';
 export { verifyReplay } from './verify';
 
@@ -86,7 +86,7 @@ export function update(m: Match, deltaMs: number): SimEvent[] {
 
 export interface UnitView extends Readonly<Unit> {
   name: string;
-  /** 0 at the player's stall (bottom), 1 at the enemy stall (top). */
+  /** 0 at the player's tower (bottom), 1 at the enemy tower (top). */
   progress: number;
 }
 
@@ -94,8 +94,8 @@ export interface MatchView {
   tick: number;
   timeLeft: number; // seconds
   over: boolean;
-  player: { stallHp: number; chili: number; chiliFrac: number; hand: number[]; next: number };
-  enemy: { stallHp: number; chili: number; handSize: number };
+  player: { towerHp: number; steam: number; steamFrac: number; hand: number[]; next: number };
+  enemy: { towerHp: number; steam: number; handSize: number };
   units: UnitView[];
 }
 
@@ -108,13 +108,13 @@ export function getState(m: Match): MatchView {
     timeLeft: Math.max(0, (MATCH_TICKS - s.tick) / TICK_RATE),
     over: s.over,
     player: {
-      stallHp: p.stallHp,
-      chili: p.chili,
-      chiliFrac: p.chiliProgress / CHILI_TICKS,
+      towerHp: p.towerHp,
+      steam: p.steam,
+      steamFrac: p.steamProgress / STEAM_TICKS,
       hand: [...p.hand],
       next: p.queue[0],
     },
-    enemy: { stallHp: e.stallHp, chili: e.chili, handSize: e.hand.length },
+    enemy: { towerHp: e.towerHp, steam: e.steam, handSize: e.hand.length },
     units: s.units.map((u) => ({ ...u, name: HEROES[u.heroId].name, progress: u.pos / 100 })),
   };
 }

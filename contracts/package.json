@@ -1,5 +1,5 @@
 {
-  "name": "night-market-contracts",
+  "name": "brass-hours-contracts",
   "private": true,
   "scripts": {
     "compile": "hardhat compile",

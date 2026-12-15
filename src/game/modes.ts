@@ -37,7 +37,7 @@ export interface Outcome {
 
 // ---- starting matches ----
 
-/** Free practice: starter deck by default, an Alley deck, no wallet, nothing saved. */
+/** Free practice: starter deck by default, an Gear Alley deck, no wallet, nothing saved. */
 export function startPractice(deck: number[] = [...STARTER_DECK], arena = 0, seed = newSeed()): Session {
   const opp = deckForArena(arena, seed);
   return { mode: 'practice', match: startMatch({ deck, opponent: { deckId: opp.id }, seed }), opponentName: opp.name, opponentAddress: ZERO_ADDRESS };
@@ -168,13 +168,13 @@ export class ResultQueue {
   private bad: RejectedResult[] = [];
   private inflight: Promise<Address | null> | null = null;
   private wallet: string | null = null;
-  constructor(private storageKey = 'nmd.pendingResults') {
+  constructor(private storageKey = 'bhd.pendingResults') {
     this.items = this.load(storageKey) ?? [];
     this.bad = this.load(storageKey + '.rejected') ?? [];
   }
   /** Queue for one wallet, so results never get submitted from another account. */
   static forWallet(address: Address): ResultQueue {
-    const q = new ResultQueue(`nmd.pending.${address.toLowerCase()}`);
+    const q = new ResultQueue(`bhd.pending.${address.toLowerCase()}`);
     q.wallet = address.toLowerCase();
     return q;
   }
