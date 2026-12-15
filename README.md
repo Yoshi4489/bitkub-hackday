@@ -2,7 +2,7 @@
 
 A lightweight 2D browser game for casual players. You play off-chain, then save your score to an on-chain leaderboard on **KUB Mainnet**. Built in one day with AI for the AI Arcade hackathon (15 Dec 2026, Bangkok).
 
-> Status: planning. The concept is **Night Market Duel**, a 2D lane card battler with PVE and async PVP, accounts, ranked ladder, chests, shop and auction. No code exists yet.
+> Status: planning. The concept is **Night Market Duel**, a 2D lane card battler with PVE and async PVP, accounts, ranked ladder, chests, shop and auction. The app scaffold is on branch `korn-ui`: run `npm install`, then `npm run dev`.
 >
 > Read [docs/game-spec.md](docs/game-spec.md) for the full design, and [docs/idea-options.md](docs/idea-options.md) for the other ideas we discussed.
 

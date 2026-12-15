@@ -17,7 +17,7 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 ## Tasks
 ### Now (all)
 - [ ] Yoshi confirms the still-proposed owners in docs/project-structure.md (video, cover, form text, final submission)
-- [ ] Record the "implementation start" decision in docs/decision-log.md
+- [x] Record the "implementation start" decision in docs/decision-log.md (decision 17)
 
 ### Yoshi: game system
 - [ ] `src/sim/`: PVE and async PVP match logic: 3 lanes, chili, 12 heroes, tower HP, win rule, scripted AI, replay hash, Node tests
@@ -29,10 +29,14 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 - [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
 
 ### Korn: UI/UX
-- [ ] Vite + TS + Phaser 3 scaffold, scene shells, **Vercel deploy (confirmed)** linked to `main`
-- [ ] Battle scene on top of `sim/`, touch controls, mobile layout
-- [ ] **Named by Yoshi:** Shop, chest system (earned chests, opening animation), Lobby
-- [ ] Proposed: Team, Create account, Result scenes
+- [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
+- [ ] **Vercel deploy (confirmed)** linked to `main`, after `korn-ui` is merged
+- [x] Battle scene with touch controls and portrait layout, on a placeholder sim (`src/scenes/sim-placeholder.ts`)
+- [ ] Swap the placeholder for Yoshi's `src/sim/` when it lands (one import in `Battle.ts`)
+- [x] **Named by Yoshi:** Shop, chest system (earned chests, opening animation), Lobby, against a mock chain (`src/store/chain-stub.ts`)
+- [x] Proposed: Team, Create account, Result scenes, PVP opponent picker
+- [ ] Swap `chain-stub.ts` for the real `src/chain/` and `wallet.ts` (Yoshi, Frong)
+- [ ] Load Frong's sprites in `Boot.ts` as `hero_<id>`
 - [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
 

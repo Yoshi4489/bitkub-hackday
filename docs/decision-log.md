@@ -19,6 +19,7 @@
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 | 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
 | 16 | Roles: **Yoshi** game system (PVP, PVE, auction), **Korn** UI/UX (Shop, chest system, Lobby), **Frong** graphics and modeling (characters, towers, map). Frong owns art direction, so the Brass Hours art library can become the game's look. Confirmed at 13:42: Vercel deploy Korn; KUB, USDT and Developer Center Frong; wallet connect in the app Frong; smart contracts and mainnet deploy Yoshi; sound Frong. Still proposed: video, cover and screenshots, pitch script and form text, final submission. | Yoshi's assignment | 13:39, refined 13:41 and 13:42 |
+| 17 | **Implementation start.** Application code may now be written. Korn starts with the Vite + Phaser scaffold, scene shells and a Battle scene on a placeholder sim (branch `korn-ui`). | Concept and roles are set, and the 13:30 build milestone is due | 15 Dec, confirmed in Korn's session |
 
 ## Rejected
 | Option | Why |
@@ -48,4 +49,3 @@
 | Pitch length and Q&A format | Ask organizers |
 | How the +500 booster fits under the 1,500 cap | Ask organizers |
 | Must the player's own wallet send the game tx? | Ask a mentor |
-| Implementation start (AGENTS.md says no application code until this is recorded here) | Team approval, concept is now chosen |
