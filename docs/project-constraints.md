@@ -15,9 +15,9 @@ These are team choices, not event rules. Event rules are in [event-requirements.
 ## Team (3 people, all can code)
 | Role | Owns |
 | --- | --- |
-| Yoshi: Game system | Sim and rules, replay hash, contracts, tests, deploy scripts, mainnet deploy, `chain/` helpers |
-| Korn: UI/UX | Scenes, UI, mobile layout, Vercel deploy, wallet connect flow, pitch script and form text |
-| Frong: Graphics and modeling | Sprites, UI art, arenas, audio, art direction, cover image, screenshots, demo video |
+| Yoshi: Game system | PVE and PVP logic (sim, replay hash), auction. Proposed: contracts, tests, deploy scripts, mainnet deploy, `chain/` helpers |
+| Korn: UI/UX | Shop, chest system, Lobby. Proposed: Battle, Team, Create account, Result and Auction screens, mobile layout, Vercel deploy, wallet connect flow, pitch script and form text |
+| Frong: Graphics and modeling | Characters, towers, map. Proposed: UI art, audio, art direction, cover image, screenshots, demo video |
 
 Roles were set by Yoshi on 15 Dec. The ownership of wallet and funding setup, the video, the form and the final submission is proposed in [project-structure.md](project-structure.md) and awaits Yoshi's confirmation.
 

@@ -1,6 +1,6 @@
 # Project structure
 
-Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. Owners for work not covered by those roles are proposed in the table below and need Yoshi's confirmation.
+Layout for Night Market Duel, matched to [game-spec.md](game-spec.md). This is a plan, not scaffolding: no application code is written until the decision log records "implementation start". Owners: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. Items Yoshi named are marked as such. Owners for everything else are proposed in the table below and need Yoshi's confirmation.
 
 ## Folder tree
 
@@ -64,15 +64,23 @@ bitkub-hackday/
 
 ## Who owns what
 
-| Work | Owner | Note |
+| Work | Owner | Status |
 | --- | --- | --- |
-| Sim, replay hash, contracts, tests, deploy scripts, mainnet deploy, `chain/` helpers | Yoshi (game system) | Confirmed role |
-| All scenes, `ui/`, mobile layout, Vercel deploy, wallet connect flow (`wallet.ts`) | Korn (UI/UX) | Confirmed role. The wallet flow is proposed |
-| Sprites, UI art, arenas, audio, art direction | Frong (graphics) | Confirmed role. Art direction (Brass Hours or night market) is Frong's call |
-| Wallets, KUB and USDT funding, Developer Center registration, questions to organizers | Frong, early | **Proposed, needs Yoshi's confirmation.** Yoshi is already the heaviest role. Alternative: Yoshi |
-| Cover image, screenshots, demo video | Frong | **Proposed** |
-| Pitch script, submission form text and rehearsal | Korn | **Proposed** |
+| PVE and async PVP match logic (`src/sim/`, replay hash), auction (`Market.sol`) | Yoshi (game system) | Named by Yoshi |
+| Shop, chest system (gacha), Lobby | Korn (UI/UX) | Named by Yoshi |
+| Characters, towers, map (modeling) | Frong (graphics) | Named by Yoshi |
+| Contracts for accounts, ranked results and chests, tests, deploy scripts, mainnet deploy, `chain/` helpers | Yoshi | **Proposed**, needs confirmation |
+| Battle scene, Team, Create account and Result scenes, Auction screen, wallet connect flow, mobile layout, Vercel deploy | Korn | **Proposed**, needs confirmation |
+| UI art, sound, cover image, screenshots, demo video | Frong | **Proposed** |
+| Wallets, KUB and USDT funding, Developer Center registration, questions to organizers | Frong, early | **Proposed.** Yoshi is the heaviest role. Alternative: Yoshi |
+| Pitch script, submission form text, rehearsal | Korn | **Proposed** |
 | Final submission and the mainnet game transaction hash | Yoshi | **Proposed** |
+
+**Notes on the named items**
+
+- **Gacha:** the spec's chests are *earned* by ranked wins and never sold. A paid random gacha is a loot box with gambling risk in Thailand, so the chest system stays earn-only unless the team decides otherwise after asking the organizers.
+- **Modeling:** the game is 2D. 3D models (such as the Blender library in `Art/`) are fine as a source, but they must be rendered to 2D sprites and background images before they go in `public/assets/`.
+- **Towers and map:** each side has a tower at the end of the three lanes (the night-market stall in the spec), and the map is the arena background and lane layout. Frong provides tower sprites with a few damage states and 4 arena maps.
 
 ## Boundaries that keep three people from colliding
 

@@ -18,7 +18,7 @@
 | 13 | Pages: Team setup, Lobby, Shop, Auction (priority: Team and Lobby must, Shop should, Auction stretch) | Yoshi's page list; scope cut for the timeline | 13:26 |
 | 14 | Chests are earned by ranked wins, never sold. Shop sells specific heroes at fixed prices. | Avoids loot-box and gambling risk | proposed 13:22 |
 | 15 | **No backend for this phase.** Frontend only (Vite + Phaser on Vercel). The contract holds accounts, trophies, chests, defense decks and heroes. PVP is async through on-chain defense decks. | Yoshi's call: keep it simple, nothing to host or secure beyond the static site | 13:33 |
-| 16 | Roles: **Yoshi** game system, **Korn** UI/UX, **Frong** graphics and modeling. Frong owns art direction, so the Brass Hours art library can become the game's look. | Yoshi's assignment | 13:39 |
+| 16 | Roles: **Yoshi** game system (PVP, PVE, auction), **Korn** UI/UX (Shop, chest system, Lobby), **Frong** graphics and modeling (characters, towers, map). Frong owns art direction, so the Brass Hours art library can become the game's look. Owners for everything else are proposed and pending Yoshi's confirmation. | Yoshi's assignment | 13:39, refined 13:41 |
 
 ## Rejected
 | Option | Why |

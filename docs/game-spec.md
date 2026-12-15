@@ -93,7 +93,7 @@ Both modes use the same deterministic sim and the same decks. PVE means a script
 
 ## How a match works
 
-- **Board:** 3 lanes. Each side has a stall at its end with 1,000 HP.
+- **Board:** 3 lanes. Each side has a **tower** (the night-market stall) at its end with 1,000 HP.
 - **Time:** 120 seconds. At the end, the side with more stall HP wins. A tie counts as a loss.
 - **Chili:** you start with 5, the maximum is 10, and you gain 1 every 1.4 seconds.
 - **Deck:** 8 heroes. You see 4 in hand. Playing one draws the next from the queue.
@@ -236,8 +236,8 @@ For PVP, the opponent is a saved 8-hero deck instead of a scripted deck id: `run
 | Time | Yoshi: game system | Korn: UI/UX | Frong: graphics |
 | --- | --- | --- | --- |
 | 13:30 | Sim core: lanes, movement, attacks, stall HP, win rule, a Node test. Hardhat 2 project, both contracts compile with istanbul | Vite and Phaser scaffold, scene shells (Boot, Lobby, Team, Create account), Vercel deploy of a placeholder | **First (proposed):** wallets, KUB, USDT, Developer Center. Then art direction and hero silhouettes |
-| 14:15 | Testnet deploy, test with MetaMask. Sim exposes `runMatch` | Battle scene on placeholder shapes, tap to play a card, mobile layout | 12 hero sprites at low resolution, card frames |
-| 15:00 | Scripted opponent, six traits, `chain/` helpers, create account and submit matches | Wallet connect flow, wire Lobby, Create account and Result to `chain/` | UI art: buttons, chili bar, chest, 4 arena backgrounds, sound effects |
+| 14:15 | Testnet deploy, test with MetaMask. Sim exposes `runMatch` | Battle scene on placeholder shapes, tap to play a card, mobile layout | 12 hero sprites at low resolution, tower sprites, map layout |
+| 15:00 | Scripted opponent, six traits, `chain/` helpers, create account and submit matches | Wallet connect flow, wire Lobby, Create account and Result to `chain/` | UI art: buttons, chili bar, chest, 4 map backgrounds, sound effects |
 | 15:30 | Chest roll (Plan A or B), mainnet deploy, one real tx | Test on a phone with KUB Wallet, polish pass | Final art pass, cover image, screenshots |
 | 16:30 | **Freeze**, final submission form | **Freeze**, pitch script and rehearsal | **Freeze**, edit the demo video |
 | 17:40 | Submissions close |  |  |
