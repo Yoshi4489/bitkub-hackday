@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { C, MUTED, W, button, fadeIn, fadeTo, header, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
+import { C, MUTED, TEXT, H, W, button, fadeIn, fadeTo, header, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
 import { connectPlayer, disconnectPlayer, player, readLeaders, refreshPlayer, saveRankedResults, walletQueue } from '../store/player';
 import { arenaFor, session, shortAddr } from '../store/session';
 import type { Mode } from '../game/modes';
@@ -9,11 +9,13 @@ export class Lobby extends Phaser.Scene {
   private leaderState: 'loading' | 'error' | 'ready' = 'loading';
   private entry = 0;
   private notice = '';
+  private picking = false;
   constructor() { super('Lobby'); }
 
   create(data?: { toast?: string }) {
     fadeIn(this);
     this.notice = data?.toast ?? '';
+    this.picking = false;
     this.leaders = [];
     this.leaderState = 'loading';
     this.entry++;
@@ -38,6 +40,7 @@ export class Lobby extends Phaser.Scene {
   }
 
   private render() {
+    this.tweens.killAll();
     this.children.removeAll(true);
     header(this, 'Brass Hours Duel', 'Lane duel on KUB Chain');
     label(this, 266, 155, player.address ? `Wallet ${shortAddr(player.address)}` : 'Practice needs no wallet', 24, MUTED, 450);
@@ -46,36 +49,70 @@ export class Lobby extends Phaser.Scene {
       else void this.connect();
     }, { w: 205, h: 62, size: 25, color: C.panelLight, enabled: !player.busy });
 
-    this.add.rectangle(W / 2, 270, W - 60, 148, C.panel).setStrokeStyle(2, C.panelLight);
+    this.add.rectangle(W / 2, 262, W - 60, 130, C.panel).setStrokeStyle(2, C.panelLight);
     const account = player.account;
     if (account?.hasAccount) {
-      label(this, W / 2, 235, `${account.trophies} trophies  ·  ${arenaFor(account.trophies)}`, 32);
-      button(this, W / 2, 300, `Chests · ${account.chests}/${player.maxChests}`, () => this.scene.start('Shop'), { w: 360, h: 58, size: 23, enabled: !player.busy });
+      label(this, W / 2, 232, `${account.trophies} trophies  ·  ${arenaFor(account.trophies)}`, 32);
+      button(this, W / 2, 292, `Chests · ${account.chests}/${player.maxChests}`, () => this.scene.start('Shop'), { w: 360, h: 56, size: 23, enabled: !player.busy });
     } else {
-      label(this, W / 2, 250, player.loading ? 'Checking your account…' : 'Practice with the six starter heroes', 28);
-      label(this, W / 2, 296, player.error || 'Create an account to climb the ladder', 22, MUTED);
+      label(this, W / 2, 240, player.loading ? 'Checking your account…' : 'Practice with the six starter heroes', 28);
+      label(this, W / 2, 285, player.error || 'Create an account to climb the ladder', 22, MUTED);
     }
 
-    button(this, W / 2, 408, 'Practice (free)', () => this.play('practice'), { w: 560, color: C.good, enabled: !player.busy });
-    button(this, W / 2, 500, 'Ranked vs AI', () => this.play('pve'), { w: 560, enabled: !player.busy && !player.loading });
-    button(this, W / 2, 592, 'Ranked PVP', () => this.play('pvp'), { w: 560, enabled: !player.busy && !player.loading });
+    const play = button(this, W / 2, 430, 'PLAY', () => { this.picking = true; this.render(); }, { w: 600, h: 150, size: 64, color: C.good, enabled: !player.busy });
+    if (!player.busy) this.tweens.add({ targets: play, scale: 1.03, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const address = player.address;
     const pending = address ? walletQueue(address).pending.length : 0;
-    if (pending && address) button(this, W / 2, 679, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
-      { w: 510, h: 64, size: 24, enabled: Boolean(account?.hasAccount) && !player.busy });
-    if (this.notice) label(this, W / 2, 729, this.notice, 21, '#edbe73');
-    label(this, W / 2, 777, 'Top 10', 29);
+    if (pending && address) button(this, W / 2, 545, `Save ${pending} ranked result${pending === 1 ? '' : 's'}`, () => this.save(address),
+      { w: 510, h: 60, size: 24, enabled: Boolean(account?.hasAccount) && !player.busy });
+    if (this.notice) label(this, W / 2, 603, this.notice, 21, '#edbe73');
+    this.leaderboard(pending ? 640 : 590);
+    tabBar(this, 'Lobby');
+    if (this.picking) this.modeDialog();
+  }
+
+  private leaderboard(top: number) {
+    const h = 1150 - top;
+    this.add.rectangle(W / 2, top + h / 2, W - 60, h, C.panel).setStrokeStyle(3, C.brass);
+    label(this, W / 2, top + 36, 'LEADERBOARD', 30, '#edbe73');
+    label(this, W / 2, top + 72, 'Top 10 by trophies', 20, MUTED);
+    const medal = [0xffd37a, 0xcfd8dc, 0xcd7f32];
+    const rowH = Math.min(50, (h - 130) / 10);
     this.leaders.forEach(({ player: address, trophies }, i) => {
       const mine = address.toLowerCase() === player.address?.toLowerCase();
-      const y = 817 + i * 31;
-      label(this, 140, y, `${i + 1}. ${shortAddr(address)}${mine ? ' (you)' : ''}`, 21, mine ? '#edbe73' : MUTED).setOrigin(0, 0.5);
-      label(this, 580, y, String(trophies), 21, MUTED).setOrigin(1, 0.5);
+      const y = top + 125 + i * rowH;
+      if (mine) this.add.rectangle(W / 2, y, W - 90, rowH - 4, C.accent, 0.35).setStrokeStyle(2, C.accent);
+      else if (i % 2 === 0) this.add.rectangle(W / 2, y, W - 90, rowH - 4, C.panelLight, 0.35);
+      this.add.circle(86, y, 17, medal[i] ?? C.disabled).setStrokeStyle(2, 0x000000, 0.35);
+      label(this, 86, y, String(i + 1), 20, i < 3 ? '#16161a' : TEXT);
+      label(this, 122, y, `${shortAddr(address)}${mine ? '  (you)' : ''}`, 23, mine ? '#ffffff' : TEXT).setOrigin(0, 0.5);
+      label(this, 628, y, `${trophies}`, 24, '#edbe73').setOrigin(1, 0.5);
     });
-    if (this.leaderState === 'error') button(this, W / 2, 842, 'Retry leaderboard', () => {
+    const mid = top + h / 2 + 40;
+    if (this.leaderState === 'error') button(this, W / 2, mid, 'Retry leaderboard', () => {
       this.leaderState = 'loading'; this.render(); void this.loadLeaders();
     }, { w: 340, h: 60, size: 24 });
-    else if (!this.leaders.length) label(this, W / 2, 826, this.leaderState === 'loading' ? 'Loading…' : 'No ranked players yet', 22, MUTED);
-    tabBar(this, 'Lobby');
+    else if (!this.leaders.length) label(this, W / 2, mid, this.leaderState === 'loading' ? 'Loading…' : 'No ranked players yet', 24, MUTED);
+  }
+
+  private modeDialog() {
+    const D = 1000;
+    const close = () => { this.picking = false; this.render(); };
+    this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.75).setDepth(D).setInteractive().on('pointerup', close);
+    this.add.rectangle(W / 2, 640, W - 70, 700, C.panel).setStrokeStyle(4, C.brass).setDepth(D + 1).setInteractive();
+    label(this, W / 2, 335, 'CHOOSE MODE', 40, '#edbe73').setDepth(D + 2);
+    const ranked = !player.busy && !player.loading;
+    const modes: [Mode, string, string, number, boolean][] = [
+      ['practice', 'Practice', 'Free · no wallet · no rewards', C.good, !player.busy],
+      ['pve', 'Ranked vs AI', 'Earn trophies and chests', C.accent, ranked],
+      ['pvp', 'Ranked PvP', 'Face another player\'s deck', C.accent, ranked],
+    ];
+    modes.forEach(([mode, name, desc, color, enabled], i) => {
+      const y = 450 + i * 130;
+      button(this, W / 2, y - 12, name, () => { this.picking = false; void this.play(mode); }, { w: 560, h: 96, size: 36, color, enabled }).setDepth(D + 2);
+      label(this, W / 2, y + 52, desc, 21, MUTED).setDepth(D + 2);
+    });
+    button(this, W / 2, 900, 'Cancel', close, { w: 300, h: 64, size: 26, color: C.panelLight }).setDepth(D + 2);
   }
 
   private async connect() {
