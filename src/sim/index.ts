@@ -22,6 +22,7 @@ import {
 import type { Lane, Placement, MatchConfig, MatchResult, MatchState, Opponent, SimEvent, Unit } from './types';
 
 export * from './types';
+export { ULTIMATES } from './ultimates';
 export { HEROES, STARTER_DECK, STARTER_HEROES, RARITY_ODDS, hero } from './heroes';
 export { SCRIPTED_DECKS, BOT_DEFENSES, ARENAS, arenaFor, deckForArena, scriptedDeck } from './decks';
 export { runMatch, validateDeck, TICK_RATE, MATCH_TICKS, MATCH_SECONDS, TOWER_HP, MAX_STEAM, LANE_LENGTH, DECK_SIZE, HAND_SIZE } from './sim';

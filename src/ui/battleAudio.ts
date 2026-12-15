@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 
-type Cue = 'pick' | 'drop' | 'hit' | 'shot' | 'step' | 'heal' | 'tower' | 'win' | 'loss' | 'deny';
+type Cue = 'pick' | 'drop' | 'hit' | 'shot' | 'step' | 'heal' | 'tower' | 'win' | 'loss' | 'deny' | 'ultimate';
 
 /** One shared Phaser audio context. Every voice is synthesized and self-terminating. */
 export class BattleAudio {
@@ -46,6 +46,11 @@ export class BattleAudio {
     this.last.set(cue, now);
     const root = 220 * 2 ** ([0, -5, 7, 12, -2, 3, -7, 10, 5, -4, 8, -9][id] / 12);
     switch (cue) {
+      case 'ultimate':
+        this.tone(root/2, 2, .47, .085, 0, 'triangle');
+        [1,1.5,2,3].forEach((m,i) => this.tone(root*m,1.01,.52,.054,.075*i));
+        this.tone(182,.23,.5,.19,.52,'triangle');
+        this.tone(root*4,.97,.53,.04,.52); break;
       case 'pick':
         this.tone(root * 2, 1.02, .14, .065);
         this.tone(root * 3, 1, .24, .05, .052); break;

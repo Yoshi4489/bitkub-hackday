@@ -43,9 +43,15 @@ uniform vec4 view; // yaw cos/sin, pitch cos/sin
 uniform vec3 pan;
 uniform vec4 model; // translation and scale
 uniform vec3 orientation;
+uniform int surface;
 out vec3 color;
 out vec3 world;
 void main(){
+  if(surface==2) {
+    gl_Position = vec4(gl_VertexID==1 ? 3. : -1.,gl_VertexID==2 ? 3. : -1.,0.,1.);
+    color = world = vec3(0.);
+    return;
+  }
   vec3 local = (joints[int(bone)] * vec4(position * orientation.z, 1.)).xyz;
   local.xz = mat2(orientation.x,orientation.y,-orientation.y,orientation.x)*local.xz;
   world = local * model.w + model.xyz;
@@ -57,6 +63,7 @@ void main(){
 }`;
 const fragment = `#version 300 es
 precision highp float;
+precision highp int;
 in vec3 color;
 in vec3 world;
 uniform int surface;
@@ -66,8 +73,44 @@ uniform vec3 team;
 uniform vec3 actors[24];
 uniform vec3 tint;
 uniform int count;
+uniform vec3 aura;
+uniform float phase;
 out vec4 outColor;
+float stroke(float d, float width) {
+  return 1.-smoothstep(width,width+1.4,abs(d));
+}
+// A brass escapement, concentric dials and streaks racing out of the vanishing point.
+vec3 clockwork(){
+  float t = phase;
+  float pulse = exp(-pow(abs(t-.57)*10.,2.));
+  vec2 p = gl_FragCoord.xy-vec2(360.,525.);
+  p *= 1.08-.13*t-.16*pulse;
+  float r = length(p);
+  float a = atan(p.y,p.x);
+  float rays = sin(a*56.+t*2.)*.4 + cos(a*21.-t)*.6;
+  float glow = exp(-abs(r-216.)*.008);
+  vec3 gold = vec3(1.,.69,.29);
+  vec3 col = vec3(.024,.028,.068)+aura*(.18+.11*rays+.22*pulse)*glow;
+  col += aura*(.64+.16*rays)*exp(-r*r/47000.);
+  float dial = a+t*.67;
+  float ticks = stroke(sin(30.*dial)*r/30.,1.)*stroke(r-265.,9.);
+  float hours = stroke(sin(6.*dial)*r/6.,3.)*stroke(r-255.,19.);
+  float rim = stroke(r-280.,1.8)+stroke(r-286.,.4)+stroke(r-230.,.7);
+  float teeth = smoothstep(.12,.16,sin(36.*a-13.*t))*stroke(r-326.,12.);
+  col += gold*(.83*ticks+hours+.78*rim+.23*teeth+.29*stroke(r-309.,5.));
+  col += aura*(.9*stroke(r-221.,1.6)+.47*exp(-abs(r-221.)*.065));
+  float k = floor((a+3.15)*27.);
+  float rand = fract(sin(k*341.13)*498.4);
+  float ray = stroke((fract((a+3.15)*27.)-.5)*r/27.,.5);
+  col += mix(aura,gold,rand)*ray*stroke(r-200.-400.*fract(rand-t*(1.+rand)),36.+74.*pulse);
+  col += aura*exp(-abs(p.y-.29*p.x)*.037)*(.52+pulse);
+  return col*(1.-smoothstep(330.,560.,r)*.87);
+}
 void main(){
+  if(surface==2) {
+    outColor = vec4(clockwork(),1.);
+    return;
+  }
   vec3 normal = normalize(cross(dFdx(world),dFdy(world)));
   vec3 eye = vec3(view.y*view.z,view.w,view.x*view.z);
   if(dot(normal,eye)<0.) normal *= -1.;
@@ -96,7 +139,10 @@ void main(){
   } else {
     lit += vec3(1.,.8,.46)*spec*.36 + rim*team*.41;
     if(color.r>.94 && color.g<.67) lit = max(lit, color*1.3);
-    lit *= .78+.26*smoothstep(0.,40.,world.y);
+    if(surface==3) {
+      lit += aura*(rim*.8+.28*max(-normal.x,0.)) + vec3(1.,.82,.56)*spec*.5;
+      lit += aura*.3*exp(-abs(phase-.57)*20.);
+    } else lit *= .78+.26*smoothstep(0.,40.,world.y);
   }
   outColor = vec4(mix(lit,vec3(1.,.34,.19),hit),1.);
 }`;
@@ -235,6 +281,41 @@ export class Arena3D {
     gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
   }
 
+  private pose(mesh: Mesh, action: string, t: number) {
+    const frames = mesh.clips[action] ?? mesh.clips.attack;
+    const loop = action==='move' || action==='idle';
+    const i = loop ? Math.floor(t)%frames.length : Math.min(frames.length-1,Math.floor(t));
+    const a = frames[i], b = frames[i+1] || (loop ? frames[0] : a);
+    const mix = t-Math.floor(t);
+    for (let j=0;j<a.length;j++) this.joints[j] = a[j]+(b[j]-a[j])*mix;
+    this.gl.uniformMatrix4fv(this.uniform('joints'),false,this.joints);
+  }
+
+  // Independent of the player's saved orbit, zoom and pan.
+  ultimate(id: number, side: Side, color: number, t: number) {
+    const gl = this.gl, mesh = this.meshes.get('hero_'+id)!;
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform1i(this.uniform('surface'),2);
+    gl.uniform3f(this.uniform('aura'),(color>>16)/255,((color>>8)&255)/255,(color&255)/255);
+    gl.uniform1f(this.uniform('phase'),t);
+    gl.bindVertexArray(null);
+    gl.disable(gl.DEPTH_TEST);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.DEPTH_TEST);
+    const enter = (1-Math.min(1,t*2.2))**3;
+    const release = Math.exp(-Math.abs(t-.57)*12);
+    const pitch = .16+.25*enter-.19*release;
+    gl.uniform4f(this.uniform('view'),1,0,Math.cos(pitch),Math.sin(pitch));
+    gl.uniform3f(this.uniform('pan'),0,0,1);
+    gl.uniform1i(this.uniform('surface'),3);
+    const height = [.94,1.22,1.12,1.07,.64,.76,1.4,.94,1.16,.75,1.18,1.21][id];
+    const size = Math.min(700,592/height)*(1+.63*enter+.12*release+.05*t);
+    const yaw = Math.PI/2 + (id===0 ? .82 : .48) + enter*.86 - .64*t;
+    this.pose(mesh,'ultimate',t*((mesh.clips.ultimate?.length ?? 5)-1));
+    const lift = [0,3].includes(id) ? Math.sin(Math.PI*Math.max(0,(t-.4)/.6))*.104 : 0;
+    this.draw(mesh,0,65-size*(height*(.5+.17*enter)+lift),0,size,yaw,side,0);
+  }
+
   render(units: Pose[],hp: number[],max: number,now: number) {
     const gl = this.gl;
     gl.clearColor(.09,.08,.1,1);
@@ -258,14 +339,7 @@ export class Arena3D {
     }
     for (const unit of units) {
       const mesh = this.meshes.get('hero_'+unit.id)!;
-      const frames = mesh.clips[unit.action];
-      const loop = unit.action==='move' || unit.action==='idle';
-      const t = unit.elapsed/100;
-      const i = loop ? Math.floor(t)%frames.length : Math.min(frames.length-1,Math.floor(t));
-      const a = frames[i], b = frames[i+1] || (loop ? frames[0] : a);
-      const mix = t-Math.floor(t);
-      for (let j=0;j<a.length;j++) this.joints[j] = a[j]+(b[j]-a[j])*mix;
-      gl.uniformMatrix4fv(this.uniform('joints'),false,this.joints);
+      this.pose(mesh,unit.action,unit.elapsed/100);
       this.draw(mesh,(unit.ground.x-360)*X_SCALE,5,(unit.ground.y-542.5)*Z_SCALE,76*unit.size,unit.yaw,unit.side,unit.flash ? .61 : 0);
     }
   }

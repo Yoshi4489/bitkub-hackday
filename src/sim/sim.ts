@@ -6,6 +6,7 @@ import { scriptedDeck } from './decks';
 import { replayHash } from './hash';
 import { HEROES, hero } from './heroes';
 import { nextRandom, shuffle } from './rng';
+import { ULTIMATES, castUltimate } from './ultimates';
 import type { Lane, Placement, MatchConfig, MatchResult, MatchState, PlayerInput, Side, SideState, SimEvent, Unit } from './types';
 
 // ---- Tunables (see balance.test.ts) ----
@@ -124,6 +125,7 @@ export function applyPlay(state: MatchState, side: Side, heroId: number, lane: L
     stunned: 0,
     shield: h.trait === 'shield',
     charged: h.trait === 'charge',
+    energy: 0,
   };
   state.units.push(u);
   state.events.push({ t: 'spawn', tick: state.tick, uid: u.uid, side, heroId, lane, x: u.x, pos: u.pos });
@@ -143,6 +145,15 @@ function damageUnit(state: MatchState, target: Unit, dmg: number, attacker: Unit
     target.shield = false;
     state.events.push({ t: 'block', tick: state.tick, uid: target.uid, from: attacker?.uid ?? -1 - other(target.side) });
     return;
+  }
+  if (target.barrier) {
+    const absorbed = Math.min(dmg, target.barrier);
+    target.barrier -= absorbed;
+    dmg -= absorbed;
+    if (!dmg) {
+      state.events.push({ t: 'block', tick: state.tick, uid: target.uid, from: attacker?.uid ?? -1 - other(target.side) });
+      return;
+    }
   }
   target.hp -= dmg;
   state.events.push({ t: 'hit', tick: state.tick, from: attacker ? attacker.uid : -1 - other(target.side), to: target.uid, dmg });
@@ -237,13 +248,22 @@ function hitTower(state: MatchState, u: Unit) {
   state.events.push({ t: 'tower', tick: state.tick, from: u.uid, side, dmg });
 }
 
+function finishBasic(state: MatchState, u: Unit) {
+  u.cooldown = hero(u.heroId).attackEvery;
+  if (state.config.replayVersion === 5 || u.ultUsed || u.hp <= 0) return;
+  u.energy = Math.min((u.energy ?? 0) + 1, ULTIMATES[u.heroId].hits);
+  castUltimate(state,u,damageUnit);
+}
+
 function stepUnit(state: MatchState, u: Unit) {
   if (u.hp <= 0) return;
   if (u.cooldown > 0) u.cooldown--;
   if (u.stunned > 0) {
+    u.castAt = undefined;
     u.stunned--;
     return;
   }
+  if (castUltimate(state,u,damageUnit)) return;
   const h = hero(u.heroId);
   const near = nearestEnemy(state, u);
   const towerDist = distance(u, opponentTower(u.side));
@@ -252,7 +272,7 @@ function stepUnit(state: MatchState, u: Unit) {
     if (u.cooldown === 0) {
       if (h.trait === 'heal') heal(state, u);
       hitUnit(state, u, near.e);
-      u.cooldown = h.attackEvery;
+      finishBasic(state, u);
     }
     return;
   }
@@ -260,7 +280,7 @@ function stepUnit(state: MatchState, u: Unit) {
     if (u.cooldown === 0) {
       if (h.trait === 'heal') heal(state, u);
       hitTower(state, u);
-      u.cooldown = h.attackEvery;
+      finishBasic(state, u);
     }
     return;
   }
@@ -316,6 +336,7 @@ export function step(state: MatchState): void {
   }
 
   // Iterate over a snapshot so spawns this tick act next tick.
+  for (const u of state.units) if (u.barrierUntil === state.tick) u.barrier = 0;
   for (const u of [...state.units]) stepUnit(state, u);
   stepTowers(state);
 

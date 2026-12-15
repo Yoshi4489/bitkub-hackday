@@ -46,6 +46,11 @@ export interface Unit {
   stunned: number; // ticks left stunned
   shield: boolean;
   charged: boolean; // Tuk-Tuk: true until its first hit
+  energy?: number;
+  castAt?: number;
+  ultUsed?: boolean;
+  barrier?: number;
+  barrierUntil?: number;
   x: number; // 0..100 across the board
 }
 
@@ -67,6 +72,7 @@ export interface PlayerInput {
 }
 
 export type SimEvent =
+  | { t: 'ultimate'; tick: number; uid: number; heroId: number; side: Side; targets: number[] }
   | { t: 'spawn'; tick: number; uid: number; side: Side; heroId: number; lane: Lane; x: number; pos: number }
   | { t: 'hit'; tick: number; from: number; to: number; dmg: number }
   | { t: 'heal'; tick: number; from: number; to: number; amount: number }
@@ -81,6 +87,7 @@ export type Opponent =
   | { deck: number[]; address?: `0x${string}` }; // PVP defense deck (or any custom deck)
 
 export interface MatchConfig {
+  replayVersion?: 5; // Only set when reading pre-ultimate replays.
   deck: number[]; // player's 8 hero ids
   opponent: Opponent;
   seed: number; // uint32, part of the replay

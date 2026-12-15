@@ -3,9 +3,10 @@ import Phaser from 'phaser';
 import { makeHeroAnims, preloadHeroAtlases } from '../ui/heroArt';
 import { towerStage } from '../ui/clocktower';
 import { BattleAudio } from '../ui/battleAudio';
+import { UltimateCutin, type Cast } from '../ui/ultimateCutin';
 import {
   HEROES, MATCH_TICKS, MAX_STEAM, deployment, laneForX, opponentTower, waypoint, type Placement, TICK_RATE, TOWER_HP,
-  getState, playCard, update as simUpdate, tick as simTick,
+  getState, playCard, update as simUpdate, tick as simTick, ULTIMATES,
   type MatchView, type Side, type SimEvent, type UnitView,
 } from '../sim';
 import { C, MUTED, TEXT, W, button, fadeIn, fadeTo, label, toast } from '../ui/ui';
@@ -61,6 +62,9 @@ interface UnitNode {
 export class Battle extends Phaser.Scene {
   private entry = 0;
   private board: Arena3D | null = null;
+  private cutin: UltimateCutin | null = null;
+  private pending: SimEvent[] = [];
+  private casts: Cast[] = [];
   private fallen = new Set<UnitNode>();
   private setup!: BattleSetup;
   private audio!: BattleAudio;
@@ -137,6 +141,9 @@ export class Battle extends Phaser.Scene {
     this.cards = [];
     this.ended = false;
     this.modal = [];
+    this.cutin = null;
+    this.pending = [];
+    this.casts = [];
     this.audio = new BattleAudio(this);
     this.towerImages = {};
     fadeIn(this);
@@ -163,6 +170,10 @@ export class Battle extends Phaser.Scene {
     // The hand, header, toasts and dialogs use screen coordinates even when the board turns.
     const filter = () => {
       for (const obj of this.children.list) {
+        if (this.cutin) {
+          obj.cameraFilter = obj === this.cutin.layer ? world.id : world.id | ui.id;
+          continue;
+        }
         const depth = 'depth' in obj && typeof obj.depth === 'number' ? obj.depth : 0;
         const fixed = (depth >= 10 && depth <= 24) || (depth >= 1000 && depth < 4000);
         obj.cameraFilter = fixed ? world.id : ui.id;
@@ -179,7 +190,7 @@ export class Battle extends Phaser.Scene {
       world.setScroll(0, 0).setZoom(1).setRotation(angle);
     };
     this.input.keyboard?.on('keydown-ZERO', reset);
-    const blocked = () => this.ended || this.modal.length > 0;
+    const blocked = () => this.ended || this.modal.length > 0 || !!this.cutin;
     const limitPan = () => world.setScroll(
       Phaser.Math.Clamp(world.scrollX, -W / 2, W / 2),
       Phaser.Math.Clamp(world.scrollY, -VIEW_H / 2, VIEW_H / 2),
@@ -427,7 +438,7 @@ export class Battle extends Phaser.Scene {
     c.setAlpha(ok ? 1 : 0.55);
     bg.setInteractive({ useHandCursor: true });
     bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.button !== 0 || this.ended || this.modal.length) return;
+      if (pointer.button !== 0 || this.ended || this.modal.length || this.cutin) return;
       this.audio.play(ok ? 'pick' : 'deny', heroId);
       if (this.selected !== slot) {
         const shine = this.add.rectangle(x, y - 12, w, hh).setStrokeStyle(5, ok ? C.steam : C.rival).setDepth(24);
@@ -529,7 +540,10 @@ export class Battle extends Phaser.Scene {
       n.c.setPosition(at.x, at.y);
       n.c.setDepth(200 + Phaser.Math.Clamp(at.y,0,750));
       const now = this.time.now;
-      if (u.stunned > 0) {
+      if (u.castAt !== undefined) {
+        n.busyUntil = 0;
+        this.animate(n, 'ultimate');
+      } else if (u.stunned > 0) {
         n.busyUntil = 0;
         this.animate(n, 'idle');
       } else if (now >= n.busyUntil) {
@@ -557,9 +571,29 @@ export class Battle extends Phaser.Scene {
       g.fillRoundedRect(-30, -76, 60, 9, 3);
       g.fillStyle(u.side === 0 ? 0x7bd88f : 0xe0604c, 1);
       g.fillRoundedRect(-29, -75, 58 * Math.max(0, u.hp / u.maxHp), 7, 3);
+      const {hits,color} = ULTIMATES[u.heroId];
+      const energy = u.energy ?? 0;
+      const full = energy === hits;
+      g.fillStyle(0x090c1a,.94).fillRoundedRect(-30,-67,60,9,3);
+      if (u.ultUsed) {
+        g.lineStyle(2,0x9dabb7).lineBetween(-5,-63,-1,-60).lineBetween(-1,-60,5,-66);
+      } else {
+        const w = 58/hits;
+        for (let i=0;i<hits;i++) {
+          g.fillStyle(i >= energy ? 0x34415a : full ? 0xffdb65 : 0x53ceff);
+          g.fillRect(-29+i*w,-66,w-1,6);
+        }
+        if (full) g.lineStyle(2,0xffec96,.68+.32*Math.sin(now*.025)).strokeRoundedRect(-30,-67,60,9,3);
+      }
+      if (u.castAt !== undefined) {
+        g.lineStyle(3,color,.88).strokeCircle(0, -6, 34 + 3*(u.castAt-v.tick));
+      }
       if (u.stunned > 0) {
         g.fillStyle(C.chili, 1);
         g.fillCircle(0, -86, 5);
+      }
+      if (u.barrier) {
+        g.lineStyle(3,0x81efff,.93).strokeCircle(0,-8,43*(this.board?.zoom ?? 1));
       }
       if (u.shield) {
         g.lineStyle(3, C.chili, 0.9);
@@ -656,6 +690,22 @@ export class Battle extends Phaser.Scene {
         for (const side of [-1,1]) this.smoke(p.x + side*24, p.y + 24, 1.75);
         puff(this, p.x, p.y + 10, C.steam, 6, 28);
         if (e.side === 0) this.stats.deployed++;
+      } else if (e.t === 'ultimate') {
+        const n = this.nodes.get(e.uid);
+        const skill = ULTIMATES[e.heroId];
+        if (n) {
+          this.animate(n,'ultimate');
+          n.busyUntil = this.time.now+375;
+          floatText(this,n.c.x,n.c.y-80,skill.name,'#ffe297',24);
+          ring(this,n.c.x,n.c.y,skill.color,14,123);
+        }
+        for (const uid of e.targets) {
+          const p = this.pos(uid);
+          if (p) {
+            ring(this,p.x,p.y,skill.color,8,71);
+            this.impact(p,skill.color);
+          }
+        }
       } else if (e.t === 'hit') {
         const to = this.pos(e.to);
         const from = this.pos(e.from);
@@ -717,7 +767,24 @@ export class Battle extends Phaser.Scene {
   update(_time: number, delta: number) {
     if (this.ended) return;
     const m = this.setup.match;
-    const events = simUpdate(m, Math.min(delta, 100));
+    // Hold the release events until the close-up finishes, including lethal hits.
+    if (!this.pending.length) {
+      this.pending = simUpdate(m, Math.min(delta, 100));
+      if (!this.modal.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.casts = this.pending.filter((e): e is Cast => e.t === 'ultimate');
+      }
+    }
+    while (this.cutin || this.casts.length) {
+      if (!this.cutin) {
+        const cast = this.casts.shift()!;
+        this.cutin = new UltimateCutin(this,this.board,cast);
+        this.audio.play('ultimate',cast.heroId);
+      }
+      if (this.cutin.advance(delta)) return;
+      this.cutin = null;
+    }
+    const events = this.pending;
+    this.pending = [];
     const v = getState(m);
     // Register new arrivals before effects, and retain casualties until the hit has played.
     for (const u of v.units) {
@@ -810,7 +877,7 @@ export class Battle extends Phaser.Scene {
   // ---------------------------------------------------------------- leaving
 
   private askLeave() {
-    if (this.ended || this.modal.length) return;
+    if (this.ended || this.modal.length || this.cutin) return;
     const ranked = this.setup.ranked;
     const D = 2000, cy = 610;
     const shade = this.add.rectangle(W / 2, 640, W, 1280, 0x000000, 0.72).setDepth(D).setInteractive();

@@ -5,7 +5,7 @@ import { keccak256, stringToHex } from 'viem';
 import { validPlacement } from './arena';
 import type { MatchConfig, PlayerInput } from './types';
 
-export const REPLAY_VERSION = 5; // bridge approaches and unit spacing
+export const REPLAY_VERSION = 6; // automatic ultimates
 const ZERO = '0x0000000000000000000000000000000000000000';
 
 export function canonicalReplay(config: MatchConfig, inputs: readonly PlayerInput[]): string {
@@ -16,7 +16,7 @@ export function canonicalReplay(config: MatchConfig, inputs: readonly PlayerInpu
       : { address: (opp.address ?? '0x0000000000000000000000000000000000000000').toLowerCase(), deck: [...opp.deck] };
   // Fixed key order, inputs as [tick, heroId, lane] with optional x, pos.
   return JSON.stringify({
-    v: REPLAY_VERSION,
+    v: config.replayVersion ?? REPLAY_VERSION,
     seed: config.seed >>> 0,
     aiLevel: config.aiLevel ?? 1,
     player: (config.player ?? ZERO).toLowerCase(),
@@ -33,13 +33,14 @@ export function replayHash(config: MatchConfig, inputs: readonly PlayerInput[]):
 /** Parse a canonical replay string back into config + inputs (for a replay viewer or verifier). */
 export function parseReplay(json: string): { config: MatchConfig; inputs: PlayerInput[] } {
   const r = JSON.parse(json);
-  if (r.v !== REPLAY_VERSION) throw new Error('Unsupported replay version');
+  if (r.v !== REPLAY_VERSION && r.v !== 5) throw new Error('Unsupported replay version');
   const opponent =
     'deckId' in r.opponent
       ? { deckId: r.opponent.deckId as number }
       : { deck: r.opponent.deck as number[], address: r.opponent.address as `0x${string}` };
   return {
-    config: { deck: r.deck, opponent, seed: r.seed, aiLevel: r.aiLevel, player: r.player },
+    config: { deck: r.deck, opponent, seed: r.seed, aiLevel: r.aiLevel, player: r.player,
+      ...(r.v === 5 ? { replayVersion: 5 as const } : {}) },
     inputs: (r.inputs as number[][]).map(row => {
       if (row.length !== 3 && row.length !== 5) throw new Error('Bad deployment');
       const [tick, heroId, lane, x, pos] = row;
