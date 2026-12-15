@@ -176,7 +176,7 @@ describe('ranked deck ownership', () => {
   });
   it('rejects bad decks and a missing wallet', async () => {
     const chain = await setup();
-    expect(await checkRankedDeck(chain, [])).toMatch(/needs 8/);
+    expect(await checkRankedDeck(chain, [])).toMatch(/needs 4 to 8/);
     expect(await checkRankedDeck(chain, [99, 0, 0, 0, 0, 0, 0, 0])).toMatch(/Unknown hero/);
     expect(await checkRankedDeck(new MockChain(null), DECK)).toMatch(/Connect/);
   });
