@@ -1,56 +1,76 @@
-// Brass chest model + the flashy open sequence. Shapes only, no assets.
 import Phaser from 'phaser';
 import { ring } from './fx';
 
-const BRASS = 0xbb8546, GOLD = 0xedbe73, DARK = 0x5a3a1c, WOOD = 0x7a4a24;
+const INK = 0x100f18, BRONZE = 0x814224, GOLD = 0xe99a42, LIGHT = 0xffdf92, JADE = 0x77ffec;
 
-export type Chest = { root: Phaser.GameObjects.Container; lid: Phaser.GameObjects.Container };
-
-/** Wooden chest with brass bands and a lock. The lid hinges at the back edge of the body. */
-export function chestModel(scene: Phaser.Scene, x: number, y: number, scale = 1): Chest {
-  const body = scene.add.graphics();
-  body.fillStyle(DARK).fillRoundedRect(-84, -12, 168, 104, 10);
-  body.fillStyle(WOOD).fillRoundedRect(-80, -8, 160, 96, 8);
-  body.lineStyle(2, DARK, 0.6);
-  for (const py of [16, 40, 64]) body.lineBetween(-80, py, 80, py); // planks
-  body.fillStyle(BRASS).fillRect(-62, -8, 22, 96).fillRect(40, -8, 22, 96);
-  body.fillStyle(GOLD).fillRect(-62, -8, 6, 96).fillRect(40, -8, 6, 96);
-  body.fillStyle(BRASS).fillRect(-84, 74, 168, 18);
-  const lock = scene.add.graphics();
-  lock.fillStyle(DARK).fillRoundedRect(-19, -12, 38, 46, 8);
-  lock.fillStyle(GOLD).fillRoundedRect(-16, -9, 32, 40, 7);
-  lock.fillStyle(DARK).fillCircle(0, 8, 6).fillRect(-2.5, 8, 5, 12);
-  const lidArt = scene.add.graphics();
-  lidArt.fillStyle(DARK).fillRoundedRect(-88, -64, 176, 62, { tl: 34, tr: 34, bl: 4, br: 4 });
-  lidArt.fillStyle(WOOD).fillRoundedRect(-84, -60, 168, 56, { tl: 30, tr: 30, bl: 2, br: 2 });
-  lidArt.fillStyle(BRASS).fillRect(-62, -60, 22, 56).fillRect(40, -60, 22, 56);
-  lidArt.fillStyle(GOLD).fillRect(-62, -60, 6, 56).fillRect(40, -60, 6, 56).fillRoundedRect(-84, -10, 168, 8, 2);
-  lidArt.fillStyle(0xffffff, 0.18).fillRoundedRect(-70, -54, 140, 8, 4);
-  const lid = scene.add.container(0, -8, [lidArt]);
-  const root = scene.add.container(x, y, [body, lock, lid]).setScale(scale);
-  return { root, lid };
-}
-
-/** Soft glow that breathes; returns the circles so callers can tint or scale them. */
-export function glow(scene: Phaser.Scene, x: number, y: number, color: number, r: number, alpha = 0.3) {
-  const layers = [1, 0.7, 0.45].map((k) => scene.add.circle(x, y, r * k, color, alpha * (1.4 - k)));
-  scene.tweens.add({ targets: layers, scale: 1.12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  return layers;
-}
-
-/** Idle shop look: bobbing chest, breathing glow, twinkling sparkles. Tweens die with the scene's tweens.killAll(). */
-export function idleChest(scene: Phaser.Scene, x: number, y: number, scale: number) {
-  glow(scene, x, y, 0xedbe73, 125);
-  const chest = chestModel(scene, x, y, scale);
-  scene.tweens.add({ targets: chest.root, y: y - 12, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  scene.tweens.add({ targets: chest.lid, angle: -2, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  for (let i = 0; i < 6; i++) {
-    const s = scene.add.star(x + Phaser.Math.Between(-150, 150), y + Phaser.Math.Between(-150, 90), 4, 3, 11, 0xfff3c4).setAlpha(0);
-    scene.tweens.add({ targets: s, alpha: 1, scale: { from: 0.2, to: 1 }, angle: 90, duration: 700, yoyo: true, repeat: -1, delay: i * 330, repeatDelay: 900 });
+function clockFace(g: Phaser.GameObjects.Graphics, radius: number) {
+  for (let i = 0; i < 60; i++) {
+    const a = i * Math.PI / 30;
+    const major = i % 5 === 0;
+    const r = radius * (major ? 0.86 : 0.94);
+    g.lineStyle(radius / (major ? 48 : 110), major ? LIGHT : GOLD)
+      .lineBetween(Math.sin(a) * r, Math.cos(a) * r, Math.sin(a) * radius, Math.cos(a) * radius);
   }
-  return chest;
 }
 
+// Pieces share a local origin on the seam so the lid can pivot behind the front panel.
+export function chestModel(scene: Phaser.Scene, x: number, y: number, scale = 1) {
+  const body = scene.add.graphics();
+  const lid = scene.add.graphics();
+  for (const [part, top, height, radius] of [[body, 0, 72, 8], [lid, -64, 64, 26]] as const) {
+    const corners = { tl: radius, tr: radius, bl: 5, br: 5 };
+    part.fillStyle(INK).fillRoundedRect(-113, top, 226, height, corners);
+    part.fillStyle(BRONZE).fillRoundedRect(-110, top + 2, 220, height - 4, corners);
+    part.fillStyle(GOLD).fillRoundedRect(-108, top + 3, 216, height - 9, corners);
+    part.fillStyle(0x103142).fillRoundedRect(-102, top + 8, 204, height - 17, corners);
+    part.fillStyle(0x23616a).fillRoundedRect(-99, top + 10, 198, height - 27, corners);
+    part.fillStyle(0x3d9592).fillRoundedRect(-90, top + 13, 180, 6, 3);
+    for (const side of [-1, 1]) {
+      const cx = side * 73;
+      part.fillStyle(INK).fillRect(cx - 13, top, 26, height);
+      part.fillStyle(BRONZE).fillRect(cx - 11, top + 1, 22, height - 3);
+      part.fillStyle(GOLD).fillRect(cx - 10, top + 2, 17, height - 7);
+      part.fillStyle(LIGHT).fillRect(cx - 9, top + 3, 4, height - 9);
+      for (const cy of [top + 12, top + height - 15]) {
+        part.fillStyle(BRONZE).fillCircle(cx, cy, 4);
+        part.fillStyle(LIGHT).fillCircle(cx - 1, cy - 1, 2);
+      }
+      const px = side * 46, py = top + height / 2;
+      part.fillStyle(LIGHT).fillTriangle(px, py - 10, px - 6, py, px, py + 10);
+      part.fillStyle(GOLD).fillTriangle(px, py - 10, px + 6, py, px, py + 10);
+    }
+  }
+  body.fillStyle(JADE).fillRect(-106, 1, 212, 2);
+  const dial = scene.add.graphics();
+  for (const [r, color] of [[39, INK], [36, BRONZE], [34, GOLD], [31, LIGHT], [28, INK]]) {
+    dial.fillStyle(color).fillCircle(0, 0, r);
+  }
+  clockFace(dial, 26);
+  const hands = scene.add.graphics();
+  hands.lineStyle(3, JADE).lineBetween(-10, -9, 0, 0).lineBetween(0, 0, 13, -14);
+  hands.fillStyle(LIGHT).fillCircle(0, 0, 4);
+  const lock = scene.add.container(0, 0, [dial, hands]);
+  const root = scene.add.container(x, y, [lid, body, lock]).setScale(scale);
+  return { root, lid, lock, hands };
+}
+
+export function idleChest(scene: Phaser.Scene, x: number, y: number, scale: number) {
+  const halo = scene.add.graphics({ x, y }).setAlpha(0.58);
+  clockFace(halo, 204);
+  halo.lineStyle(2, GOLD, 0.5).strokeCircle(0, 0, 212).strokeCircle(0, 0, 170);
+  const shadow = scene.add.ellipse(x, y + 139, 344, 25, INK, 0.75);
+  const chest = chestModel(scene, x, y, scale);
+  const breathe = { duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' };
+  scene.tweens.add({ targets: shadow, scaleX: 0.8, alpha: 0.35, ...breathe });
+  scene.tweens.add({ targets: chest.root, y: y - 12, ...breathe });
+  scene.tweens.add({ targets: chest.hands, angle: 360, duration: 30000, repeat: -1, ease: 'Stepped', easeParams: [60] });
+  for (let i = 0; i < 10; i++) {
+    const px = x + (i % 2 ? 1 : -1) * (137 + i * 14);
+    const py = y + Math.sin(i * 4) * 120;
+    const spark = scene.add.star(px, py, 4, 2, 10, i % 3 ? LIGHT : JADE).setAlpha(0);
+    scene.tweens.add({ targets: spark, alpha: 1, y: py - 30, angle: 90, delay: i * 230, ...breathe });
+  }
+}
 /** Coins and sparks that fly up then fall under gravity. */
 function burst(scene: Phaser.Scene, x: number, y: number, colors: number[], count: number) {
   for (let i = 0; i < count; i++) {
@@ -107,16 +127,19 @@ export function playChestOpen(scene: Phaser.Scene, x: number, y: number, color: 
     });
   };
   const pop = () => {
-    const flash = scene.add.rectangle(scene.scale.width / 2, scene.scale.height / 2, scene.scale.width, scene.scale.height, 0xffffff).setDepth(6000);
+    const flash = scene.add.circle(x, y, 180, LIGHT, 0.8).setDepth(4600);
     scene.tweens.add({ targets: flash, alpha: 0, duration: 650, onComplete: () => flash.destroy() });
     scene.cameras.main.shake(300, 0.006 * intensity);
     chest.root.setAngle(0);
-    scene.tweens.add({ targets: chest.lid, y: -90, angle: -28, scaleY: 0.5, duration: 260, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: chest.lid, y: -58, scaleY: -0.32, duration: 330, ease: 'Back.easeOut' });
     [40, 90, 150].forEach((r, i) => ring(scene, x, y - 30, i === 1 ? 0xffffff : color, r / 3, r * 3));
     burst(scene, x, y - 40, [0xffd37a, 0xfff3c4, color, 0xffffff], 18 + intensity * 10);
     rays(scene, x, y - 60, color);
     scene.tweens.add({ targets: chest.root, y: y + 260, alpha: 0, duration: 700, delay: 500, ease: 'Quad.easeIn' });
     onReveal(x, y - 60);
   };
-  shake();
+  scene.tweens.add({ targets: chest.hands, angle: 720, duration: 620, ease: 'Cubic.easeIn' });
+  scene.tweens.add({
+    targets: chest.lock, scale: 1.4, alpha: 0, duration: 240, delay: 620, onComplete: shake,
+  });
 }
