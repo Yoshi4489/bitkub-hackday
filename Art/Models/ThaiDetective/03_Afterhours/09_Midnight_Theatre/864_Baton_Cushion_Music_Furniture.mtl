@@ -1,0 +1,22 @@
+newmtl AshVelvet_2b8cca17
+Kd 1 1 1
+Ks 0.0535 0.0535 0.0535
+Ns 6.8590
+d 1.0
+illum 2
+Pm 0.015
+Pr 0.81
+Ke 0 0 0
+map_Kd ../../Materials/Textures/AshVelvet_2b8cca17.png
+
+newmtl ClockfaceIvory_717daf81
+Kd 1 1 1
+Ks 0.058 0.058 0.058
+Ns 29.7910
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.69
+Ke 0 0 0
+map_Kd ../../Materials/Textures/ClockfaceIvory_717daf81.png
+

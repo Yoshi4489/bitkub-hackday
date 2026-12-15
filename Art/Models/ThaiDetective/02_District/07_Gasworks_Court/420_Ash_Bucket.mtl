@@ -1,0 +1,20 @@
+newmtl BurnishedSteel_c2ba4d8c
+Kd 0.62621 0.618031 0.583831
+Ks 0.715 0.715 0.715
+Ns 389.0170
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.27
+Ke 0 0 0
+
+newmtl HammeredCopper_adb8bdf7
+Kd 0.642167 0.439178 0.322726
+Ks 0.67 0.67 0.67
+Ns 205.3790
+d 1.0
+illum 2
+Pm 0.7
+Pr 0.41
+Ke 0 0 0
+

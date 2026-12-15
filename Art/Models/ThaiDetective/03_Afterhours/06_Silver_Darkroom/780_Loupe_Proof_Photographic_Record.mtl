@@ -1,0 +1,52 @@
+newmtl BurnishedSteel_29a47f64
+Kd 0.592619 0.586486 0.562949
+Ks 0.733 0.733 0.733
+Ns 343.0000
+d 1.0
+illum 2
+Pm 0.77
+Pr 0.3
+Ke 0 0 0
+
+newmtl CastIron_424340f9
+Kd 1 1 1
+Ks 0.616 0.616 0.616
+Ns 195.1120
+d 1.0
+illum 2
+Pm 0.64
+Pr 0.42
+Ke 0 0 0
+map_Kd ../../Materials/Textures/CastIron_424340f9.png
+
+newmtl ClockfaceIvory_717daf81
+Kd 1 1 1
+Ks 0.058 0.058 0.058
+Ns 29.7910
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.69
+Ke 0 0 0
+map_Kd ../../Materials/Textures/ClockfaceIvory_717daf81.png
+
+newmtl Ink_ea8b5608
+Kd 0.175582 0.168018 0.160078
+Ks 0.139 0.139 0.139
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.11
+Pr 0.54
+Ke 0 0 0
+
+newmtl SepiaGlass_ffdc15f8
+Kd 0.657628 0.618031 0.556393
+Ks 0.103 0.103 0.103
+Ns 592.7040
+d 0.25
+illum 2
+Pm 0.07
+Pr 0.16
+Ke 0 0 0
+

@@ -1,0 +1,50 @@
+newmtl CastIron_95d85fef
+Kd 0.229357 0.215082 0.196419
+Ks 0.625 0.625 0.625
+Ns 68.9210
+d 1.0
+illum 2
+Pm 0.65
+Pr 0.59
+Ke 0 0 0
+
+newmtl Material_4d3e2e2a
+Kd 0.906332 0.906332 0.906332
+Ks 0.04 0.04 0.04
+Ns 125.0000
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.5
+Ke 0 0 0
+
+newmtl SepiaGlass_773778e1
+Kd 0.665185 0.609712 0.484529
+Ks 0.085 0.085 0.085
+Ns 421.8750
+d 0.16
+illum 2
+Pm 0.05
+Pr 0.25
+Ke 0 0 0
+
+newmtl TarnishedBrass_320519a3
+Kd 0.701411 0.574871 0.357491
+Ks 0.688 0.688 0.688
+Ns 185.1930
+d 1.0
+illum 2
+Pm 0.72
+Pr 0.43
+Ke 0 0 0
+
+newmtl TimeAmberGlow_99b0d0f7
+Kd 0.188075 0 1
+Ks 0.175 0.175 0.175
+Ns 438.9760
+d 1.0
+illum 2
+Pm 0.15
+Pr 0.24
+Ke 3 1.17 0.165
+

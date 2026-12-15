@@ -1,0 +1,33 @@
+newmtl FumedOak_bb83117f
+Kd 1 1 1
+Ks 0.103 0.103 0.103
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.54
+Ke 0 0 0
+map_Kd ../../Materials/Textures/FumedOak_bb83117f.png
+
+newmtl LinenSepia_a4650e65
+Kd 1 1 1
+Ks 0.058 0.058 0.058
+Ns 27.0000
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.7
+Ke 0 0 0
+map_Kd ../../Materials/Textures/LinenSepia_a4650e65.png
+
+newmtl TarnishedBrass_47805977
+Kd 1 1 1
+Ks 0.742 0.742 0.742
+Ns 262.1440
+d 1.0
+illum 2
+Pm 0.78
+Pr 0.36
+Ke 0 0 0
+map_Kd ../../Materials/Textures/TarnishedBrass_47805977.png
+

@@ -1,0 +1,20 @@
+newmtl ClockfaceIvory_ec15d340
+Kd 0.865042 0.797738 0.672633
+Ks 0.103 0.103 0.103
+Ns 42.8750
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.65
+Ke 0 0 0
+
+newmtl TarnishedBrass_c3fd26af
+Kd 0.741905 0.589124 0.34919
+Ks 0.715 0.715 0.715
+Ns 314.4320
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.32
+Ke 0 0 0
+

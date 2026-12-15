@@ -1,0 +1,32 @@
+newmtl FumedOak_bb83117f
+Kd 1 1 1
+Ks 0.103 0.103 0.103
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.54
+Ke 0 0 0
+map_Kd ../../Materials/Textures/FumedOak_bb83117f.png
+
+newmtl SmokedPorcelain_88d0557b
+Kd 0.732716 0.704901 0.648408
+Ks 0.148 0.148 0.148
+Ns 438.9760
+d 1.0
+illum 2
+Pm 0.12
+Pr 0.24
+Ke 0 0 0
+
+newmtl TarnishedBrass_47805977
+Kd 1 1 1
+Ks 0.742 0.742 0.742
+Ns 262.1440
+d 1.0
+illum 2
+Pm 0.78
+Pr 0.36
+Ke 0 0 0
+map_Kd ../../Materials/Textures/TarnishedBrass_47805977.png
+

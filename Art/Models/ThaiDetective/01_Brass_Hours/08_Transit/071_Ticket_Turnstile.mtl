@@ -1,0 +1,40 @@
+newmtl BurnishedSteel_c2ba4d8c
+Kd 0.62621 0.618031 0.583831
+Ks 0.715 0.715 0.715
+Ns 389.0170
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.27
+Ke 0 0 0
+
+newmtl CastIron_19302de1
+Kd 0.297485 0.284935 0.2717
+Ks 0.625 0.625 0.625
+Ns 195.1120
+d 1.0
+illum 2
+Pm 0.65
+Pr 0.42
+Ke 0 0 0
+
+newmtl TarnishedBrass_c3fd26af
+Kd 0.741905 0.589124 0.34919
+Ks 0.715 0.715 0.715
+Ns 314.4320
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.32
+Ke 0 0 0
+
+newmtl TimeAmberGlow_9c4b3661
+Kd 1 0.618031 0.205984
+Ks 0.148 0.148 0.148
+Ns 456.5330
+d 1.0
+illum 2
+Pm 0.12
+Pr 0.23
+Ke 2.8 0.952 0.098
+

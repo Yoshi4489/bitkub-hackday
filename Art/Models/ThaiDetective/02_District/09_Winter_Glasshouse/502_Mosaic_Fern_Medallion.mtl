@@ -1,0 +1,30 @@
+newmtl GlazedBottleGreen_8567c0dc
+Kd 0.405843 0.529129 0.493419
+Ks 0.202 0.202 0.202
+Ns 357.9110
+d 1.0
+illum 2
+Pm 0.18
+Pr 0.29
+Ke 0 0 0
+
+newmtl Limestone_5b79ba50
+Kd 0.728732 0.678515 0.602949
+Ks 0.067 0.067 0.067
+Ns 4.9130
+d 1.0
+illum 2
+Pm 0.03
+Pr 0.83
+Ke 0 0 0
+
+newmtl OliveFoliage_fcc0bcd5
+Kd 0.405843 0.482275 0.365565
+Ks 0.058 0.058 0.058
+Ns 39.3040
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.66
+Ke 0 0 0
+

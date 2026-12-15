@@ -1,0 +1,32 @@
+newmtl CastIron_424340f9
+Kd 1 1 1
+Ks 0.616 0.616 0.616
+Ns 195.1120
+d 1.0
+illum 2
+Pm 0.64
+Pr 0.42
+Ke 0 0 0
+map_Kd ../../Materials/Textures/CastIron_424340f9.png
+
+newmtl TarnishedBrass_47805977
+Kd 1 1 1
+Ks 0.742 0.742 0.742
+Ns 262.1440
+d 1.0
+illum 2
+Pm 0.78
+Pr 0.36
+Ke 0 0 0
+map_Kd ../../Materials/Textures/TarnishedBrass_47805977.png
+
+newmtl TimeAmberGlow_89fc97d5
+Kd 1 0.570323 0.142826
+Ks 0.184 0.184 0.184
+Ns 389.0170
+d 1.0
+illum 2
+Pm 0.16
+Pr 0.27
+Ke 3.3 0.9405 0.0594
+

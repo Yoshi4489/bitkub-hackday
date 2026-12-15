@@ -1,0 +1,32 @@
+newmtl BurnishedSteel_29a47f64
+Kd 0.592619 0.586486 0.562949
+Ks 0.733 0.733 0.733
+Ns 343.0000
+d 1.0
+illum 2
+Pm 0.77
+Pr 0.3
+Ke 0 0 0
+
+newmtl HammeredCopper_4d1c548a
+Kd 1 1 1
+Ks 0.67 0.67 0.67
+Ns 148.8770
+d 1.0
+illum 2
+Pm 0.7
+Pr 0.47
+Ke 0 0 0
+map_Kd ../../Materials/Textures/HammeredCopper_4d1c548a.png
+
+newmtl TarnishedBrass_47805977
+Kd 1 1 1
+Ks 0.742 0.742 0.742
+Ns 262.1440
+d 1.0
+illum 2
+Pm 0.78
+Pr 0.36
+Ke 0 0 0
+map_Kd ../../Materials/Textures/TarnishedBrass_47805977.png
+

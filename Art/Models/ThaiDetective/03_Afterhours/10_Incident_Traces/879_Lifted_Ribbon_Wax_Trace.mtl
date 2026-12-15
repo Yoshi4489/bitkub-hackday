@@ -1,0 +1,43 @@
+newmtl AshVelvet_2b8cca17
+Kd 1 1 1
+Ks 0.0535 0.0535 0.0535
+Ns 6.8590
+d 1.0
+illum 2
+Pm 0.015
+Pr 0.81
+Ke 0 0 0
+map_Kd ../../Materials/Textures/AshVelvet_2b8cca17.png
+
+newmtl HammeredCopper_4d1c548a
+Kd 1 1 1
+Ks 0.67 0.67 0.67
+Ns 148.8770
+d 1.0
+illum 2
+Pm 0.7
+Pr 0.47
+Ke 0 0 0
+map_Kd ../../Materials/Textures/HammeredCopper_4d1c548a.png
+
+newmtl Ink_ea8b5608
+Kd 0.175582 0.168018 0.160078
+Ks 0.139 0.139 0.139
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.11
+Pr 0.54
+Ke 0 0 0
+
+newmtl TarnishedBrass_47805977
+Kd 1 1 1
+Ks 0.742 0.742 0.742
+Ns 262.1440
+d 1.0
+illum 2
+Pm 0.78
+Pr 0.36
+Ke 0 0 0
+map_Kd ../../Materials/Textures/TarnishedBrass_47805977.png
+

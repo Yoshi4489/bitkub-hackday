@@ -1,0 +1,11 @@
+VERSION 1
+f85846de-703f-5864-bb4d-f1c18bc7bfb7:Brass Hours/Afterhours/01_Chronometry:01_Chronometry
+c9908e23-150c-5900-83dc-20ffde864308:Brass Hours/Afterhours/02_Time_Exchange:02_Time_Exchange
+08d55863-430d-5c1d-a715-bd90c706c82e:Brass Hours/Afterhours/03_Blackout_Lighting:03_Blackout_Lighting
+cbed96e9-2d20-5084-b5b2-871260507808:Brass Hours/Afterhours/04_Wire_Room:04_Wire_Room
+13ae05c7-d145-5ec9-9ef6-df993a385b98:Brass Hours/Afterhours/05_Steam_Service:05_Steam_Service
+9682c956-bb2c-5344-8ca9-d47497d64503:Brass Hours/Afterhours/06_Silver_Darkroom:06_Silver_Darkroom
+54118d6e-b85c-5e32-8e7c-164fd0df9122:Brass Hours/Afterhours/07_Witness_Effects:07_Witness_Effects
+a2fab963-c63c-5398-8350-7b3d5f1374c6:Brass Hours/Afterhours/08_Ration_Salon:08_Ration_Salon
+02000a7d-8180-5043-a9b7-9a28f1ea2d6b:Brass Hours/Afterhours/09_Midnight_Theatre:09_Midnight_Theatre
+7c868e50-9f09-5e32-a7fd-4b99915d9bbb:Brass Hours/Afterhours/10_Incident_Traces:10_Incident_Traces

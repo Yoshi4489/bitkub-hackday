@@ -1,0 +1,16 @@
+newmtl Game_Investigation_Registry_coverRGBA_0_240__0_1_e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Registry_paperRGBA_0_890__0_8_0771cbd3
+Kd 0.89 0.81 0.61
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+

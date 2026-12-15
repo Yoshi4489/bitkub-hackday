@@ -1,0 +1,20 @@
+newmtl CastIron_19302de1
+Kd 0.297485 0.284935 0.2717
+Ks 0.625 0.625 0.625
+Ns 195.1120
+d 1.0
+illum 2
+Pm 0.65
+Pr 0.42
+Ke 0 0 0
+
+newmtl SepiaGlass_8df0ddab
+Kd 0.754781 0.679976 0.546854
+Ks 0.112 0.112 0.112
+Ns 531.4410
+d 0.21
+illum 2
+Pm 0.08
+Pr 0.19
+Ke 0 0 0
+

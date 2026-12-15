@@ -1,0 +1,30 @@
+newmtl ClockfaceIvory_ec15d340
+Kd 0.865042 0.797738 0.672633
+Ks 0.103 0.103 0.103
+Ns 42.8750
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.65
+Ke 0 0 0
+
+newmtl Ink_667c9ae3
+Kd 0.147333 0.142826 0.142826
+Ks 0.148 0.148 0.148
+Ns 39.3040
+d 1.0
+illum 2
+Pm 0.12
+Pr 0.66
+Ke 0 0 0
+
+newmtl OxbloodLeather_9fcecd8f
+Kd 0.41687 0.273958 0.22377
+Ks 0.094 0.094 0.094
+Ns 125.0000
+d 1.0
+illum 2
+Pm 0.06
+Pr 0.5
+Ke 0 0 0
+

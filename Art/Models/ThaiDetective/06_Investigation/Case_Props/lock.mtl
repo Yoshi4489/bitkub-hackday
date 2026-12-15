@@ -1,0 +1,56 @@
+newmtl Game_Investigation_Digit_wheel_0RGBA_0_130__0_17_0573e403
+Kd 0.1299999 0.1699999 0.1999999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Digit_wheel_1RGBA_0_130__0_17_0573e403
+Kd 0.1299999 0.1699999 0.1999999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Digit_wheel_2RGBA_0_130__0_17_0573e403
+Kd 0.1299999 0.1699999 0.1999999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Padlock_bodyRGBA_0_720__0_480_4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Shackle_crownRGBA_0_650__0_69_a06e8784
+Kd 0.65 0.69 0.7
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Shackle_leftRGBA_0_650__0_690_a06e8784
+Kd 0.65 0.69 0.7
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Shackle_rightRGBA_0_650__0_69_a06e8784
+Kd 0.65 0.69 0.7
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+

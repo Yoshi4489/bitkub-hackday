@@ -1,0 +1,30 @@
+newmtl CastIron_19302de1
+Kd 0.297485 0.284935 0.2717
+Ks 0.625 0.625 0.625
+Ns 195.1120
+d 1.0
+illum 2
+Pm 0.65
+Pr 0.42
+Ke 0 0 0
+
+newmtl ClockfaceIvory_ec15d340
+Kd 0.865042 0.797738 0.672633
+Ks 0.103 0.103 0.103
+Ns 42.8750
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.65
+Ke 0 0 0
+
+newmtl FumedOak_6f8a9879
+Kd 0.451667 0.318997 0.226583
+Ks 0.058 0.058 0.058
+Ns 125.0000
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.5
+Ke 0 0 0
+

@@ -1,0 +1,63 @@
+newmtl Workbench_Aged_brass_1894ce97
+Kd 1 1 1
+Ks 0.787 0.787 0.787
+Ns 216.0000
+d 1.0
+illum 2
+Pm 0.83
+Pr 0.4
+Ke 0 0 0
+map_Kd ../../Materials/Textures/Workbench_Aged_brass_1894ce97.png
+
+newmtl Workbench_Blackened_iron_d81b1a88
+Kd 1 1 1
+Ks 0.625 0.625 0.625
+Ns 110.5920
+d 1.0
+illum 2
+Pm 0.65
+Pr 0.52
+Ke 0 0 0
+map_Kd ../../Materials/Textures/Workbench_Blackened_iron_d81b1a88.png
+
+newmtl Workbench_Charcoal_enamel_962413fa
+Kd 0.123158 0.13817 0.133352
+Ks 0.148 0.148 0.148
+Ns 185.1930
+d 1.0
+illum 2
+Pm 0.12
+Pr 0.43
+Ke 0 0 0
+
+newmtl Workbench_Dial_crystal_be58e75f
+Kd 0.803631 0.797738 0.761112
+Ks 0.049 0.049 0.049
+Ns 753.5710
+d 0.035
+illum 2
+Pm 0.01
+Pr 0.09
+Ke 0 0 0
+
+newmtl Workbench_Ivory_dial_inlay_90abae87
+Kd 0.891143 0.832843 0.699305
+Ks 0.13 0.13 0.13
+Ns 205.3790
+d 1.0
+illum 2
+Pm 0.1
+Pr 0.41
+Ke 0 0 0
+
+newmtl Workbench_Polished_brass_edge_e43e9888
+Kd 1 1 1
+Ks 0.814 0.814 0.814
+Ns 357.9110
+d 1.0
+illum 2
+Pm 0.86
+Pr 0.29
+Ke 0 0 0
+map_Kd ../../Materials/Textures/Workbench_Polished_brass_edge_e43e9888.png
+

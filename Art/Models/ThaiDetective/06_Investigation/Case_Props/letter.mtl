@@ -1,0 +1,16 @@
+newmtl Game_Investigation_Envelope_sealRGBA_0_470__0_10_75432829
+Kd 0.4699998 0.09999994 0.06999995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Folded_letterRGBA_0_890__0_81_0771cbd3
+Kd 0.89 0.81 0.61
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+

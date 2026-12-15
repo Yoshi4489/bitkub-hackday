@@ -1,0 +1,16 @@
+newmtl Game_Investigation_Pikul_petalRGBA_0_830__0_860__30634ddb
+Kd 0.83 0.86 0.87
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Silver_pendantRGBA_0_680__0_7_38938b24
+Kd 0.68 0.72 0.74
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+

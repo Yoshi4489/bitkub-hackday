@@ -1,0 +1,31 @@
+newmtl AshVelvet_2b8cca17
+Kd 1 1 1
+Ks 0.0535 0.0535 0.0535
+Ns 6.8590
+d 1.0
+illum 2
+Pm 0.015
+Pr 0.81
+Ke 0 0 0
+map_Kd ../../Materials/Textures/AshVelvet_2b8cca17.png
+
+newmtl BurnishedSteel_29a47f64
+Kd 0.592619 0.586486 0.562949
+Ks 0.733 0.733 0.733
+Ns 343.0000
+d 1.0
+illum 2
+Pm 0.77
+Pr 0.3
+Ke 0 0 0
+
+newmtl Ink_ea8b5608
+Kd 0.175582 0.168018 0.160078
+Ks 0.139 0.139 0.139
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.11
+Pr 0.54
+Ke 0 0 0
+

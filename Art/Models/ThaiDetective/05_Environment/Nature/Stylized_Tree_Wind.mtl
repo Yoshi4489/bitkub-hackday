@@ -1,0 +1,40 @@
+newmtl LeafDark_78cc617f
+Kd 0.303532 0.542004 0.357491
+Ks 0.04 0.04 0.04
+Ns 2.1970
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.87
+Ke 0 0 0
+
+newmtl LeafLight_fb1bf9c6
+Kd 0.609712 0.761112 0.373427
+Ks 0.04 0.04 0.04
+Ns 2.1970
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.87
+Ke 0 0 0
+
+newmtl LeafMid_09b0735c
+Kd 0.423583 0.657628 0.395881
+Ks 0.04 0.04 0.04
+Ns 2.1970
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.87
+Ke 0 0 0
+
+newmtl TreeTrunk_9011417c
+Kd 0.527113 0.357491 0.229357
+Ks 0.04 0.04 0.04
+Ns 2.1970
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.87
+Ke 0 0 0
+

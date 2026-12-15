@@ -1,0 +1,30 @@
+newmtl HammeredCopper_adb8bdf7
+Kd 0.642167 0.439178 0.322726
+Ks 0.67 0.67 0.67
+Ns 205.3790
+d 1.0
+illum 2
+Pm 0.7
+Pr 0.41
+Ke 0 0 0
+
+newmtl SepiaGlass_8df0ddab
+Kd 0.754781 0.679976 0.546854
+Ks 0.112 0.112 0.112
+Ns 531.4410
+d 0.21
+illum 2
+Pm 0.08
+Pr 0.19
+Ke 0 0 0
+
+newmtl TarnishedBrass_c3fd26af
+Kd 0.741905 0.589124 0.34919
+Ks 0.715 0.715 0.715
+Ns 314.4320
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.32
+Ke 0 0 0
+

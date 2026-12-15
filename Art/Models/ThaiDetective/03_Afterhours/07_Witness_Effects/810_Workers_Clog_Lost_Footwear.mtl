@@ -1,0 +1,22 @@
+newmtl FumedOak_bb83117f
+Kd 1 1 1
+Ks 0.103 0.103 0.103
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.54
+Ke 0 0 0
+map_Kd ../../Materials/Textures/FumedOak_bb83117f.png
+
+newmtl OxbloodLeather_4df2e159
+Kd 1 1 1
+Ks 0.112 0.112 0.112
+Ns 157.4640
+d 1.0
+illum 2
+Pm 0.08
+Pr 0.46
+Ke 0 0 0
+map_Kd ../../Materials/Textures/OxbloodLeather_4df2e159.png
+

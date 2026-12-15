@@ -1,0 +1,40 @@
+newmtl ClockfaceIvory_ec15d340
+Kd 0.865042 0.797738 0.672633
+Ks 0.103 0.103 0.103
+Ns 42.8750
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.65
+Ke 0 0 0
+
+newmtl HammeredCopper_adb8bdf7
+Kd 0.642167 0.439178 0.322726
+Ks 0.67 0.67 0.67
+Ns 205.3790
+d 1.0
+illum 2
+Pm 0.7
+Pr 0.41
+Ke 0 0 0
+
+newmtl OliveFoliage_fcc0bcd5
+Kd 0.405843 0.482275 0.365565
+Ks 0.058 0.058 0.058
+Ns 39.3040
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.66
+Ke 0 0 0
+
+newmtl TarnishedBrass_c3fd26af
+Kd 0.741905 0.589124 0.34919
+Ks 0.715 0.715 0.715
+Ns 314.4320
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.32
+Ke 0 0 0
+

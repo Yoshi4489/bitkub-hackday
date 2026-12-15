@@ -1,0 +1,32 @@
+VERSION 1
+
+5a544c97-c826-5202-b2f7-4b90ee116b91:01_Civic_Registry:01_Civic_Registry
+28da93a7-996a-58ac-ae50-8ed0129e3d01:01_Civic_Registry/Decor:01_Civic_Registry - Decor
+747ac605-c85c-553c-8e11-572e18e3db16:01_Civic_Registry/Structure:01_Civic_Registry - Structure
+0db64c19-bf74-5a19-96d3-4546fc0be32f:02_Meridian_Terminal:02_Meridian_Terminal
+5754c060-21fd-5bc5-8166-54e88a93aecd:02_Meridian_Terminal/Decor:02_Meridian_Terminal - Decor
+2a2c0ab0-85d8-517e-87ac-e4193f127f99:02_Meridian_Terminal/Structure:02_Meridian_Terminal - Structure
+91288184-67c9-5c7d-be48-d27f0416723d:03_Tidal_Pumphouse:03_Tidal_Pumphouse
+b063a08d-a2bc-5cd2-ae34-c945129726e1:03_Tidal_Pumphouse/Decor:03_Tidal_Pumphouse - Decor
+8f5a4572-eed8-5357-bd3b-003fbb763053:03_Tidal_Pumphouse/Structure:03_Tidal_Pumphouse - Structure
+99525e39-35bd-5889-a9ef-9d18ca16067b:04_Horologists_Atelier:04_Horologists_Atelier
+0e302473-fb11-5b9c-bdec-20eb34120417:04_Horologists_Atelier/Decor:04_Horologists_Atelier - Decor
+c2e20360-baed-585c-a41c-0c3bcc08b6f1:04_Horologists_Atelier/Structure:04_Horologists_Atelier - Structure
+6fc920e5-e443-553b-9415-4d9198863d99:05_Pneumatic_Exchange:05_Pneumatic_Exchange
+486627ac-0ef5-5b3b-b532-2fac18988c54:05_Pneumatic_Exchange/Decor:05_Pneumatic_Exchange - Decor
+d981de13-dfd1-53e8-95d7-24aca9752c5e:05_Pneumatic_Exchange/Structure:05_Pneumatic_Exchange - Structure
+d3ed7764-a1b1-5151-9868-c0a059d4fc27:06_Exhibits_Vault:06_Exhibits_Vault
+792d7b8e-bf4c-5877-a58a-0ba06b09a2e1:06_Exhibits_Vault/Decor:06_Exhibits_Vault - Decor
+db56637c-86b8-5683-ace7-d913ec52cb54:06_Exhibits_Vault/Structure:06_Exhibits_Vault - Structure
+41759e88-8704-52ee-a4e6-36d03a7a2b6c:07_Gasworks_Court:07_Gasworks_Court
+fd540490-5b24-5f9a-ba5e-64f65ebbb2c8:07_Gasworks_Court/Decor:07_Gasworks_Court - Decor
+b75ae343-c3e1-5f09-aee2-f95409e4b4eb:07_Gasworks_Court/Structure:07_Gasworks_Court - Structure
+865304e9-bed7-5802-981c-1705c2eac091:08_Evening_Press:08_Evening_Press
+af2b63ba-8c28-5592-acaf-c88f7087ebc9:08_Evening_Press/Decor:08_Evening_Press - Decor
+ee6c3864-620b-5c36-8ceb-ec02053dc094:08_Evening_Press/Structure:08_Evening_Press - Structure
+341a00be-4bd9-585e-b437-351df6b30d7a:09_Winter_Glasshouse:09_Winter_Glasshouse
+08be7d98-0545-5d51-a1a0-53aeb372c10d:09_Winter_Glasshouse/Decor:09_Winter_Glasshouse - Decor
+d945405c-9316-5842-a35a-36718003b277:09_Winter_Glasshouse/Structure:09_Winter_Glasshouse - Structure
+70972c03-013d-5e31-a676-a68b11571f04:10_Canal_Customs:10_Canal_Customs
+0ea3306e-9ea6-536b-9bf2-caa7462a07bd:10_Canal_Customs/Decor:10_Canal_Customs - Decor
+f33c5342-93f6-5b2a-89b6-ba1d3e54af1c:10_Canal_Customs/Structure:10_Canal_Customs - Structure

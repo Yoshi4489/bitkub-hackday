@@ -1,0 +1,120 @@
+newmtl Bamboo_9ea3964f
+Kd 0.687217 0.61389 0.410021
+Ks 0.04 0.04 0.04
+Ns 10.6480
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.78
+Ke 0 0 0
+
+newmtl Brass_f017fb2f
+Kd 0.687217 0.574871 0.365565
+Ks 0.715 0.715 0.715
+Ns 238.3280
+d 1.0
+illum 2
+Pm 0.75
+Pr 0.38
+Ke 0 0 0
+
+newmtl DarkWood_e6e3162f
+Kd 0.340643 0.22377 0.151704
+Ks 0.04 0.04 0.04
+Ns 10.6480
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.78
+Ke 0 0 0
+
+newmtl Ink_0f85e123
+Kd 0.34919 0.282779 0.220916
+Ks 0.04 0.04 0.04
+Ns 1.0000
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.95
+Ke 0 0 0
+
+newmtl Paper_8e62b0f2
+Kd 0.82098 0.761112 0.634253
+Ks 0.04 0.04 0.04
+Ns 1.0000
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.95
+Ke 0 0 0
+
+newmtl RoofTileDark_333b5771
+Kd 0.527113 0.247801 0.175582
+Ks 0.04 0.04 0.04
+Ns 1.7280
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.88
+Ke 0 0 0
+
+newmtl RoofTileLight_f52a5766
+Kd 0.657628 0.34919 0.25279
+Ks 0.04 0.04 0.04
+Ns 5.8320
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.82
+Ke 0 0 0
+
+newmtl RoofTile_3f16b081
+Kd 0.592619 0.293372 0.205984
+Ks 0.04 0.04 0.04
+Ns 4.0960
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.84
+Ke 0 0 0
+
+newmtl TeakLight_1a47d3de
+Kd 0.679976 0.501035 0.335389
+Ks 0.04 0.04 0.04
+Ns 32.7680
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.68
+Ke 0 0 0
+
+newmtl TeakMuted_edebb27b
+Kd 0.561086 0.379574 0.245262
+Ks 0.04 0.04 0.04
+Ns 15.6250
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.75
+Ke 0 0 0
+
+newmtl TeakWood_8d7ad64e
+Kd 0.618031 0.430166 0.278409
+Ks 0.04 0.04 0.04
+Ns 35.9370
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.67
+Ke 0 0 0
+
+newmtl Terracotta_e85df2af
+Kd 0.665185 0.430166 0.305516
+Ks 0.04 0.04 0.04
+Ns 3.3750
+d 1.0
+illum 2
+Pm 0.0
+Pr 0.85
+Ke 0 0 0
+

@@ -1,0 +1,48 @@
+newmtl Game_Water_glints_ba2dd008
+Kd 0.3199999 0.62 0.59
+d 1
+Pm 0
+Pr 0.65
+Ke 0 0 0
+illum 2
+
+newmtl Game_Well_aged_timber_a7cd8df5
+Kd 0.2499999 0.1299999 0.06299996
+d 1
+Pm 0
+Pr 0.85
+Ke 0 0 0
+illum 2
+
+newmtl Game_Well_mortar_54d57bc1
+Kd 0.2699999 0.2899999 0.2599999
+d 1
+Pm 0
+Pr 0.85
+Ke 0 0 0
+illum 2
+
+newmtl Game_Well_terracotta_roof_a97c0770
+Kd 0.4299999 0.1599999 0.07499997
+d 1
+Pm 0
+Pr 0.85
+Ke 0 0 0
+illum 2
+
+newmtl Game_Well_turquoise_water_4d108d1a
+Kd 0.06999995 0.3399999 0.3699999
+d 1
+Pm 0
+Pr 0.2
+Ke 0 0 0
+illum 2
+
+newmtl Game_Well_warm_limestone_c8749d8c
+Kd 0.48 0.4599999 0.3699999
+d 1
+Pm 0
+Pr 0.85
+Ke 0 0 0
+illum 2
+

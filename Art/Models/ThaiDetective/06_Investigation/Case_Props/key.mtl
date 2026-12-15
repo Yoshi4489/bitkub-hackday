@@ -1,0 +1,48 @@
+newmtl Game_Investigation_Brass_key_headRGBA_0_720__0_4_4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Distinct_double_notchRGBA_0_1_d22c5ce3
+Kd 0.1399999 0.09999994 0.06999995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Key_head_insetRGBA_0_160__0_1_71c3d967
+Kd 0.1599999 0.1199999 0.07499997
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Key_shaftRGBA_0_720__0_480__0_4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Key_tooth_ARGBA_0_720__0_480__4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Key_tooth_BRGBA_0_720__0_480__4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+

@@ -1,0 +1,54 @@
+newmtl Workbench_Aged_brass_1894ce97
+Kd 1 1 1
+Ks 0.787 0.787 0.787
+Ns 216.0000
+d 1.0
+illum 2
+Pm 0.83
+Pr 0.4
+Ke 0 0 0
+map_Kd ../../Materials/Textures/Workbench_Aged_brass_1894ce97.png
+
+newmtl Workbench_Blackened_iron_d81b1a88
+Kd 1 1 1
+Ks 0.625 0.625 0.625
+Ns 110.5920
+d 1.0
+illum 2
+Pm 0.65
+Pr 0.52
+Ke 0 0 0
+map_Kd ../../Materials/Textures/Workbench_Blackened_iron_d81b1a88.png
+
+newmtl Workbench_Honey_amber_core_a0ca3be0
+Kd 1 1 1
+Ks 0.076 0.076 0.076
+Ns 357.9110
+d 1.0
+illum 2
+Pm 0.04
+Pr 0.29
+Ke 1.85 1.85 1.85
+map_Kd ../../Materials/Textures/Workbench_Honey_amber_core_a0ca3be0.png
+
+newmtl Workbench_Polished_brass_edge_e43e9888
+Kd 1 1 1
+Ks 0.814 0.814 0.814
+Ns 357.9110
+d 1.0
+illum 2
+Pm 0.86
+Pr 0.29
+Ke 0 0 0
+map_Kd ../../Materials/Textures/Workbench_Polished_brass_edge_e43e9888.png
+
+newmtl Workbench_Smoked_lamp_glass_4f024898
+Kd 0.672633 0.619678 0.532135
+Ks 0.058 0.058 0.058
+Ns 658.5030
+d 0.14
+illum 2
+Pm 0.02
+Pr 0.13
+Ke 0 0 0
+

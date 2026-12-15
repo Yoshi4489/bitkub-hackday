@@ -1,0 +1,22 @@
+newmtl ClockfaceIvory_717daf81
+Kd 1 1 1
+Ks 0.058 0.058 0.058
+Ns 29.7910
+d 1.0
+illum 2
+Pm 0.02
+Pr 0.69
+Ke 0 0 0
+map_Kd ../../Materials/Textures/ClockfaceIvory_717daf81.png
+
+newmtl FumedOak_bb83117f
+Kd 1 1 1
+Ks 0.103 0.103 0.103
+Ns 97.3360
+d 1.0
+illum 2
+Pm 0.07
+Pr 0.54
+Ke 0 0 0
+map_Kd ../../Materials/Textures/FumedOak_bb83117f.png
+

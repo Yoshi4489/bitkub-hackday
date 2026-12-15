@@ -1,0 +1,96 @@
+newmtl Game_Investigation_Cache_bottomRGBA_0_240__0_110_e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cache_front_wallRGBA_0_240__0_e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cache_hingeRGBA_0_720__0_480__4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cache_inner_liningRGBA_0_100__e23b8ba2
+Kd 0.09999994 0.07499997 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cache_left_wallRGBA_0_240__0__e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cache_rear_wallRGBA_0_240__0__e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cache_right_wallRGBA_0_240__0_e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Cloth_wrapped_parcelRGBA_0_65_f9b2c72b
+Kd 0.65 0.59 0.45
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Hatch_gripRGBA_0_720__0_480___4a812581
+Kd 0.72 0.48 0.1599999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Parcel_cloth_foldRGBA_0_440___13c8ba46
+Kd 0.4399999 0.36 0.2399999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Parcel_tieRGBA_0_310__0_200___72168a17
+Kd 0.3099999 0.1999999 0.1199999
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
+newmtl Game_Investigation_Separate_wooden_lidRGBA_0_240_e9262499
+Kd 0.2399999 0.1099999 0.05499995
+d 1
+Pm 0
+Pr 0.7
+Ke 0 0 0
+illum 2
+
