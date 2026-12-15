@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { C, MUTED, W, button, header, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
+import { C, MUTED, W, button, fadeIn, fadeTo, header, label, showPlayerChanges, tabBar, toast, withWallet } from '../ui/ui';
 import { connectPlayer, disconnectPlayer, player, readLeaders, refreshPlayer, saveRankedResults, walletQueue } from '../store/player';
 import { arenaFor, session, shortAddr } from '../store/session';
 import type { Mode } from '../game/modes';
@@ -12,6 +12,7 @@ export class Lobby extends Phaser.Scene {
   constructor() { super('Lobby'); }
 
   create(data?: { toast?: string }) {
+    fadeIn(this);
     this.notice = data?.toast ?? '';
     this.leaders = [];
     this.leaderState = 'loading';
@@ -92,7 +93,7 @@ export class Lobby extends Phaser.Scene {
     }
     session.mode = mode;
     session.opponent = null;
-    this.scene.start(mode === 'pvp' ? 'Opponents' : 'Battle');
+    fadeTo(this, mode === 'pvp' ? 'Opponents' : 'Battle');
   }
 
   private async save(address: NonNullable<typeof player.address>) {

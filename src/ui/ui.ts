@@ -8,15 +8,19 @@ import { errorText } from './walletErrors';
 export const W = 720;
 export const H = 1280;
 export const C = {
-  bg: 0x151026,
-  panel: 0x261d40,
-  panelLight: 0x3a2d5c,
-  accent: 0xff8a3d,
-  chili: 0xe53935,
-  good: 0x43a047,
-  player: 0x1e88e5,
-  rival: 0x8e24aa,
-  disabled: 0x4a4458,
+  bg: 0x16161a,
+  panel: 0x343338,
+  panelLight: 0x4d4a50,
+  accent: 0xff9125,
+  steam: 0xedbe73,
+  chili: 0xedbe73,
+  brass: 0xbb8546,
+  sepia: 0x615348,
+  wine: 0x622e24,
+  good: 0x6fa05a,
+  player: 0x4fc3c7,
+  rival: 0xd9503f,
+  disabled: 0x3a383d,
 };
 export const TEXT = '#fff5e6';
 export const MUTED = '#b8a9d9';
@@ -86,6 +90,22 @@ export function header(scene: Scene, title: string, subtitle?: string) {
   label(scene, W / 2, subtitle ? 40 : 55, title, 40);
   if (subtitle) label(scene, W / 2, 84, subtitle, 22, MUTED);
 }
+
+const fading = new WeakSet<Scene>();
+export function fadeTo(scene: Scene, key: string, data?: object, ms = 250) {
+  if (fading.has(scene)) return;
+  fading.add(scene);
+  const camera = scene.cameras.main;
+  const change = () => scene.scene.start(key, data);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    fading.delete(scene);
+    camera.off('camerafadeoutcomplete', change);
+  });
+  camera.once('camerafadeoutcomplete', change);
+  camera.fadeOut(ms, 22, 22, 26);
+}
+
+export const fadeIn = (scene: Scene, ms = 250) => scene.cameras.main.fadeIn(ms, 22, 22, 26);
 
 const TABS = [
   { name: 'Team', scene: 'Team' },

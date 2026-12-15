@@ -27,6 +27,8 @@ export { SCRIPTED_DECKS, BOT_DEFENSES, ARENAS, arenaFor, deckForArena, scriptedD
 export { runMatch, validateDeck, TICK_RATE, MATCH_TICKS, MATCH_SECONDS, TOWER_HP, MAX_STEAM, LANE_LENGTH, DECK_SIZE, HAND_SIZE } from './sim';
 export { replayHash, canonicalReplay, parseReplay } from './hash';
 export { verifyReplay } from './verify';
+export { OBSTACLES, SIDESTEP_TICKS } from './arena';
+export type { Obstacle } from './arena';
 
 export interface Match {
   state: MatchState;
