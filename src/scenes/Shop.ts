@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { HEROES, RARITY_ODDS } from '../sim';
-import { C, H, W, button, heroCard, label, showPlayerChanges, tabBar, withWallet } from '../ui/ui';
+import { C, H, W, button, heroCard, label, showPlayerChanges, withWallet } from '../ui/ui';
+import { tabs } from '../ui/brass';
 import { idleChest, playChestOpen } from '../ui/chest';
 import { buyChest, connectPlayer, openChest, player, refreshPlayer, resumeChest, type ChestOutcome } from '../store/player';
 import { PALETTE } from '../theme';
@@ -92,7 +93,7 @@ export class Shop extends Phaser.Scene {
         void refreshPlayer();
       }, { w: 430, h: 68, size: 25, enabled: !player.loading && !player.busy, brass: true });
     }
-    tabBar(this, 'Shop', true);
+    tabs(this, 'Shop');
   }
 
   private async perform(work: () => Promise<unknown>, message: string) {
