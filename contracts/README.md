@@ -34,3 +34,18 @@ Mainnet uses the canonical KUB USDT and Durian Entropy contracts. The game spons
 Set `VITE_NETWORK` to `testnet` or `mainnet`. The wallet owner can install the adapter with `setChain(createGameChain(provider, address))` after connecting. The adapter resolves chests asynchronously. If settlement is interrupted after the request is confirmed, catch `PendingChestError` and use its `txHash` with `resumeChest(txHash)`.
 
 Ranked results are player-reported. The contract checks account and opponent eligibility, caps the submission rate, accepts each replay hash once, and publishes the replay bytes for independent verification. The match simulation runs off-chain.
+
+## Mainnet deploy (agreed values, decision 20)
+
+No direct hero sales, so the shop prices are 0. Run from `contracts/` in your own terminal, with the funded mainnet key set only in that shell:
+
+```sh
+export DEPLOYER_PRIVATE_KEY=0x...   # never commit this
+export ACCOUNT_KUB_WEI=1000000000000000000   # 1 KUB
+export ACCOUNT_USDT_UNITS=500000             # 0.5 USDT (6 decimals)
+export ENTROPY_RESERVE_WEI=1000000000000000000   # 1 KUB, about 60 chest openings
+export RARE_KUB_WEI=0 RARE_USDT_UNITS=0 EPIC_KUB_WEI=0 EPIC_USDT_UNITS=0
+npm run deploy:mainnet
+```
+
+The wallet needs about 2 KUB plus gas. The script is resumable if it stops partway.
