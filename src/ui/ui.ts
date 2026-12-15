@@ -89,8 +89,16 @@ export function heroCard(scene: Scene, x: number, y: number, heroId: number, o: 
   parts.push(bg);
   const key = `hero_${heroId}`;
   if (scene.textures.exists(key)) {
-    const image = scene.add.image(0, -h * 0.1, key);
-    parts.push(image.setScale(Math.min(w * 0.8 / image.width, h * 0.57 / image.height)));
+    // Portrait fills the card above the name: scale to cover the box, crop the overflow
+    // (keep more of the top, where the head is)
+    const bw = w - 10, bh = h * 0.66, top = -h / 2 + 5;
+    const image = scene.add.image(0, 0, key);
+    const k = Math.max(bw / image.width, bh / image.height);
+    const cw = bw / k, ch = bh / k, cx = (image.width - cw) / 2, cy = (image.height - ch) * 0.15;
+    image.setScale(k).setCrop(cx, cy, cw, ch);
+    // a cropped image still positions by its full size, so shift it so the crop box sits at the top
+    image.setPosition((image.width / 2 - cx - cw / 2) * k, top + bh / 2 + (image.height / 2 - cy - ch / 2) * k);
+    parts.push(image);
   } else {
     parts.push(scene.add.circle(0, -h * 0.12, w * 0.27, RARITY_COLOR[hero.rarity]).setStrokeStyle(3, 0x000000, 0.3));
     const initials = hero.name.split(' ').map((p) => p[0]).join('').slice(0, 2);

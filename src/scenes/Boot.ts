@@ -54,11 +54,12 @@ export class Boot extends Phaser.Scene {
       this.load.off('loaderror', error);
     });
 
-    for (const { id } of HEROES) this.load.image(`hero_${id}`, `assets/heroes/hero_${id}.png`);
+    // Card art: our Blender portraits of the hero rigs (not the old generated images in assets/heroes)
+    for (const { id } of HEROES) this.load.image(`hero_${id}`, `assets/hero-anims/portraits/hero_${id}.webp`);
     preloadHeroCommon(this);
     preloadTowers(this);
     for (let i = 0; i < 4; i++) {
-      this.load.image(`arena_${i}`, `assets/arenas/arena_${i}.jpg`);
+      this.load.image(`arena_${i}`, `assets/arena-renders/arena_${i}.jpg`); // Lobby and Shop: model renders too
       this.load.image(`battle_arena_${i}`, `assets/arena-renders/arena_${i}.jpg`);
     }
   }

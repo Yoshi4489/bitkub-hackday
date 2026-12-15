@@ -18,7 +18,8 @@ export async function connectWallet() {
     window.removeEventListener('eip6963:announceProvider', announce);
   }
   const injected = (window as Window & { ethereum?: Injected }).ethereum;
-  const preferred = chain.id === 96 ? ['com.kubwallet', 'io.metamask'] : ['io.metamask', 'com.kubwallet'];
+  // KUB Wallet first on every network (the brief's wallet), then MetaMask, then any other EIP-6963 wallet
+  const preferred = ['com.kubwallet', 'io.metamask'];
   const provider = preferred.map((rdns) => discovered.find((wallet) => wallet.info.rdns === rdns)?.provider)
     .find(Boolean) ?? discovered[0]?.provider ?? injected?.providers?.find((wallet) => wallet.isMetaMask) ?? injected;
   if (!provider) throw new Error('Open the game in a wallet browser or install a supported browser wallet.');
