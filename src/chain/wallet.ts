@@ -28,9 +28,13 @@ async function connectWalletConnect() {
   return { provider: wc as unknown as EIP1193Provider, close: () => wc.disconnect() };
 }
 
-export async function connectWallet() {
-  if (!contracts) throw new Error(`Ranked play is unavailable on ${chain.name} until the contract is deployed.`);
+export class WalletNotFound extends Error {
+  constructor() { super('No browser wallet detected.'); }
+}
+
+async function findBrowserWallet() {
   const discovered: Announcement[] = [];
+  const injected = () => (window as Window & { ethereum?: Injected }).ethereum;
   const announce = (event: Event) => {
     const detail = (event as CustomEvent<Announcement>).detail;
     if (detail?.info?.rdns && typeof detail.provider?.request === 'function') discovered.push(detail);
@@ -38,18 +42,29 @@ export async function connectWallet() {
   window.addEventListener('eip6963:announceProvider', announce);
   try {
     window.dispatchEvent(new Event('eip6963:requestProvider'));
+    // Some in-app wallets announce on a later task or inject window.ethereum late.
+    if (!discovered.length && !injected()?.request) {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      if (!discovered.length) window.dispatchEvent(new Event('eip6963:requestProvider'));
+    }
   } finally {
     window.removeEventListener('eip6963:announceProvider', announce);
   }
-  const injected = (window as Window & { ethereum?: Injected }).ethereum;
+  const legacy = injected();
   // KUB Wallet first on every network (the brief's wallet), then MetaMask, then any other EIP-6963 wallet
   const preferred = ['com.kubwallet', 'io.metamask'];
-  const provider = preferred.map((rdns) => discovered.find((wallet) => wallet.info.rdns === rdns)?.provider)
-    .find(Boolean) ?? discovered[0]?.provider ?? injected?.providers?.find((wallet) => wallet.isMetaMask) ?? injected;
+  const providers = legacy?.providers?.filter(p => typeof p?.request === 'function') ?? [];
+  return preferred.map((rdns) => discovered.find((wallet) => wallet.info.rdns === rdns)?.provider)
+    .find(Boolean) ?? discovered[0]?.provider ?? providers.find(p => p.isMetaMask) ?? providers[0]
+    ?? (typeof legacy?.request === 'function' ? legacy : undefined);
+}
+
+export async function connectWallet() {
+  if (!contracts) throw new Error(`Ranked play is unavailable on ${chain.name} until the contract is deployed.`);
   let close: (() => Promise<void>) | undefined;
-  let wallet = provider;
+  let wallet = await findBrowserWallet();
   if (!wallet) {
-    if (chain.id !== 96 || !projectId) throw new Error('Open the game in a wallet browser or install a supported browser wallet.');
+    if (chain.id !== 96 || !projectId?.trim()) throw new WalletNotFound();
     ({ provider: wallet, close } = await connectWalletConnect());
   }
   try {

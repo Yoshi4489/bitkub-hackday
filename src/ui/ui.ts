@@ -5,6 +5,8 @@ import { PALETTE } from '../theme';
 import { HEROES } from '../sim';
 import { watchPlayer } from '../store/player';
 import { errorText } from './walletErrors';
+import { WalletNotFound } from '../chain/wallet';
+import { walletHelp } from './walletHelp';
 
 export const W = 720;
 export const H = 1280;
@@ -186,7 +188,14 @@ export async function withWallet<T>(scene: Scene, fn: () => Promise<T>, busy = '
   const shade = scene.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.65).setDepth(900).setInteractive();
   const msg = label(scene, W / 2, H / 2, busy, 34).setDepth(901);
   try {
-    return await fn();
+    while (true) {
+      try {
+        return await fn();
+      } catch (error) {
+        if (!(error instanceof WalletNotFound)) throw error;
+        if (!scene.scene.isActive() || !(await walletHelp(scene))) return undefined;
+      }
+    }
   } catch (e) {
     if (scene.scene.isActive()) scene.time.delayedCall(0, () => toast(scene, errorText(e)));
     return undefined;
