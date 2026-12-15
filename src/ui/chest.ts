@@ -40,7 +40,7 @@ export function glow(scene: Phaser.Scene, x: number, y: number, color: number, r
 
 /** Idle shop look: bobbing chest, breathing glow, twinkling sparkles. Tweens die with the scene's tweens.killAll(). */
 export function idleChest(scene: Phaser.Scene, x: number, y: number, scale: number) {
-  glow(scene, x, y, 0xedbe73, 190);
+  glow(scene, x, y, 0xedbe73, 125);
   const chest = chestModel(scene, x, y, scale);
   scene.tweens.add({ targets: chest.root, y: y - 12, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   scene.tweens.add({ targets: chest.lid, angle: -2, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -55,7 +55,7 @@ export function idleChest(scene: Phaser.Scene, x: number, y: number, scale: numb
 function burst(scene: Phaser.Scene, x: number, y: number, colors: number[], count: number) {
   for (let i = 0; i < count; i++) {
     const a = Phaser.Math.FloatBetween(-Math.PI * 0.95, -Math.PI * 0.05);
-    const v = Phaser.Math.FloatBetween(260, 620);
+    const v = Phaser.Math.FloatBetween(180, 400);
     const vx = Math.cos(a) * v, vy = Math.sin(a) * v;
     const bit = i % 3 === 0
       ? scene.add.star(x, y, 4, 4, 11, colors[i % colors.length])
@@ -65,7 +65,7 @@ function burst(scene: Phaser.Scene, x: number, y: number, colors: number[], coun
       from: 0, to: 1.1, duration: 1100, ease: 'Linear',
       onUpdate: (t) => {
         const s = t.getValue() ?? 0;
-        bit.setPosition(x + vx * s, y + vy * s + 900 * s * s).setAlpha(Math.min(1, (1.1 - s) * 3)).setAngle(s * 400);
+        bit.setPosition(x + vx * s, y + vy * s + 700 * s * s).setAlpha(Math.min(1, (1.1 - s) * 3)).setAngle(s * 400);
       },
       onComplete: () => bit.destroy(),
     });
@@ -74,11 +74,11 @@ function burst(scene: Phaser.Scene, x: number, y: number, colors: number[], coun
 
 /** Rotating light rays behind the reveal. */
 function rays(scene: Phaser.Scene, x: number, y: number, color: number) {
-  const g = scene.add.graphics({ x, y }).setAlpha(0);
+  const g = scene.add.graphics({ x, y }).setAlpha(0).setDepth(-1); // behind header and tab bar
   g.fillStyle(color, 0.35);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2, b = a + 0.17;
-    g.fillTriangle(0, 0, Math.cos(a) * 760, Math.sin(a) * 760, Math.cos(b) * 760, Math.sin(b) * 760);
+    g.fillTriangle(0, 0, Math.cos(a) * 420, Math.sin(a) * 420, Math.cos(b) * 420, Math.sin(b) * 420);
   }
   scene.tweens.add({ targets: g, alpha: 1, duration: 500 });
   scene.tweens.add({ targets: g, angle: 360, duration: 16000, repeat: -1 });
@@ -90,9 +90,9 @@ function rays(scene: Phaser.Scene, x: number, y: number, color: number) {
  * so the caller can drop in the hero card; `intensity` 1..4 follows rarity.
  */
 export function playChestOpen(scene: Phaser.Scene, x: number, y: number, color: number, intensity: number, onReveal: (x: number, y: number) => void) {
-  const aura = scene.add.circle(x, y, 40, color, 0.5);
+  const aura = scene.add.circle(x, y, 40, color, 0.5).setDepth(-1);
   const chest = chestModel(scene, x, y, 1.7);
-  scene.tweens.add({ targets: aura, scale: 6 + intensity, alpha: 0.18, duration: 1500, ease: 'Quad.easeIn' });
+  scene.tweens.add({ targets: aura, scale: 5 + intensity * 0.5, alpha: 0.18, duration: 1500, ease: 'Quad.easeIn' });
   scene.tweens.add({ targets: chest.root, y: y + 10, duration: 200 }); // sets down
   let n = 0;
   const shake = () => {
