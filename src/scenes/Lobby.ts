@@ -6,18 +6,18 @@ import { ARENAS, arenaFor } from '../sim';
 import { publicClient } from '../chain/contracts';
 import { formatEther } from 'viem';
 import type { Mode } from '../game/modes';
-import { tabs } from '../ui/blackGold';
+import { tabs } from '../ui/brass';
 
-// Night Market Duel lobby, black and yellow: black panels, yellow frames and buttons,
-// hazard-stripe awning and warm string lights. Drawn with shapes; the arena picture is Frong's arena_N art.
+// Night Market Duel lobby in the Brass Hours look from THEME.md: smoke and cast-iron panels,
+// brass frames, amber only on what you can tap, wine/brass awning and warm lamps. Drawn with shapes; the arena picture is Frong's arena_N art.
 const N = {
-  night: 0x0b0b0d, grape: 0x17171b, grapeLight: 0x2a2a31, plate: 0x111114,
-  mango: 0xffc400, mangoDark: 0xb88a00, pink: 0xffc400, mint: 0xffe066, sky: 0x2a2a31,
-  brass: 0xffc400, tentRed: 0x141414, cream: 0xffc400,
+  night: 0x16161a, grape: 0x343338, grapeLight: 0x4a4540, plate: 0x1d1d22,
+  mango: 0xff9125, mangoDark: 0xa8560d, pink: 0xedbe73, mint: 0xedbe73, sky: 0x343338,
+  brass: 0xbb8546, tentRed: 0x622e24, cream: 0xedbe73,
 };
-const INK = '#111111';
-const CREAM = '#fff8e1';
-const SOFT = '#a8a39a';
+const INK = '#16161A';
+const CREAM = '#F7DCA0';
+const SOFT = '#b5a48c';
 const HEAD = 'Kanit, system-ui, sans-serif';
 const BODY = 'Prompt, system-ui, sans-serif';
 type Leader = Awaited<ReturnType<typeof readLeaders>>[number];
@@ -156,7 +156,7 @@ export class Lobby extends Phaser.Scene {
     this.arenaCard(arena);
 
     const pending = player.address ? walletQueue(player.address).pending.length : 0;
-    this.sideBtn(72, 420, '🏆', 'Top 10', N.mango, () => this.open('leaders'));
+    this.sideBtn(72, 420, '🏆', 'Top 10', N.grape, () => this.open('leaders'));
     if (pending && player.address) {
       const address = player.address;
       this.sideBtn(72, 560, '💾', 'Save', N.mango, () => {
@@ -164,8 +164,8 @@ export class Lobby extends Phaser.Scene {
         void this.save(address);
       }, pending);
     }
-    this.sideBtn(W - 72, 420, '🎯', 'Practice', N.mango, () => { if (!player.busy) void this.play('practice'); });
-    this.sideBtn(W - 72, 560, '⚔️', 'Ranked', N.mango, () => this.open('mode'));
+    this.sideBtn(W - 72, 420, '🎯', 'Practice', N.grape, () => { if (!player.busy) void this.play('practice'); });
+    this.sideBtn(W - 72, 560, '⚔️', 'Ranked', N.grape, () => this.open('mode'));
 
     const battle = this.btn(W / 2, 870, 400, 120, 'BATTLE', () => this.open('mode'), { size: 60, enabled: !player.busy });
     if (!player.busy) this.tweens.add({ targets: battle, scale: 1.04, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -175,7 +175,7 @@ export class Lobby extends Phaser.Scene {
         : player.error ? player.error
         : ranked ? `${account!.chests} reward${Number(account!.chests) === 1 ? '' : 's'} waiting in the Shop`
         : player.address ? 'Create an account to climb the ladder' : 'Practice is free. Connect to play Ranked.');
-    this.txt(W / 2, 962, status, 20, this.notice ? '#ffc400' : SOFT, { wrap: W - 80 });
+    this.txt(W / 2, 962, status, 20, this.notice ? '#EDBE73' : SOFT, { wrap: W - 80 });
 
     this.topThree(1080);
     this.tabs();
@@ -192,15 +192,15 @@ export class Lobby extends Phaser.Scene {
 
   private background() {
     const g = this.add.graphics();
-    g.fillGradientStyle(N.night, N.night, N.grape, N.grape, 1).fillRect(0, 0, W, H);
+    g.fillGradientStyle(N.night, N.night, 0x2a2420, 0x2a2420, 1).fillRect(0, 0, W, H);
     // Soft diamond pattern, like a tiled market floor.
-    g.lineStyle(2, 0xffc400, 0.04);
+    g.lineStyle(2, 0xbb8546, 0.05);
     for (let i = -H; i < W + H; i += 64) {
       g.lineBetween(i, 0, i + H, H);
       g.lineBetween(i, H, i + H, 0);
     }
     // Glows behind the arena.
-    this.add.circle(W / 2, 520, 330, N.mango, 0.07);
+    this.add.circle(W / 2, 520, 330, N.mango, 0.06);
     this.add.circle(W / 2, 540, 240, N.mango, 0.05);
   }
 
@@ -232,24 +232,24 @@ export class Lobby extends Phaser.Scene {
 
   private profileRow(trophies: number, ranked: boolean, arena: number) {
     this.box(W / 2, 140, W - 16, 92, N.grapeLight, 20, N.brass, 2, 0.85);
-    this.box(58, 140, 66, 66, N.mango, 14, 0x000000, 3);
+    this.box(58, 140, 66, 66, N.tentRed, 14, N.brass, 3);
     this.txt(58, 138, '🏮', 34);
     const name = player.address ? shortAddr(player.address) : 'Guest player';
     this.txt(104, 124, name, 28, CREAM, { head: true, ox: 0, stroke: true });
-    this.txt(104, 160, ranked ? ARENAS[arena].name : 'Practice mode', 19, '#ffd84d', { ox: 0 });
+    this.txt(104, 160, ranked ? ARENAS[arena].name : 'Practice mode', 19, '#EDBE73', { ox: 0 });
     this.box(500, 140, 160, 52, 0x050506, 16, N.mango, 2);
     this.txt(450, 138, '🏆', 28);
-    this.txt(515, 140, ranked ? String(trophies) : '—', 28, '#ffc400', { head: true });
-    this.btn(W - 56, 136, 64, 64, '⚙', () => this.open('settings'), { face: N.grapeLight, base: 0x000000, size: 34, color: '#ffc400', enabled: !player.busy });
+    this.txt(515, 140, ranked ? String(trophies) : '—', 28, '#EDBE73', { head: true });
+    this.btn(W - 56, 136, 64, 64, '⚙', () => this.open('settings'), { face: N.grapeLight, base: 0x000000, size: 34, color: '#EDBE73', enabled: !player.busy });
   }
 
   private walletBar() {
     this.box(W / 2, 222, W - 40, 54, 0x050506, 16, undefined, 0, 0.7);
     const connected = Boolean(player.address);
-    this.txt(40, 222, connected ? `● Wallet ${shortAddr(player.address!)}` : 'Practice needs no wallet', 20, connected ? '#ffd84d' : SOFT, { ox: 0 });
+    this.txt(40, 222, connected ? `● Wallet ${shortAddr(player.address!)}` : 'Practice needs no wallet', 20, connected ? '#EDBE73' : SOFT, { ox: 0 });
     this.btn(W - 118, 220, 170, 42, connected ? 'Disconnect' : 'Connect', () => {
       if (player.address) disconnectPlayer(); else void this.connect();
-    }, { face: connected ? N.grapeLight : N.mango, base: connected ? 0x000000 : N.mangoDark, size: 20, color: connected ? '#ffc400' : INK, enabled: !player.busy });
+    }, { face: connected ? N.grapeLight : N.mango, base: connected ? 0x000000 : N.mangoDark, size: 20, color: connected ? '#EDBE73' : INK, enabled: !player.busy });
   }
 
   private arenaCard(arena: number) {
@@ -267,7 +267,7 @@ export class Lobby extends Phaser.Scene {
       this.box(cx, cy, w, h, N.grape, 22);
       this.txt(cx, cy, '🏮', 120);
     }
-    this.box(cx, cy, w, h, 0x000000, 22, 0xfff0c8, 3, 0);
+    this.box(cx, cy, w, h, 0x000000, 22, 0xedbe73, 3, 0);
 
     // Tent awning across the top of the frame.
     const top = cy - h / 2 - 16, aw = w + 60, stripes = 9, sw = aw / stripes;
@@ -280,7 +280,7 @@ export class Lobby extends Phaser.Scene {
     g.fillStyle(N.brass).fillRoundedRect(cx - aw / 2 - 8, top - 46, aw + 16, 14, 7);
 
     // String lights swinging over the stall.
-    const colors = [0xffc400, 0xffe066, 0xfff3b0, 0xffb000];
+    const colors = [0xff9125, 0xedbe73, 0xf7dca0, 0xedbe73];
     const lights: Phaser.GameObjects.Arc[] = [];
     const wire = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(12, 250), new Phaser.Math.Vector2(W / 2, 330), new Phaser.Math.Vector2(W - 12, 250));
     this.add.graphics().lineStyle(2, 0x050506, 0.9).strokePoints(wire.getPoints(30));
@@ -292,15 +292,15 @@ export class Lobby extends Phaser.Scene {
 
     // Name plate.
     this.box(cx, cy + h / 2 + 30, 340, 70, N.plate, 18, N.brass, 3);
-    this.txt(cx, cy + h / 2 + 14, `ARENA ${arena + 1}`, 18, '#ffc400', { head: true });
+    this.txt(cx, cy + h / 2 + 14, `ARENA ${arena + 1}`, 18, '#EDBE73', { head: true });
     this.txt(cx, cy + h / 2 + 42, ARENAS[arena].name, 30, CREAM, { head: true });
   }
 
   private topThree(cy: number) {
     const h = 170;
     this.box(W / 2, cy, W - 40, h, N.plate, 22, N.brass, 3, 0.9);
-    this.txt(46, cy - 58, 'TOP PLAYERS', 24, '#ffc400', { head: true, ox: 0 });
-    this.txt(W - 46, cy - 58, 'See top 10 ›', 20, '#ffd84d', { ox: 1 });
+    this.txt(46, cy - 58, 'TOP PLAYERS', 24, '#EDBE73', { head: true, ox: 0 });
+    this.txt(W - 46, cy - 58, 'See top 10 ›', 20, '#EDBE73', { ox: 1 });
     this.add.zone(W / 2, cy, W - 40, h).setInteractive({ useHandCursor: true }).on('pointerup', () => this.open('leaders'));
     const medal = [N.mango, 0xd7dce8, 0xcd7f32];
     if (!this.leaders.length) {
@@ -315,7 +315,7 @@ export class Lobby extends Phaser.Scene {
       this.add.circle(66, y, 15, medal[i]).setStrokeStyle(2, 0x000000);
       this.txt(66, y, String(i + 1), 18, INK, { head: true });
       this.txt(96, y, `${shortAddr(address)}${mine ? '  (you)' : ''}`, 21, CREAM, { ox: 0 });
-      this.txt(W - 50, y, `🏆 ${trophies}`, 22, '#ffc400', { head: true, ox: 1 });
+      this.txt(W - 50, y, `🏆 ${trophies}`, 22, '#EDBE73', { head: true, ox: 1 });
     });
   }
 
@@ -328,7 +328,7 @@ export class Lobby extends Phaser.Scene {
     this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.8).setDepth(D).setInteractive().on('pointerup', close);
     this.box(W / 2, H / 2, W - 60, h, N.grape, 28, N.brass, 5).setDepth(D + 1);
     this.add.zone(W / 2, H / 2, W - 60, h).setInteractive().setDepth(D + 1);
-    this.txt(W / 2, H / 2 - h / 2 + 50, title, 40, '#ffc400', { head: true, stroke: true }).setDepth(D + 2);
+    this.txt(W / 2, H / 2 - h / 2 + 50, title, 40, '#EDBE73', { head: true, stroke: true }).setDepth(D + 2);
     return { D: D + 2, close, top: H / 2 - h / 2 };
   }
 
@@ -338,19 +338,19 @@ export class Lobby extends Phaser.Scene {
     const modes: [Mode, string, string, number, number, string, boolean][] = [
       ['practice', 'Practice', 'Free · no wallet · no rewards', N.mint, N.mangoDark, INK, !player.busy],
       ['pve', 'Ranked vs AI', 'Earn trophies and rewards', N.mango, N.mangoDark, INK, ranked],
-      ['pvp', 'Ranked PvP', 'Face another player\'s deck', N.grapeLight, 0x000000, '#ffc400', ranked],
+      ['pvp', 'Ranked PvP', 'Face another player\'s deck', N.grapeLight, 0x000000, '#EDBE73', ranked],
     ];
     modes.forEach(([mode, name, desc, face, base, color, enabled], i) => {
       const y = top + 170 + i * 140;
       this.btn(W / 2, y, 540, 92, name, () => { this.dialog = 'none'; void this.play(mode); }, { face, base, color, size: 36, enabled, depth: D });
       this.txt(W / 2, y + 64, desc, 20, SOFT).setDepth(D);
     });
-    this.btn(W / 2, top + 610, 260, 60, 'Cancel', close, { face: N.grapeLight, base: 0x000000, color: '#ffc400', size: 24, depth: D });
+    this.btn(W / 2, top + 610, 260, 60, 'Cancel', close, { face: N.grapeLight, base: 0x000000, color: '#EDBE73', size: 24, depth: D });
   }
 
   private leadersDialog() {
     const { D, close, top } = this.sheet('TOP 10', 900);
-    this.txt(W / 2, top + 95, 'Ranked by trophies', 20, '#ffd84d').setDepth(D);
+    this.txt(W / 2, top + 95, 'Ranked by trophies', 20, '#EDBE73').setDepth(D);
     const medal = [N.mango, 0xd7dce8, 0xcd7f32];
     this.leaders.slice(0, 10).forEach(({ player: address, trophies }, i) => {
       const y = top + 150 + i * 60;
@@ -359,7 +359,7 @@ export class Lobby extends Phaser.Scene {
       this.add.circle(92, y, 18, medal[i] ?? N.grapeLight).setStrokeStyle(2, 0x000000).setDepth(D);
       this.txt(92, y, String(i + 1), 20, i < 3 ? INK : CREAM, { head: true }).setDepth(D);
       this.txt(126, y, `${shortAddr(address)}${mine ? '  (you)' : ''}`, 22, CREAM, { ox: 0 }).setDepth(D);
-      this.txt(W - 78, y, `🏆 ${trophies}`, 24, '#ffc400', { head: true, ox: 1 }).setDepth(D);
+      this.txt(W - 78, y, `🏆 ${trophies}`, 24, '#EDBE73', { head: true, ox: 1 }).setDepth(D);
     });
     if (!this.leaders.length) {
       if (this.leaderState === 'error') this.btn(W / 2, H / 2, 340, 64, 'Retry', () => {
@@ -367,7 +367,7 @@ export class Lobby extends Phaser.Scene {
       }, { depth: D, size: 26 });
       else this.txt(W / 2, H / 2, this.leaderState === 'loading' ? 'Loading…' : 'No ranked players yet', 24, SOFT).setDepth(D);
     }
-    this.btn(W / 2, top + 840, 260, 60, 'Close', close, { face: N.grapeLight, base: 0x000000, color: '#ffc400', size: 24, depth: D });
+    this.btn(W / 2, top + 840, 260, 60, 'Close', close, { face: N.grapeLight, base: 0x000000, color: '#EDBE73', size: 24, depth: D });
   }
 
   private settingsDialog() {
@@ -380,7 +380,7 @@ export class Lobby extends Phaser.Scene {
       this.render();
       if (player.address) disconnectPlayer(); else void this.connect();
     }, { face: N.mango, base: N.mangoDark, color: INK, size: 28, depth: D, enabled: !player.busy });
-    this.btn(W / 2, top + 380, 260, 60, 'Close', close, { face: N.grapeLight, base: 0x000000, color: '#ffc400', size: 24, depth: D });
+    this.btn(W / 2, top + 380, 260, 60, 'Close', close, { face: N.grapeLight, base: 0x000000, color: '#EDBE73', size: 24, depth: D });
   }
 
   // ---------- actions (unchanged flow) ----------

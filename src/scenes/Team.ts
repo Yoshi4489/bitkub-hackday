@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { HEROES } from '../sim';
 import { W, heroCard, showPlayerChanges, toast, withWallet } from '../ui/ui';
-import { BG, CREAM, SOFT, background, box, btn, tabs, titleBar, txt } from '../ui/blackGold';
+import { BG, CREAM, SOFT, background, box, btn, tabs, titleBar, txt } from '../ui/brass';
 import { player, refreshPlayer, saveDefense } from '../store/player';
 import { ownedHeroes, session } from '../store/session';
 
@@ -65,8 +65,8 @@ export class Team extends Phaser.Scene {
         !player.busy && this.defense.every((id) => ownedHeroes().includes(id)),
     });
 
-    // 8 slots in two rows, on a yellow-framed tray
-    box(this, W / 2, 400, W - 30, 380, BG.plate, 22, BG.yellow, 3, 0.9);
+    // 8 slots in two rows, on a brass-framed tray
+    box(this, W / 2, 400, W - 30, 380, BG.plate, 22, BG.brass, 3, 0.9);
     this.deck.forEach((heroId, i) => {
       heroCard(this, 120 + (i % 4) * 160, 300 + Math.floor(i / 4) * 190, heroId, {
         w: 140, h: 170, selected: i === this.slot,
@@ -74,7 +74,7 @@ export class Team extends Phaser.Scene {
       });
     });
     const avg = this.deck.reduce((sum, h) => sum + HEROES[h].cost, 0) / this.deck.length;
-    txt(this, W / 2, 620, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg steam ${avg.toFixed(1)}`, 24, '#ffc400', { head: true });
+    txt(this, W / 2, 620, `${this.editing === 'battle' ? 'Battle' : 'Defense'} deck  ·  avg steam ${avg.toFixed(1)}`, 24, '#EDBE73', { head: true });
     txt(this, W / 2, 662, player.error || this.info, 22, CREAM, { wrap: W - 60 });
 
     // Collection
