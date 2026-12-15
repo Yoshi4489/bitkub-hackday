@@ -1,14 +1,15 @@
-// Boot: the branded loading screen. The bar follows the real asset loader.
+// Boot: the Night Market Duel loading screen (THEME.md Brass Hours style). The bar follows the real asset loader.
 // If a file fails to load the player can retry, or play anyway (cards fall back to drawn shapes).
 import Phaser from 'phaser';
 import { HEROES } from '../sim';
-import { C, MUTED, TEXT, W, H, button, fadeTo, label } from '../ui/ui';
+import { W, fadeTo } from '../ui/ui';
 import { drawGear } from '../ui/fx';
+import { BG, CREAM, GOLD, SOFT, background, box, btn, txt } from '../ui/brass';
 
 const MIN_MS = 900; // show the brand for at least this long, even when everything is cached
-const BAR_W = 520;
+const BAR_W = 500;
 const BAR_X = (W - BAR_W) / 2;
-const BAR_Y = 880;
+const BAR_Y = 900;
 
 export class Boot extends Phaser.Scene {
   private failed: string[] = [];
@@ -69,25 +70,56 @@ export class Boot extends Phaser.Scene {
   }
 
   private drawScreen() {
-    this.cameras.main.setBackgroundColor(C.bg);
+    const texts: Phaser.GameObjects.Text[] = [];
+    const t = (...a: Parameters<typeof txt>) => { const o = txt(...a); texts.push(o); return o; };
+    background(this);
+    this.add.circle(W / 2, 470, 320, BG.amber, 0.06);
+
     // Slowly turning gears behind the logo
-    [[130, 250, 120, 12, 1], [610, 380, 90, 10, -1.4], [560, 1010, 150, 14, 0.8], [150, 1090, 80, 9, -1.8]].forEach(([x, y, r, teeth, speed]) => {
+    [[110, 300, 120, 12, 1], [620, 420, 90, 10, -1.4], [580, 1040, 150, 14, 0.8], [130, 1110, 80, 9, -1.8]].forEach(([x, y, r, teeth, speed]) => {
       const g = this.add.graphics({ x, y });
-      drawGear(g, r, teeth, C.sepia, C.brass, 0.28);
+      drawGear(g, r, teeth, BG.sepia, BG.brass, 0.25);
       this.gears.push(g);
       this.tweens.add({ targets: g, angle: speed > 0 ? 360 : -360, duration: 26000 / Math.abs(speed), repeat: -1 });
     });
 
-    label(this, W / 2, 420, 'BRASS HOURS', 84, '#edbe73').setStroke('#16161a', 8);
-    label(this, W / 2, 520, 'DUEL', 120, '#ff9125').setStroke('#16161a', 8);
-    this.add.rectangle(W / 2, 600, 440, 4, C.brass);
-    label(this, W / 2, 645, 'A clockwork lane duel on KUB', 28, MUTED);
+    // Market stall awning with warm lamps, same as the Lobby.
+    const aw = 600, stripes = 10, sw = aw / stripes, top = 230;
+    const g = this.add.graphics();
+    g.fillStyle(BG.brass).fillRoundedRect(W / 2 - aw / 2 - 10, top - 50, aw + 20, 16, 8);
+    for (let i = 0; i < stripes; i++) {
+      const x = W / 2 - aw / 2 + i * sw;
+      g.fillStyle(i % 2 ? BG.polished : BG.wine).fillRect(x, top - 36, sw, 36);
+      g.fillCircle(x + sw / 2, top, sw / 2);
+    }
+    const wire = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(10, 140), new Phaser.Math.Vector2(W / 2, 230), new Phaser.Math.Vector2(W - 10, 140));
+    this.add.graphics().lineStyle(2, 0x0b0b0d, 0.9).strokePoints(wire.getPoints(30));
+    const colors = [BG.amber, BG.polished, 0xf7dca0, BG.polished];
+    wire.getSpacedPoints(16).forEach((p, i) => {
+      this.add.circle(p.x, p.y + 10, 14, colors[i % 4], 0.25);
+      const bulb = this.add.circle(p.x, p.y + 9, 7, colors[i % 4]).setStrokeStyle(2, 0x000000);
+      this.tweens.add({ targets: bulb, alpha: 0.45, duration: 600 + (i % 3) * 200, yoyo: true, repeat: -1, delay: i * 90 });
+    });
+
+    // Logo plate
+    box(this, W / 2, 500, 560, 330, BG.plate, 30, BG.brass, 5, 0.92);
+    box(this, W / 2, 500, 536, 306, BG.plate, 24, BG.polished, 2, 0);
+    t(this, W / 2, 400, 'NIGHT MARKET', 64, GOLD, { head: true, stroke: true });
+    const duel = t(this, W / 2, 500, 'DUEL', 128, '#FF9125', { head: true, stroke: true });
+    this.tweens.add({ targets: duel, scale: 1.04, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.rectangle(W / 2, 585, 380, 4, BG.brass);
+    t(this, W / 2, 620, 'A clockwork card duel on KUB Chain', 24, SOFT);
 
     // Progress bar: brass frame, amber fill
-    this.add.rectangle(W / 2, BAR_Y, BAR_W + 16, 46, C.panel).setStrokeStyle(4, C.brass);
+    box(this, W / 2, BAR_Y, BAR_W + 24, 52, 0x0b0b0d, 26, BG.brass, 4);
     this.bar = this.add.graphics();
-    this.pct = label(this, W / 2, BAR_Y + 62, '0%', 30, TEXT);
-    this.status = label(this, W / 2, BAR_Y + 108, 'Warming the boilers…', 24, MUTED);
+    this.pct = t(this, W / 2, BAR_Y + 66, '0%', 32, CREAM, { head: true });
+    this.status = t(this, W / 2, BAR_Y + 112, 'Warming the boilers…', 22, SOFT);
+
+    // Kanit/Prompt may still be downloading: redraw these texts once they arrive.
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    fonts?.load('700 32px Kanit').then(() => fonts.load('400 20px Prompt'))
+      .then(() => texts.forEach((o) => { if (o.active) o.updateText(); })).catch(() => undefined);
   }
 
   update() {
@@ -95,10 +127,11 @@ export class Boot extends Phaser.Scene {
     this.shown += (this.target - this.shown) * 0.12;
     if (this.done && this.target >= 1) this.shown = Math.min(1, this.shown + 0.02);
     this.bar.clear();
-    this.bar.fillStyle(this.failed.length ? C.rival : C.accent, 1);
-    this.bar.fillRect(BAR_X, BAR_Y - 15, BAR_W * this.shown, 30);
-    this.bar.fillStyle(0xffffff, 0.18);
-    this.bar.fillRect(BAR_X, BAR_Y - 15, BAR_W * this.shown, 8);
+    const fill = BAR_W * this.shown;
+    if (fill > 1) {
+      this.bar.fillStyle(this.failed.length ? BG.wine : BG.amber, 1).fillRoundedRect(BAR_X, BAR_Y - 17, Math.max(fill, 34), 34, 17);
+      this.bar.fillStyle(0xffffff, 0.2).fillRoundedRect(BAR_X + 6, BAR_Y - 13, Math.max(fill - 12, 22), 10, 5);
+    }
     this.pct.setText(`${Math.floor(this.shown * 100)}%`);
 
     const ready = this.done && this.shown >= 0.995 && this.time.now - this.started >= MIN_MS;
@@ -114,10 +147,10 @@ export class Boot extends Phaser.Scene {
   private showError() {
     this.status.setText('');
     const names = [...new Set(this.failed.map((k) => this.describe(k).replace('…', '')))].slice(0, 3).join(', ');
-    this.add.rectangle(W / 2, 1060, W - 80, 250, C.panel, 0.96).setStrokeStyle(3, C.rival);
-    label(this, W / 2, 1000, `Couldn't load ${this.failed.length} file${this.failed.length > 1 ? 's' : ''}`, 30, '#ff9d8a');
-    label(this, W / 2, 1042, `${names}. Check your connection.`, 20, MUTED, W - 140);
-    button(this, 200, 1120, 'Retry', () => this.scene.restart(), { w: 280, h: 72, size: 28 });
-    button(this, 520, 1120, 'Play anyway', () => fadeTo(this, 'Lobby'), { w: 280, h: 72, size: 26, color: C.panelLight });
+    box(this, W / 2, 1115, W - 80, 250, BG.plate, 24, BG.wine, 4, 0.96);
+    txt(this, W / 2, 1040, `Couldn't load ${this.failed.length} file${this.failed.length > 1 ? 's' : ''}`, 30, '#F7DCA0', { head: true });
+    txt(this, W / 2, 1082, `${names}. Check your connection.`, 20, SOFT, { wrap: W - 140 });
+    btn(this, 200, 1165, 280, 72, 'Retry', () => this.scene.restart(), { size: 28 });
+    btn(this, 520, 1165, 280, 72, 'Play anyway', () => fadeTo(this, 'Lobby'), { size: 26, dark: true });
   }
 }
