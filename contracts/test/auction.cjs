@@ -155,3 +155,85 @@ describe("Market auctions", function () {
     await assert.rejects(market.write(alice, "createAuction", [1n, 100n, 3600n]));
   });
 });
+
+describe("Auction lifecycle on the real contracts", function () {
+  it("seller wins a match, earns and opens a chest, auctions the hero, a buyer wins it, the seller withdraws", async function () {
+    const [owner, seller, buyer, rival, stranger] = await wallet.getAddresses();
+    const token = await deploy(owner, "TestnetUSDT");
+    const entropy = await deploy(owner, "TestnetEntropy");
+    const game = await deploy(owner, "BrassHours", [token.address, entropy.address, owner, 1000n, 500n]);
+    const nft = await contract("HeroNFT", getAddress(await game.read("heroNFT")));
+    const market = await deploy(owner, "Market", [nft.address, owner]);
+    await game.write(owner, "setMinMatchSeconds", [0]);
+    const same = (a, b) => assert.equal(a.toLowerCase(), b.toLowerCase());
+
+    // 1. Seller earns a chest with a ranked win (self-reported result, replay published)
+    await game.write(seller, "createAccountKUB", [], 1000n);
+    const replay = "0x7b2276223a337d"; // any bytes whose keccak256 is the claimed hash
+    const { keccak256 } = require("viem");
+    await game.write(seller, "submitResult", [keccak256(replay), true, "0x0000000000000000000000000000000000000000", replay]);
+    assert.equal(await game.read("chests", [seller]), 1);
+
+    // 2. Opens it: the oracle reveals and the game mints the hero NFT to the seller
+    await game.write(owner, "fundEntropy", [], (await game.read("getChestFee")) * 2n);
+    const opened = await game.write(seller, "openChest");
+    const [{ args: { requestId } }] = game.logs("ChestRequested", opened);
+    await network.provider.send("hardhat_mine", ["0x2"]);
+    const reveal = await entropy.write(stranger, "reveal", [requestId]);
+    const [{ args: { heroId, tokenId } }] = game.logs("ChestOpened", reveal);
+    same(await nft.read("ownerOf", [tokenId]), seller);
+    assert.equal(await nft.read("heroCount", [seller, heroId]), 1n);
+
+    // 3. Lists it: needs the market approved, then 1 transaction. Unauthorized and invalid actions fail.
+    await assert.rejects(market.write(buyer, "createAuction", [tokenId, 1000n, 600n])); // not the owner
+    await nft.write(seller, "setApprovalForAll", [market.address, true]);
+    const created = await market.write(seller, "createAuction", [tokenId, 1000n, 600n]);
+    const [{ args: { end: firstEnd } }] = market.logs("AuctionCreated", created);
+    same(await nft.read("ownerOf", [tokenId]), market.address);
+    assert.equal(await nft.read("heroCount", [seller, heroId]), 0n); // escrowed: not in the seller's inventory any more
+
+    // 4. Bidding: below start, seller's own bid, then buyer, then rival outbids and buyer is refunded
+    await assert.rejects(market.write(buyer, "bid", [tokenId], 999n));
+    await assert.rejects(market.write(seller, "bid", [tokenId], 2000n));
+    await market.write(buyer, "bid", [tokenId], 1000n);
+    await assert.rejects(market.write(rival, "bid", [tokenId], 1049n)); // needs +5%
+    await market.write(rival, "bid", [tokenId], 1050n);
+    assert.equal(await market.read("pending", [buyer]), 1000n);
+    await market.write(buyer, "withdraw"); // outbid refund
+    assert.equal(await market.read("pending", [buyer]), 0n);
+
+    // 5. Unauthorized settle/cancel, then anti-sniping: a bid with <2 minutes left extends the end
+    await assert.rejects(market.write(stranger, "settle", [tokenId])); // still running
+    await assert.rejects(market.write(rival, "cancelAuction", [tokenId])); // not the seller (and it has bids)
+    await assert.rejects(market.write(seller, "cancelAuction", [tokenId])); // has bids
+    await mine(Number(firstEnd - (await client.getBlock()).timestamp) - 30); // 30 seconds left
+    const sniped = await market.write(buyer, "bid", [tokenId], 1103n); // 1050 + 52
+    const [{ args: { end: extended } }] = market.logs("Bid", sniped);
+    assert.ok(extended > firstEnd);
+    assert.equal(extended, (await client.getBlock({ blockNumber: sniped.blockNumber })).timestamp + 120n);
+    await mine(60);
+    await assert.rejects(market.write(stranger, "settle", [tokenId])); // extended: still running at the old end time
+
+    // 6. Auction ends; anyone settles; the buyer receives the hero; fees and payouts add up
+    await mine(121);
+    await assert.rejects(market.write(rival, "bid", [tokenId], 5000n)); // ended
+    await market.write(stranger, "settle", [tokenId]);
+    same(await nft.read("ownerOf", [tokenId]), buyer);
+    assert.equal(await nft.read("heroCount", [buyer, heroId]), 1n);
+    assert.equal(await market.read("auctionCount"), 0n);
+    assert.equal(await market.read("pending", [rival]), 1050n); // the outbid rival's refund
+    const fee = 1103n / 20n; // 5%, rounded down
+    assert.equal(await market.read("pending", [seller]), 1103n - fee);
+    assert.equal(await market.read("pending", [owner]), fee);
+    await assert.rejects(market.write(stranger, "settle", [tokenId])); // no double settle
+
+    // 7. Seller withdraws the proceeds; nothing is left stuck in the market
+    const before = await client.getBalance({ address: seller });
+    const w = await market.write(seller, "withdraw");
+    const gas = w.gasUsed * (await client.getTransaction({ hash: w.transactionHash })).gasPrice;
+    assert.equal((await client.getBalance({ address: seller })) - before + gas, 1103n - fee);
+    await market.write(rival, "withdraw");
+    await market.write(owner, "withdraw");
+    assert.equal(await client.getBalance({ address: market.address }), 0n);
+  });
+});
