@@ -107,10 +107,10 @@ export function tabBar(scene: Scene, active: string) {
   });
 }
 
-export function toast(scene: Scene, msg: string) {
-  const t = label(scene, W / 2, H - 190, msg, 26, TEXT, W - 120).setDepth(1001);
+export function toast(scene: Scene, msg: string, y = H - 190) {
+  const t = label(scene, W / 2, y, msg, 26, TEXT, W - 120).setDepth(1001);
   const bg = scene.add
-    .rectangle(W / 2, H - 190, Math.min(W - 60, t.width + 48), t.height + 28, 0x000000, 0.8)
+    .rectangle(W / 2, y, Math.min(W - 60, t.width + 48), t.height + 28, 0x000000, 0.8)
     .setDepth(1000);
   scene.tweens.add({ targets: [t, bg], alpha: 0, delay: 1800, duration: 400, onComplete: () => { t.destroy(); bg.destroy(); } });
 }

@@ -1,38 +1,46 @@
-// The match: one road from each stall that splits into 3 lanes, the chili bar and a 4-card hand.
-// Tap a card to send that hero. It takes a rolled lane at the fork (decision 18).
+// The match: 3 lanes, both stalls, the chili bar and a 4-card hand.
+// Clash-style placement (decision 18): tap a card, then tap a spot on your half.
+// The hero appears on the nearest lane at that depth and walks up that lane.
 // The sim runs at a fixed 20 ticks per second.
 import Phaser from 'phaser';
 import {
-  CHILI_EVERY, CHILI_MAX, FORK, HEROES, LANE_LENGTH, MATCH_TICKS, STALL_HP, TICKS_PER_SECOND,
-  createMatch, placeholderHash, playCard, step, type MatchState,
+  CHILI_EVERY, CHILI_MAX, DEPLOY_MAX, HEROES, LANE_LENGTH, MATCH_TICKS, STALL_HP, TICKS_PER_SECOND,
+  createMatch, deployPos, placeholderHash, playCard, step, type Lane, type MatchState,
 } from './sim-placeholder';
 import { C, MUTED, W, button, heroCard, label, toast } from '../ui/ui';
 import { PRACTICE_DECK, session } from '../store/session';
 
 const LANE_X = [140, 360, 580];
-const ROAD_W = 84;
-const BEND = 12; // lane units over which the road bends from the centre to a lane
+const LANE_W = 150;
 const TOP_Y = 200; // lane position 100 (rival stall)
 const BOTTOM_Y = 880; // lane position 0 (player stall)
 const STEP_MS = 1000 / TICKS_PER_SECOND;
 const posToY = (p: number) => BOTTOM_Y - (p / LANE_LENGTH) * (BOTTOM_Y - TOP_Y);
-/** x on screen: the centre on the road near either stall, the lane's x in the middle, a bend between. */
-function posToX(lane: number, pos: number) {
-  const d = Math.min(pos, LANE_LENGTH - pos);
-  if (d <= FORK) return W / 2;
-  if (d >= FORK + BEND) return LANE_X[lane];
-  return W / 2 + ((LANE_X[lane] - W / 2) * (d - FORK)) / BEND;
+const yToPos = (y: number) => ((BOTTOM_Y - y) / (BOTTOM_Y - TOP_Y)) * LANE_LENGTH;
+
+/** Snaps a tap to the nearest lane and a lane position inside the player's deploy zone. */
+function snap(x: number, y: number): { lane: Lane; pos: number; ok: boolean } {
+  let lane: Lane = 0;
+  LANE_X.forEach((lx, i) => {
+    if (Math.abs(lx - x) < Math.abs(LANE_X[lane] - x)) lane = i as Lane;
+  });
+  const pos = deployPos(0, yToPos(y));
+  return { lane, pos: pos ?? DEPLOY_MAX, ok: pos !== null };
 }
 
 export class Battle extends Phaser.Scene {
   private state!: MatchState;
   private g!: Phaser.GameObjects.Graphics;
+  private zoneG!: Phaser.GameObjects.Graphics;
+  private ghost!: Phaser.GameObjects.Arc;
   private acc = 0;
+  private selected: number | null = null;
   private handKey = '';
   private cards: Phaser.GameObjects.Container[] = [];
   private unitText = new Map<number, Phaser.GameObjects.Text>();
   private timerText!: Phaser.GameObjects.Text;
   private chiliText!: Phaser.GameObjects.Text;
+  private hintText!: Phaser.GameObjects.Text;
   private hpText!: [Phaser.GameObjects.Text, Phaser.GameObjects.Text];
   private ended = false;
 
@@ -43,17 +51,28 @@ export class Battle extends Phaser.Scene {
   create() {
     // Scene objects are reused between matches, so reset every field here.
     this.acc = 0;
+    this.selected = null;
     this.handKey = '';
     this.cards = [];
     this.unitText = new Map();
     this.ended = false;
 
     const pvp = session.mode === 'ranked-pvp' && session.opponent;
-    const seed = Math.floor(Math.random() * 0x7fffffff); // goes into the replay, so the match can be re-run
-    this.state = createMatch(session.deck, pvp ? session.opponent!.deck : PRACTICE_DECK, seed);
+    this.state = createMatch(session.deck, pvp ? session.opponent!.deck : PRACTICE_DECK);
 
-    this.drawRoads();
+    this.drawField();
+    this.zoneG = this.add.graphics();
     this.g = this.add.graphics();
+    this.ghost = this.add.circle(0, 0, 30, 0xffffff, 0.45).setStrokeStyle(4, 0xffffff, 0.9).setVisible(false).setDepth(3);
+
+    // One touch area over the whole field: drag to aim, lift to deploy.
+    const field = this.add
+      .rectangle(W / 2, (TOP_Y + BOTTOM_Y) / 2, W, BOTTOM_Y - TOP_Y + 40, 0x000000, 0.001)
+      .setInteractive();
+    field.on('pointerdown', (p: Phaser.Input.Pointer) => this.aim(p));
+    field.on('pointermove', (p: Phaser.Input.Pointer) => this.aim(p));
+    field.on('pointerout', () => this.ghost.setVisible(false));
+    field.on('pointerup', (p: Phaser.Input.Pointer) => this.deploy(p));
 
     button(this, 60, 45, '✕', () => this.scene.start('Lobby'), { w: 80, h: 64, color: C.panelLight, size: 30 });
     this.timerText = label(this, W / 2, 45, '2:00', 40);
@@ -61,33 +80,32 @@ export class Battle extends Phaser.Scene {
     label(this, W - 90, 45, modeName, 24, MUTED);
     this.hpText = [label(this, W / 2, 930, '', 26).setDepth(2), label(this, W / 2, 145, '', 26).setDepth(2)];
     this.chiliText = label(this, 60, 1008, '', 28).setOrigin(0, 0.5).setDepth(2);
-    label(this, W / 2, 545, 'Tap a card to send a hero.\nAt the fork it picks a random lane.', 24, MUTED).setAlpha(0.6);
+    this.hintText = label(this, W / 2, posToY(70), 'Tap a card, then tap your side of the field', 24, MUTED).setAlpha(0.7);
   }
 
-  private tryPlay(slot: number) {
-    if (!playCard(this.state, 0, slot)) toast(this, 'Not enough chili');
+  /** Shows where the selected hero would land. */
+  private aim(p: Phaser.Input.Pointer) {
+    if (this.selected === null) return this.ghost.setVisible(false);
+    const s = snap(p.worldX, p.worldY);
+    const hero = HEROES[this.state.hands[0][this.selected]];
+    this.ghost
+      .setPosition(LANE_X[s.lane], posToY(s.pos))
+      .setFillStyle(s.ok ? hero.color : 0xe53935, 0.45)
+      .setStrokeStyle(4, s.ok ? 0xffffff : 0xe53935, 0.9)
+      .setVisible(true);
   }
 
-  /** The road: one path out of each stall, splitting into 3 lanes. Drawn once. */
-  private drawRoads() {
-    const g = this.add.graphics();
-    for (const width of [ROAD_W + 10, ROAD_W]) {
-      const color = width > ROAD_W ? 0x0d0a1a : C.panelLight;
-      for (let lane = 0; lane < 3; lane++) {
-        const pts = [0, FORK, FORK + BEND, LANE_LENGTH - FORK - BEND, LANE_LENGTH - FORK, LANE_LENGTH].map(
-          (p) => new Phaser.Math.Vector2(posToX(lane, p), posToY(p)),
-        );
-        g.lineStyle(width, color, 1);
-        g.strokePoints(pts);
-        g.fillStyle(color, 1);
-        pts.forEach((pt) => g.fillCircle(pt.x, pt.y, width / 2));
-      }
-    }
-    // Fork markers
-    for (const p of [FORK, LANE_LENGTH - FORK]) {
-      g.fillStyle(C.accent, 0.9);
-      g.fillCircle(W / 2, posToY(p), 10);
-    }
+  private deploy(p: Phaser.Input.Pointer) {
+    this.ghost.setVisible(false);
+    if (this.selected === null) return toast(this, 'Pick a card first', posToY(50));
+    const s = snap(p.worldX, p.worldY);
+    if (!s.ok) return toast(this, 'Deploy on your half of the field', posToY(50));
+    if (!playCard(this.state, 0, this.selected, s.lane, s.pos)) return toast(this, 'Not enough chili', posToY(50));
+    this.selected = null;
+    this.hintText.setVisible(false);
+    // Small landing ring so the drop feels placed
+    const ring = this.add.circle(LANE_X[s.lane], posToY(s.pos), 30).setStrokeStyle(4, C.accent).setDepth(3);
+    this.tweens.add({ targets: ring, scale: 2, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
   }
 
   update(_time: number, delta: number) {
@@ -108,14 +126,37 @@ export class Battle extends Phaser.Scene {
     const s = this.state;
     const won = s.stallHp[0] > s.stallHp[1]; // a tie counts as a loss
     const opponent = session.mode === 'ranked-pvp' && session.opponent ? session.opponent : null;
-    const replayHash = placeholderHash({ seed: s.seed, deck: session.deck, opponent: opponent?.address ?? 'pve', inputs: s.inputs });
+    const replayHash = placeholderHash({ deck: session.deck, opponent: opponent?.address ?? 'pve', inputs: s.inputs });
     this.scene.start('Result', { won, stallHp: [...s.stallHp], replayHash });
+  }
+
+  /** Lanes and the halfway line. Drawn once. */
+  private drawField() {
+    const g = this.add.graphics();
+    for (const x of LANE_X) {
+      g.fillStyle(C.panelLight, 1);
+      g.fillRect(x - LANE_W / 2, TOP_Y, LANE_W, BOTTOM_Y - TOP_Y);
+    }
+    g.fillStyle(0x0d0a1a, 0.8);
+    g.fillRect(0, posToY(50) - 6, W, 12);
   }
 
   private draw() {
     const s = this.state;
     const g = this.g;
     g.clear();
+
+    // Deploy zone while a card is selected
+    this.zoneG.clear();
+    if (this.selected !== null) {
+      const zoneTop = posToY(DEPLOY_MAX);
+      this.zoneG.fillStyle(C.accent, 0.12);
+      this.zoneG.fillRect(0, zoneTop, W, BOTTOM_Y - zoneTop);
+      this.zoneG.lineStyle(4, C.accent, 0.8);
+      this.zoneG.lineBetween(0, zoneTop, W, zoneTop);
+      this.zoneG.fillStyle(0x000000, 0.35);
+      this.zoneG.fillRect(0, TOP_Y, W, zoneTop - TOP_Y);
+    }
 
     // Stalls with HP bars
     this.drawStall(110, C.rival, s.stallHp[1]);
@@ -128,7 +169,7 @@ export class Battle extends Phaser.Scene {
     for (const u of s.units) {
       alive.add(u.id);
       const hero = HEROES[u.heroId];
-      const x = posToX(u.lane, u.pos) + ((u.id % 3) - 1) * 16;
+      const x = LANE_X[u.lane] + ((u.id % 3) - 1) * 22;
       const y = posToY(u.pos);
       g.fillStyle(hero.color, 1);
       g.fillCircle(x, y, 26);
@@ -173,16 +214,19 @@ export class Battle extends Phaser.Scene {
     this.timerText.setText(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
 
     // Hand: rebuild only when something visible changed
-    const key = `${s.hands[0].join(',')}|${chili}`;
+    const key = `${s.hands[0].join(',')}|${this.selected}|${chili}`;
     if (key !== this.handKey) {
       this.handKey = key;
       this.cards.forEach((c) => c.destroy());
       this.cards = s.hands[0].map((heroId, i) =>
-        heroCard(this, 90 + i * 150, 1160, heroId, {
+        heroCard(this, 90 + i * 150, this.selected === i ? 1140 : 1160, heroId, {
           w: 140,
           h: 200,
+          selected: this.selected === i,
           dim: HEROES[heroId].cost > chili,
-          onClick: () => this.tryPlay(i),
+          onClick: () => {
+            this.selected = this.selected === i ? null : i;
+          },
         }),
       );
       const next = s.queues[0][0];

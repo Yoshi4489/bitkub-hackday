@@ -101,9 +101,9 @@ bitkub-hackday/
 
 1. **Sim to scenes and chain (Yoshi to Korn):**
    ```ts
-   type PlayerInput = { tick: number; heroId: number }; // lane is rolled at the fork (decision 18)
+   type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2; pos: number }; // pos 0 to 45 (decision 18)
    type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
-   runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[], seed: number): MatchResult;
+   runMatch(deck: number[], opponent: { deckId: number } | { deck: number[] }, inputs: PlayerInput[]): MatchResult;
    ```
 2. **Chain to scenes (Yoshi and Korn):** one object with `account`, `hasAccount`, `trophies`, `chests`, `heroes`, `defenseDeck`, and functions `connect()`, `createAccount(token)`, `submitMatches(results)`, `openChest()`, `setDefenseDeck(deck)`, `topTen()`, `opponents()`.
 3. **Assets (Frong and Korn):** hero sprites named `hero_<id>.png` for ids 0 to 11, so scenes need no mapping table.

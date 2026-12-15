@@ -93,14 +93,14 @@ Both modes use the same deterministic sim and the same decks. PVE means a script
 
 ## How a match works
 
-- **Board:** one road leaves each side's **tower** (the night-market stall, 1,000 HP) and splits into 3 lanes in the middle, then joins again before the rival stall (decision 18).
+- **Board:** 3 lanes. Each side has a **tower** (the night-market stall) at its end with 1,000 HP.
 - **Time:** 120 seconds. At the end, the side with more stall HP wins. A tie counts as a loss.
 - **Chili:** you start with 5, the maximum is 10, and you gain 1 every 1.4 seconds.
 - **Deck:** 8 heroes. You see 4 in hand. Playing one draws the next from the queue.
-- **Playing a hero:** tap a card. The hero costs its chili, walks the road, and at the fork takes a lane by a seeded roll (1 in 3 each). Players choose *who* to send, not where.
-- **Fighting:** a hero attacks the nearest enemy ahead in its lane. On the single road near either stall all lanes meet, so any enemies there can fight. If none is left, it hits the stall. Melee range is 8, ranged is 25, on a lane 0 to 100 long.
-- **Opponent:** a scripted AI deck. Every 2 seconds it plays its cheapest affordable hero. Its lane is rolled like the player's.
-- **Deterministic:** the sim runs at 20 ticks per second. The only randomness is the lane roll, which comes from a per-match seed saved in the replay. Same inputs always give the same result, so any match can be replayed and checked.
+- **Playing a hero (decision 18):** tap a card, then tap a spot on your own half (lane position 0 to 45). The hero costs its chili, appears on the nearest lane at that depth, and walks up that lane. A preview circle shows where it will land.
+- **Fighting:** a hero attacks the nearest enemy ahead in its lane. If none is left, it hits the stall. Melee range is 8, ranged is 25, on a lane 0 to 100 long.
+- **Opponent:** a scripted AI deck. Every 2 seconds it plays its cheapest affordable hero at its own stall, on the lane where you have the most units.
+- **Deterministic:** the sim runs at 20 ticks per second with no randomness. Same inputs always give the same result, so any match can be replayed and checked.
 
 ## Heroes (12, starting numbers to tune)
 
@@ -220,12 +220,12 @@ contracts/        NightMarket.sol, HeroNFT.sol
 **The interface Yoshi (sim) and Korn (scenes) must agree on:**
 
 ```ts
-type PlayerInput = { tick: number; heroId: number }; // no lane: rolled at the fork from the match seed
+type PlayerInput = { tick: number; heroId: number; lane: 0 | 1 | 2; pos: number }; // pos: 0 to 45, your own half
 type MatchResult = { won: boolean; stallHp: [number, number]; replayHash: `0x${string}` };
-runMatch(deck: number[], opponentDeckId: number, inputs: PlayerInput[], seed: number): MatchResult;
+runMatch(deck: number[], opponentDeckId: number, inputs: PlayerInput[]): MatchResult;
 ```
 
-The replay hash is keccak256 of the canonical JSON of the seed, the deck, the opponent deck id and the inputs.
+The replay hash is keccak256 of the canonical JSON of the deck, the opponent deck id and the inputs.
 
 For PVP, the opponent is a saved 8-hero deck instead of a scripted deck id: `runMatch(deck, opponent: { deckId: number } | { deck: number[] }, inputs)`. The replay hash then covers the opponent's address and deck as well.
 
