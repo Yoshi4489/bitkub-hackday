@@ -38,6 +38,7 @@
 | 32 | **Show the close-up when the meter fills.** Play it once per deployment, including tower hits and killing blows. Reduced motion shows a static pose. The skill still waits for a valid target and its eight-tick wind-up. Release plays battlefield effects only. Match results and replay version stay unchanged. | Frong, 15 Dec |
 | 33 | **Wallet discovery and mobile handoff.** Allow a short wait for late browser providers. If neither an injected wallet nor configured WalletConnect is available, offer retry, a copyable game URL and an [Open in MetaMask link](https://github.com/MetaMask/metamask-docs/blob/main/metamask-connect/evm/guides/metamask-exclusive/use-deeplinks.md). The desktop QR opens the production game on the phone. Players connect on the phone. The original browser stays disconnected. Network selection and contracts remain unchanged. | Frong, 15 Dec |
 | 34 | **Review wallet access before another payment.** Use the sender returned by the wallet after checking the connected account and KUB chain. On authorization error 4100, stop the action and offer a separate permission review. Refresh the account after review. A new transaction requires a new player action. | Frong, 15 Dec |
+| 35 | **Bridge queues.** Aligned heroes keep their position across the width of the deck. Allies approaching from the side yield when there is room. Replay v7 uses this routing and v5 and v6 retain their original steering. | Yoshi, 16 Dec |
 
 ## Rejected
 | Option | Why |

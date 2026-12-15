@@ -21,7 +21,7 @@ describe('two unobstructed crossings', () => {
         s.sides[0].steam = s.sides[1].steam = 0;
         const previous = {x:u.x, pos:u.pos};
         step(s);
-        if (distance(u, crossing(lane)) < .5) crossed = true;
+        if (Math.abs(u.pos - 50) < .5 && laneForX(u.x) === lane) crossed = true;
         if (!walkable(u)) throw Error('Step into water');
         expect(distance(previous,u)).toBeGreaterThan(0);
         expect(u.lane).toBe(lane);
@@ -68,6 +68,34 @@ describe('two unobstructed crossings', () => {
     }
     expect(reached.size).toBe(4);
   });
+  for (const side of [0, 1] as const) for (const lane of LANES) {
+    it(`clears crowded bridge entrances on side ${side}, lane ${lane}`, () => {
+      for (const [x, pos] of [[24, 50], [18, 5], [20, 15]]) {
+        const s = createMatch(cfg({ deck: Array(8).fill(0) }));
+        const drop = { x: lane ? 100 - x : x, pos };
+        for (let i = 0; i < 4; i++) {
+          s.sides[0].steam = 10;
+          expect(playerPlay(s, 0, lane, drop)).toBeNull();
+        }
+        for (const u of s.units) {
+          u.hp = 10000;
+          u.side = side;
+          if (side) u.pos = 100 - u.pos;
+        }
+        const crossed = () => s.units.every(u => side ? u.pos <= 45 : u.pos >= 55);
+        for (let tick = 0; tick < 350 && !crossed(); tick++) {
+          s.sides[0].steam = s.sides[1].steam = 0;
+          step(s);
+          for (const a of s.units) {
+            if (!walkable(a)) throw Error('Step into water');
+            for (const b of s.units) if (a !== b && distance(a,b) < 8.99) throw Error('Stacked allies');
+          }
+        }
+        expect(s.units).toHaveLength(4);
+        expect(crossed()).toBe(true);
+      }
+    });
+  }
   it('verifies the exact drop and rejects edits to the coordinates', () => {
     const s = createMatch(cfg());
     const point = { x: 78.123, pos: 28.75 };

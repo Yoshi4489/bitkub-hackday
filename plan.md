@@ -36,6 +36,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 - [x] Vite + TS + Phaser 3 scaffold and scene shells (branch `korn-ui`)
 - [ ] **Vercel deploy (confirmed)** linked to `main`
 - [x] Battle scene runs the deterministic lane sim, with bridge navigation, with touch controls and a portrait layout.
+- [x] Fix stacked heroes blocking the bridge entrance. Test both crossings from both sides and check ally spacing and water boundaries.
 - [x] Shop reads the single chest balance, cap and prices on-chain. A saved ranked win earns a chest when there is room. Open resumes a submitted request until settlement, reveals the actual hero NFT, and refreshes Team inventory.
 - [x] Redesign the Shop with a layered 2D clockwork chest, ticking lock, animated lid and four rarity odds. Checked the mobile Shop and ran the opening animation separately in desktop Chromium.
 - [x] Match the Shop and reward reveal to THEME.md with cast iron, brass, ivory and amber. Verified the Shop at 360 × 640 and the isolated reveal callback on desktop.

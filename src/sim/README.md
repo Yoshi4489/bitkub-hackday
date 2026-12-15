@@ -28,7 +28,7 @@ await queue.flush(playerChain());             // confirm the queued ranked match
 
 ## Replay hash
 
-keccak256 of the canonical JSON `{v, seed, aiLevel, player, deck, opponent, inputs}` (`hash.ts`). `player` is the wallet playing side 0, so a published replay can't be claimed by someone else. `verifyReplay(json, hash, opts)` (`verify.ts`) re-runs a published replay and checks it against the claimed result. `runMatch(config, inputs)` replays a match exactly. Version 5 stores the selected coordinates and reproduces bridge routing and unit spacing. Verify older replays with their original simulation; side 1 is driven by the scripted AI from the same seed.
+keccak256 of the canonical JSON `{v, seed, aiLevel, player, deck, opponent, inputs}` (`hash.ts`). `player` is the wallet playing side 0, so a published replay can't be claimed by someone else. `verifyReplay(json, hash, opts)` (`verify.ts`) re-runs a published replay and checks it against the claimed result. `runMatch(config, inputs)` replays a match exactly. Version 7 lets allies use the full width of each bridge and yield on approach. Versions 5 and 6 still use the old routing. Verify earlier replays with their original simulation; side 1 is driven by the scripted AI from the same seed.
 
 ## Chain
 
