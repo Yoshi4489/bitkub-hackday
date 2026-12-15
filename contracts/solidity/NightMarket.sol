@@ -26,6 +26,8 @@ contract NightMarket is Ownable, ReentrancyGuard {
     struct Chest { address player; uint8 heroId; bool opened; }
 
     Price public accountPrice;
+    /// Price of one chest, in KUB or USDT. 0 in a currency means chests cannot be bought with it.
+    Price public chestPrice;
     uint256 public entropyReserve;
     uint256 public kubRevenue;
     mapping(uint8 => Price) public heroPrices;
@@ -51,6 +53,7 @@ contract NightMarket is Ownable, ReentrancyGuard {
     event DefenseDeckSaved(address indexed player, uint8[8] heroIds);
     event ChestRequested(address indexed player, uint256 indexed requestId);
     event ChestOpened(address indexed player, uint256 indexed requestId, uint8 heroId, uint256 tokenId);
+    event ChestPurchased(address indexed player, bool paidInUSDT, uint8 chestsNow);
     event HeroPurchased(address indexed player, uint8 indexed heroId, uint256 tokenId, bool paidInUSDT);
 
     error AccountExists();
@@ -62,6 +65,7 @@ contract NightMarket is Ownable, ReentrancyGuard {
     error InvalidDeck();
     error HeroUnavailable();
     error NoChest();
+    error ChestsFull();
     error EntropyUnderfunded();
     error InvalidRequest();
     error ChestPending();
@@ -256,6 +260,16 @@ contract NightMarket is Ownable, ReentrancyGuard {
         return 10 + uint8(pick % 2);
     }
 
+    /// Paid chest: the reward is random (Durian Entropy), so the UI must show the odds (60/28/10/2).
+    function buyChest(bool payInUSDT) external payable onlyPlayer nonReentrant {
+        Price memory price = chestPrice;
+        if ((payInUSDT ? price.usdt : price.kub) == 0) revert HeroUnavailable();
+        if (chests[msg.sender] >= MAX_CHESTS) revert ChestsFull();
+        _takePayment(price, payInUSDT);
+        ++chests[msg.sender];
+        emit ChestPurchased(msg.sender, payInUSDT, chests[msg.sender]);
+    }
+
     function buyHero(uint8 heroId, bool payInUSDT) external payable onlyPlayer nonReentrant {
         Price memory price = heroPrices[heroId];
         if ((payInUSDT ? price.usdt : price.kub) == 0) revert HeroUnavailable();
@@ -266,6 +280,10 @@ contract NightMarket is Ownable, ReentrancyGuard {
 
     function setPrices(uint256 kubFee, uint256 usdtFee) external onlyOwner {
         accountPrice = Price(kubFee, usdtFee);
+    }
+
+    function setChestPrice(uint256 kubPrice, uint256 usdtPrice) external onlyOwner {
+        chestPrice = Price(kubPrice, usdtPrice);
     }
 
     function setHeroPrice(uint8 heroId, uint256 kubPrice, uint256 usdtPrice) external onlyOwner {

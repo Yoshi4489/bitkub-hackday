@@ -182,6 +182,16 @@ export function createChainActions(provider: EIP1193Provider, account: Address) 
       if (payment === "USDT") await prepareUSDT(price);
       return writeGame({ functionName: "buyHero", args: [heroId, payment === "USDT"] }, payment === "KUB" ? price : undefined);
     },
+    /** Buy one chest (random hero when opened, odds 60/28/10/2). */
+    async buyChest(payment: Payment) {
+      const [kub, token] = await game.read.chestPrice();
+      const price = payment === "KUB" ? kub : token;
+      if (price === 0n) throw new Error("Chests are not for sale in that currency.");
+      if (payment === "USDT") await prepareUSDT(price);
+      return writeGame({ functionName: "buyChest", args: [payment === "USDT"] }, payment === "KUB" ? price : undefined);
+    },
+    setChestPrice: (kubPrice: bigint, usdtPrice: bigint) =>
+      writeGame({ functionName: "setChestPrice", args: [kubPrice, usdtPrice] }),
     setPrices: (kubFee: bigint, usdtFee: bigint) => writeGame({ functionName: "setPrices", args: [kubFee, usdtFee] }),
     setHeroPrice: (heroId: number, kubPrice: bigint, usdtPrice: bigint) =>
       writeGame({ functionName: "setHeroPrice", args: [heroId, kubPrice, usdtPrice] }),

@@ -253,4 +253,36 @@ describe("Night Market Duel", function () {
       assert.equal(await game.read("minMatchSeconds"), 600);
     });
   });
+
+  describe("paid chests", function () {
+    beforeEach(async function () {
+      await game.write(owner, "setChestPrice", [500n, 250n]);
+      await join(alice);
+    });
+
+    it("sells a chest for KUB or USDT and adds it to the player's chests", async function () {
+      const tx = await game.write(alice, "buyChest", [false], 500n);
+      assert.equal(game.logs("ChestPurchased", tx)[0].args.chestsNow, 1);
+      await token.write(owner, "mint", [alice, 250n]);
+      await token.write(alice, "approve", [game.address, 250n]);
+      await game.write(alice, "buyChest", [true]);
+      assert.equal(await game.read("chests", [alice]), 2);
+      assert.equal(await token.read("balanceOf", [game.address]), 250n);
+    });
+
+    it("rejects wrong payment, non-players, a full chest store and a currency with price 0", async function () {
+      await assert.rejects(game.write(alice, "buyChest", [false], 499n));
+      await assert.rejects(game.write(bob, "buyChest", [false], 500n)); // no account
+      await game.write(owner, "setChestPrice", [500n, 0n]);
+      await assert.rejects(game.write(alice, "buyChest", [true]));
+      for (let i = 0; i < 5; i++) await game.write(alice, "buyChest", [false], 500n);
+      await assert.rejects(game.write(alice, "buyChest", [false], 500n)); // ChestsFull, payment not taken
+      assert.equal(await game.read("chests", [alice]), 5);
+    });
+
+    it("only the owner sets the price, and heroes cannot be bought directly", async function () {
+      await assert.rejects(game.write(alice, "setChestPrice", [1n, 1n]));
+      await assert.rejects(game.write(alice, "buyHero", [4, false], 0n)); // hero prices are 0
+    });
+  });
 });

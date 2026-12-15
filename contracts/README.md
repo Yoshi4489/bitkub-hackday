@@ -37,15 +37,17 @@ Ranked results are player-reported. The contract checks account and opponent eli
 
 ## Mainnet deploy (agreed values, decision 20)
 
-No direct hero sales, so the shop prices are 0. Run from `contracts/` in your own terminal, with the funded mainnet key set only in that shell:
+No direct hero sales (shop hero prices are 0). The Shop page sells chests instead. Run from `contracts/` in your own terminal, with the funded mainnet key set only in that shell:
 
 ```sh
 export DEPLOYER_PRIVATE_KEY=0x...   # never commit this
 export ACCOUNT_KUB_WEI=1000000000000000000   # 1 KUB
 export ACCOUNT_USDT_UNITS=500000             # 0.5 USDT (6 decimals)
-export ENTROPY_RESERVE_WEI=1000000000000000000   # 1 KUB, about 60 chest openings
+export ENTROPY_RESERVE_WEI=2000000000000000000   # 2 KUB, about 120 chest openings
+export CHEST_KUB_WEI=500000000000000000      # 0.5 KUB per chest
+export CHEST_USDT_UNITS=250000               # 0.25 USDT per chest
 export RARE_KUB_WEI=0 RARE_USDT_UNITS=0 EPIC_KUB_WEI=0 EPIC_USDT_UNITS=0
 npm run deploy:mainnet
 ```
 
-The wallet needs about 2 KUB plus gas. The script is resumable if it stops partway.
+The wallet needs about 3 KUB plus gas. The script is resumable if it stops partway.

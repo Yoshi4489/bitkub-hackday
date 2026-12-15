@@ -34,6 +34,10 @@ async function deploy() {
   const accountKub = value("ACCOUNT_KUB_WEI", testnet ? parseEther("0.01").toString() : undefined);
   const accountUsdt = value("ACCOUNT_USDT_UNITS", testnet ? "10000" : undefined);
   const reserve = value("ENTROPY_RESERVE_WEI", testnet ? parseEther("0.02").toString() : undefined);
+  const chestPrices = [
+    value("CHEST_KUB_WEI", testnet ? parseEther("0.005").toString() : undefined),
+    value("CHEST_USDT_UNITS", testnet ? "2500" : undefined),
+  ];
   const shopPrices = [
     value("RARE_KUB_WEI", testnet ? parseEther("0.02").toString() : undefined),
     value("RARE_USDT_UNITS", testnet ? "20000" : undefined),
@@ -57,7 +61,7 @@ async function deploy() {
   const dir = resolve(".deployments");
   mkdirSync(dir, { recursive: true });
   const journalPath = resolve(dir, `${chainId}-${account.address}.json`);
-  const config = [owner, accountKub, accountUsdt, reserve, ...shopPrices].map(String);
+  const config = [owner, accountKub, accountUsdt, reserve, ...chestPrices, ...shopPrices].map(String);
   const journal = existsSync(journalPath)
     ? JSON.parse(readFileSync(journalPath, "utf8"))
     : { config, transactions: {} };
@@ -100,6 +104,7 @@ async function deploy() {
   const write = (label, functionName, args, amount) => send(label, (fees) =>
     wallet.writeContract({ address: game, abi, functionName, args, value: amount, ...fees }));
   if (reserve > 0n) await write("Fund chest oracle", "fundEntropy", [], reserve);
+  if (chestPrices[0] || chestPrices[1]) await write("Price chest", "setChestPrice", chestPrices);
   for (let heroId = 4; heroId <= 9; ++heroId) {
     const [kub, usdtUnits] = heroId < 8 ? shopPrices.slice(0, 2) : shopPrices.slice(2);
     if (kub || usdtUnits) await write(`Price hero ${heroId}`, "setHeroPrice", [heroId, kub, usdtUnits]);

@@ -39,6 +39,8 @@ export interface GameChain {
   /** True if this replay hash is already recorded on-chain (lets the queue drop a result that did land). */
   isSubmitted?(replayHash: Address): Promise<boolean>;
   openChest(): Promise<{ txHash: Address; heroType: number }>;
+  /** Shop page: pay KUB or USDT for one chest (odds 60/28/10/2 must be shown). Optional until the adapter is wired. */
+  buyChest?(payment: 'KUB' | 'USDT'): Promise<Address>;
 
   // Async PVP
   setDefenseDeck(deck: number[]): Promise<Address>;

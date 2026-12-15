@@ -29,13 +29,13 @@ Concept: **Night Market Duel**. Full design in [docs/game-spec.md](docs/game-spe
 - [ ] Testnet deploy, test with MetaMask, then **mainnet deploy** (confirmed) and a real tx hash
 - [ ] `src/chain/` helpers: chain config, contract reads and writes, polling no faster than 12 s
 - [ ] Chest roll with Durian Entropy (read the kit), fallback Plan B at 15:00
-- [x] ~~Shop contract side (`buyHero`)~~ cut by decision 20: no direct hero sales, prices deployed as 0
+- [x] Shop contract side: `buyChest` (0.5 KUB / 0.25 USDT), hero prices 0 (decisions 20, 21); Shop page sells chests
 - [ ] Auction: `Market.sol`, only if the core is on mainnet by 15:30
 
 ### Korn: UI/UX
 - [ ] Vite + TS + Phaser 3 scaffold, scene shells, **Vercel deploy (confirmed)** linked to `main`
 - [ ] Battle scene on top of `sim/`, touch controls, mobile layout
-- [ ] **Named by Yoshi:** ~~Shop~~ (cut, decision 20), chest system (earned chests, opening animation), Lobby
+- [ ] **Named by Yoshi:** Shop (sells chests, show odds), chest system (earned chests, opening animation), Lobby
 - [ ] Proposed: Team, Create account, Result scenes
 - [ ] Proposed: Auction screen if time allows
 - [ ] Pitch script in Hub order, submission form text, rehearsal
