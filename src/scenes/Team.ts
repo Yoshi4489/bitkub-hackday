@@ -1,22 +1,20 @@
-// Team: up to 5 saved battle decks (create, rename, edit, delete, pick the one to play), the PVP
-// defense deck, and the hero collection. Tap a slot, then tap a hero in the collection to put it there.
-// Battle decks save automatically on every change (localStorage, per wallet); the defense deck saves on KUB.
+// Team: up to 5 saved battle decks (create, rename, edit, delete, pick the one to play) and the hero
+// collection. A deck holds 4 to 8 different heroes: tap a hero below to add or remove it, or tap it in the deck.
+// A hero can be in several decks but only once in each. Decks save automatically (localStorage, per wallet).
 import Phaser from 'phaser';
-import { HEROES, STARTER_DECK } from '../sim';
-import { W, heroCard, showPlayerChanges, toast, withWallet } from '../ui/ui';
+import { DECK_SIZE, HAND_SIZE, HEROES, STARTER_DECK } from '../sim';
+import { W, heroCard, showPlayerChanges, toast } from '../ui/ui';
 import { BG, CREAM, SOFT, background, box, btn, tabs, titleBar, txt } from '../ui/brass';
-import { player, refreshPlayer, saveDefense } from '../store/player';
-import { ownedHeroes, session } from '../store/session';
+import { player, refreshPlayer } from '../store/player';
+import { ownedHeroes } from '../store/session';
 import { MAX_DECKS, TEMPLATES, applyActiveDeck, cleanName, deckProblem, loadBook, saveBook, type DeckBook, type SavedDeck } from '../store/decks';
 
+const HINT = 'Tap a hero below to add or remove it';
+
 export class Team extends Phaser.Scene {
-  private editing: 'battle' | 'defense' = 'battle';
-  private slot = 0; // hero slot being edited (0..7)
   private pick = 0; // which of the 5 saved decks is open
   private book!: DeckBook;
-  private defense: number[] = [];
-  private info = 'Tap a slot, then a hero';
-  private dirty = false;
+  private info = HINT;
   private wallet = player.address;
 
   constructor() {
@@ -24,23 +22,17 @@ export class Team extends Phaser.Scene {
   }
 
   create(data?: { reward?: number }) {
-    this.editing = 'battle';
-    this.slot = 0;
     this.wallet = player.address;
-    this.dirty = false;
     this.loadDecks();
-    this.refreshDefense();
     const reward = data?.reward === undefined ? undefined : HEROES[data.reward];
-    this.info = reward ? `Tap a slot, then ${reward.name} to add it` : 'Tap a slot, then a hero';
+    this.info = reward ? `Tap ${reward.name} below to add it to a deck` : HINT;
     this.render();
     showPlayerChanges(this, () => {
       if (this.wallet !== player.address) {
         this.wallet = player.address;
-        this.dirty = false;
-        this.info = 'Tap a slot, then a hero';
+        this.info = HINT;
         this.loadDecks();
       }
-      this.refreshDefense();
       this.render();
     });
     if (player.address) void refreshPlayer();
@@ -52,15 +44,8 @@ export class Team extends Phaser.Scene {
     applyActiveDeck(this.book);
   }
 
-  private refreshDefense() {
-    if (!this.dirty) this.defense = player.account?.hasDefenseDeck ? [...player.account.defenseDeck] : [...STARTER_DECK];
-  }
-
   private get open(): SavedDeck | null {
     return this.book.decks[this.pick];
-  }
-  private get heroes(): number[] | null {
-    return this.editing === 'battle' ? this.open?.heroes ?? null : this.defense;
   }
 
   private commit() {
@@ -72,45 +57,31 @@ export class Team extends Phaser.Scene {
     this.children.removeAll(true);
     background(this);
     titleBar(this, 'TEAM');
+    this.deckBar();
 
-    const tab = (x: number, text: string, mode: 'battle' | 'defense') =>
-      btn(this, x, 160, 210, 66, text, () => { this.editing = mode; this.slot = 0; this.render(); }, {
-        size: 25, dark: this.editing !== mode,
-      });
-    tab(125, 'Battle decks', 'battle');
-    tab(345, 'Defense deck', 'defense');
-    btn(this, 580, 160, 230, 66, 'Save defense', () => this.saveDefense(), {
-      size: 24,
-      enabled: this.editing === 'defense' && Boolean(player.account?.hasAccount) &&
-        !player.busy && this.defense.every((id) => ownedHeroes().includes(id)),
-    });
-
-    if (this.editing === 'battle') this.deckBar();
-
-    const heroes = this.heroes;
-    if (heroes) {
-      box(this, W / 2, 427, W - 30, 316, BG.plate, 22, BG.brass, 3, 0.9);
-      heroes.forEach((heroId, i) => {
-        heroCard(this, 120 + (i % 4) * 160, 347 + Math.floor(i / 4) * 154, heroId, {
-          w: 140, h: 148, selected: i === this.slot,
-          onClick: () => { this.slot = i; this.render(); },
-        });
-      });
-      const avg = heroes.reduce((sum, h) => sum + HEROES[h].cost, 0) / heroes.length;
-      const name = this.editing === 'battle' ? this.open!.name : 'Defense deck';
-      txt(this, W / 2, 600, `${name}  ·  avg steam ${avg.toFixed(1)}`, 24, '#EDBE73', { head: true });
-      const problem = deckProblem(heroes);
-      txt(this, W / 2, 636, player.error || problem || this.info, 22, problem || player.error ? '#ff9d8a' : CREAM, { wrap: W - 60 });
+    const d = this.open;
+    if (d) {
+      box(this, W / 2, 390, W - 30, 316, BG.plate, 22, BG.brass, 3, 0.9);
+      for (let i = 0; i < DECK_SIZE; i++) {
+        const x = 120 + (i % 4) * 160, y = 312 + Math.floor(i / 4) * 154;
+        const heroId = d.heroes[i];
+        if (heroId === undefined) box(this, x, y, 140, 148, BG.black, 14, BG.sepia, 2, 0.6);
+        else heroCard(this, x, y, heroId, { w: 140, h: 148, onClick: () => this.toggle(heroId) });
+      }
+      const avg = d.heroes.reduce((sum, h) => sum + HEROES[h].cost, 0) / d.heroes.length;
+      txt(this, W / 2, 590, `${d.name}  ·  ${d.heroes.length}/${DECK_SIZE} heroes  ·  avg steam ${avg.toFixed(1)}`, 24, '#EDBE73', { head: true });
+      const problem = deckProblem(d.heroes);
+      txt(this, W / 2, 628, player.error || problem || this.info, 22, problem || player.error ? '#ff9d8a' : CREAM, { wrap: W - 60 });
+      this.actions(d);
     } else {
       this.emptySlot();
     }
-    if (this.editing === 'battle' && this.open) this.actions();
 
-    // Collection
+    // Collection: a blue frame marks heroes that are in the open deck.
     ownedHeroes().forEach((heroId, i) => {
       heroCard(this, 120 + (i % 4) * 160, 785 + Math.floor(i / 4) * 125, heroId, {
-        w: 140, h: 112,
-        onClick: () => this.place(heroId),
+        w: 140, h: 112, selected: Boolean(d?.heroes.includes(heroId)),
+        onClick: () => this.toggle(heroId),
       });
     });
     if (player.address) btn(this, W / 2, 1123, 330, 57, player.loading ? 'Refreshing heroes…' : 'Refresh heroes',
@@ -124,32 +95,32 @@ export class Team extends Phaser.Scene {
     for (let i = 0; i < MAX_DECKS; i++) {
       const d = this.book.decks[i];
       const text = d ? `${i === this.book.active ? '★ ' : ''}${d.name}` : '+ New';
-      btn(this, 76 + i * 142, 232, 134, 62, text, () => { this.pick = i; this.slot = 0; this.info = 'Tap a slot, then a hero'; this.render(); }, {
+      btn(this, 76 + i * 142, 165, 134, 62, text, () => { this.pick = i; this.info = HINT; this.render(); }, {
         size: 20, dark: i !== this.pick,
       });
     }
   }
 
-  /** Nothing saved in this slot yet: start from a blank copy of the starter deck or a template. */
+  /** Nothing saved in this slot yet: start from a blank copy of the starter heroes or a template. */
   private emptySlot() {
-    txt(this, W / 2, 380, `Deck ${this.pick + 1} is empty`, 30, CREAM, { head: true });
-    txt(this, W / 2, 420, 'Start from a template, then change any hero', 22, SOFT);
+    txt(this, W / 2, 330, `Deck ${this.pick + 1} is empty`, 30, CREAM, { head: true });
+    txt(this, W / 2, 370, 'Start from a template, then add or remove heroes', 22, SOFT);
     const make = (y: number, text: string, d: SavedDeck) =>
       btn(this, W / 2, y, 520, 70, text, () => this.createDeck(d), { size: 26, dark: true });
-    make(490, 'Rush: cheap and fast', TEMPLATES[0]);
-    make(575, 'Fortress: tanky and steady', TEMPLATES[1]);
-    make(660, 'Blank (starter heroes)', { name: `Deck ${this.pick + 1}`, heroes: [...STARTER_DECK] });
+    make(440, 'Rush: cheap and fast', TEMPLATES[0]);
+    make(525, 'Fortress: tanky and steady', TEMPLATES[1]);
+    make(610, 'Blank (6 starter heroes)', { name: `Deck ${this.pick + 1}`, heroes: [...new Set(STARTER_DECK)] });
   }
 
   private createDeck(from: SavedDeck) {
-    this.book.decks[this.pick] = { name: from.name, heroes: [...from.heroes] };
+    const heroes = from.heroes.filter((h) => ownedHeroes().includes(h));
+    this.book.decks[this.pick] = { name: from.name, heroes: heroes.length >= HAND_SIZE ? heroes : [...new Set(STARTER_DECK)] };
     if (this.book.active < 0) this.book.active = this.pick; // the first deck you make is the one you play
     this.commit();
     this.render();
   }
 
-  private actions() {
-    const d = this.open!;
+  private actions(d: SavedDeck) {
     const inUse = this.book.active === this.pick;
     btn(this, 110, 695, 170, 60, 'Rename', () => this.rename(), { size: 24, dark: true });
     btn(this, 300, 695, 170, 60, 'Delete', () => this.remove(), { size: 24, dark: true });
@@ -182,28 +153,21 @@ export class Team extends Phaser.Scene {
     this.render();
   }
 
-  private place(heroId: number) {
-    const heroes = this.heroes;
-    if (!heroes) return toast(this, 'Pick a template for this slot first');
-    heroes[this.slot] = heroId;
-    if (this.editing === 'defense') this.dirty = true;
-    else this.commit();
-    const h = HEROES[heroId];
-    this.info = `${h.name} · ${h.cost} steam · ${h.hp} HP · ${h.traitText}`;
-    this.slot = (this.slot + 1) % 8;
-    this.render();
-  }
-
-  private async saveDefense() {
-    if (!player.account?.hasAccount) return toast(this, 'Create an account first.');
-    const problem = deckProblem(this.defense);
-    if (problem) return toast(this, problem);
-    const ok = await withWallet(this, () => saveDefense(this.defense));
-    if (!this.scene.isActive()) return;
-    if (ok) {
-      this.dirty = false;
-      this.info = 'Defense deck saved on KUB';
+  /** Add the hero to the open deck, or take it out. One copy per deck, 4 to 8 heroes. */
+  private toggle(heroId: number) {
+    const d = this.open;
+    if (!d) return toast(this, 'Pick a template for this slot first');
+    const at = d.heroes.indexOf(heroId);
+    if (at >= 0) {
+      if (d.heroes.length <= HAND_SIZE) return toast(this, `A deck needs at least ${HAND_SIZE} heroes`);
+      d.heroes.splice(at, 1);
+    } else {
+      if (d.heroes.length >= DECK_SIZE) return toast(this, `A deck holds at most ${DECK_SIZE} heroes. Tap one in the deck to remove it`);
+      d.heroes.push(heroId);
+      const h = HEROES[heroId];
+      this.info = `${h.name} · ${h.cost} steam · ${h.hp} HP · ${h.traitText}`;
     }
+    this.commit();
     this.render();
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalReplay, parseReplay } from './hash';
 import { HEROES, STARTER_DECK } from './heroes';
 import { SCRIPTED_DECKS } from './decks';
-import { MATCH_TICKS, TOWER_HP, createMatch, runMatch, step } from './sim';
+import { MATCH_TICKS, TOWER_HP, createMatch, runMatch, step, validateDeck } from './sim';
 import { botMatch } from './testkit';
 import { getState, playCard, result, startMatch, tick } from './index';
 import type { MatchConfig } from './types';
@@ -129,5 +129,16 @@ describe('traits', () => {
     s.units.push({ uid: 901, side: 0, heroId: 3, lane: 1, pos: 15, hp: 120, maxHp: 120, cooldown: 0, stunned: 0, shield: false, charged: false, x: 75 });
     step(s);
     expect(s.events.some((e) => e.t === 'heal')).toBe(true);
+  });
+});
+
+describe('small decks', () => {
+  it('plays a match with a 4-hero deck (nothing queued behind the hand)', () => {
+    const deck = [0, 1, 2, 3];
+    expect(validateDeck(deck)).toBeNull();
+    expect(validateDeck([0, 1, 2])).toMatch(/4 to 8/);
+    const m = startMatch({ deck, opponent: { deckId: 0 }, seed: 7 });
+    expect(m.state.sides[0].queue).toHaveLength(0);
+    expect(getState(m).player.next).toBeDefined();
   });
 });
