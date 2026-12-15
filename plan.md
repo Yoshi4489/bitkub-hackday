@@ -51,6 +51,7 @@ Concept: **Brass Hours Duel**. Full design in [docs/game-spec.md](docs/game-spec
 
 ### Frong: graphics and modeling
 - [x] Put the four reviewed Blender heroes and matching portraits in battle. Add charge meters, automatic ultimates and skippable 3D close-ups for all 12 live heroes.
+- [x] Trigger each close-up on full charge, including tower hits and killing blows. Keep a static version for reduced motion.
 - [x] Art direction chosen: Brass Hours (decision 22). THEME.md is the guide
 - [ ] **Named by Yoshi:** 12 characters, towers (with damage states), map (4 arena backgrounds and lane layout). 2D sprites, rendered from 3D models if used
 - [ ] Proposed: card frames, UI art, chest art

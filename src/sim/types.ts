@@ -72,6 +72,7 @@ export interface PlayerInput {
 }
 
 export type SimEvent =
+  | { t: 'ultimateReady'; tick: number; uid: number; heroId: number; side: Side }
   | { t: 'ultimate'; tick: number; uid: number; heroId: number; side: Side; targets: number[] }
   | { t: 'spawn'; tick: number; uid: number; side: Side; heroId: number; lane: Lane; x: number; pos: number }
   | { t: 'hit'; tick: number; from: number; to: number; dmg: number }

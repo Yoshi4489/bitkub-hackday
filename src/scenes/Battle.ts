@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { makeHeroAnims, preloadHeroAtlases } from '../ui/heroArt';
 import { towerStage } from '../ui/clocktower';
 import { BattleAudio } from '../ui/battleAudio';
-import { UltimateCutin, type Cast } from '../ui/ultimateCutin';
+import { UltimateCutin, type Charge } from '../ui/ultimateCutin';
 import {
   HEROES, MATCH_TICKS, MAX_STEAM, deployment, laneForX, opponentTower, waypoint, type Placement, TICK_RATE, TOWER_HP,
   getState, playCard, update as simUpdate, tick as simTick, ULTIMATES,
@@ -63,8 +63,8 @@ export class Battle extends Phaser.Scene {
   private entry = 0;
   private board: Arena3D | null = null;
   private cutin: UltimateCutin | null = null;
-  private pending: SimEvent[] = [];
-  private casts: Cast[] = [];
+  private charges: Charge[] = [];
+  private showChargeAt = 0;
   private fallen = new Set<UnitNode>();
   private setup!: BattleSetup;
   private audio!: BattleAudio;
@@ -142,8 +142,8 @@ export class Battle extends Phaser.Scene {
     this.ended = false;
     this.modal = [];
     this.cutin = null;
-    this.pending = [];
-    this.casts = [];
+    this.charges = [];
+    this.showChargeAt = 0;
     this.audio = new BattleAudio(this);
     this.towerImages = {};
     fadeIn(this);
@@ -767,24 +767,25 @@ export class Battle extends Phaser.Scene {
   update(_time: number, delta: number) {
     if (this.ended) return;
     const m = this.setup.match;
-    // Hold the release events until the close-up finishes, including lethal hits.
-    if (!this.pending.length) {
-      this.pending = simUpdate(m, Math.min(delta, 100));
-      if (!this.modal.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        this.casts = this.pending.filter((e): e is Cast => e.t === 'ultimate');
-      }
-    }
-    while (this.cutin || this.casts.length) {
+    // Show the full gold meter first. Pause combat for each charge, even if the
+    // skill must wait for a target. The later release only plays battlefield FX.
+    while (!this.modal.length && (this.cutin || this.charges.length)) {
+      if (this.time.now < this.showChargeAt) return;
       if (!this.cutin) {
-        const cast = this.casts.shift()!;
-        this.cutin = new UltimateCutin(this,this.board,cast);
-        this.audio.play('ultimate',cast.heroId);
+        const charge = this.charges.shift()!;
+        this.cutin = new UltimateCutin(this,this.board,charge);
+        this.audio.play('ultimate',charge.heroId);
       }
       if (this.cutin.advance(delta)) return;
       this.cutin = null;
     }
-    const events = this.pending;
-    this.pending = [];
+    const events = simUpdate(m, Math.min(delta, 100));
+    for (const event of events) {
+      if (event.t === 'ultimateReady') {
+        this.charges.push(event);
+        this.showChargeAt = this.time.now + 120;
+      }
+    }
     const v = getState(m);
     // Register new arrivals before effects, and retain casualties until the hit has played.
     for (const u of v.units) {

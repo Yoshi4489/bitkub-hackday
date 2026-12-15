@@ -26,6 +26,9 @@ describe('automatic ultimates', () => {
     const hits = ULTIMATES[h.id].hits;
     advance((hits-1)*h.attackEvery+1);
     expect(caster.energy).toBe(hits);
+    expect(s.events.filter(e => e.t==='ultimateReady')).toEqual([
+      {t:'ultimateReady', uid:caster.uid, heroId:h.id, side:0, tick:s.tick-1},
+    ]);
     expect(caster.castAt).toBe(s.tick+7);
     advance(7);
     expect(caster.ultUsed).toBeFalsy();
@@ -34,6 +37,7 @@ describe('automatic ultimates', () => {
     advance(hits*h.attackEvery);
     expect(caster.energy).toBe(0);
     expect(s.events.filter(e => e.t==='ultimate')).toHaveLength(1);
+    expect(s.events.filter(e => e.t==='ultimateReady')).toHaveLength(1);
   });
 
   it('retains full charge if stunned or the target leaves, then retargets', () => {
@@ -65,13 +69,28 @@ describe('automatic ultimates', () => {
     expect(second.hp).toBe(9995);
   });
 
-  it('charges from a tower without spending a unit-only skill on it', () => {
-    const {caster,target,advance} = duel(0);
-    Object.assign(caster,{x:50,pos:94,energy:4});
+  it('announces full charge once even if the only target is a tower', () => {
+    const {s,caster,target,advance} = duel(0);
+    Object.assign(caster,{x:50,pos:94});
     target.pos = 15;
-    advance(1);
+    advance(1+6*HEROES[0].attackEvery);
     expect(caster.energy).toBe(5);
     expect(caster.castAt).toBeUndefined();
+    expect(s.events.filter(e => e.t==='ultimateReady')).toHaveLength(1);
+    expect(s.events.some(e => e.t==='ultimate')).toBe(false);
+  });
+
+  it('shows the cut-in on a killing basic and does not repeat it on a later release', () => {
+    const {s,caster,target,advance} = duel(0);
+    caster.energy = 4;
+    target.hp = 1;
+    advance(1);
+    expect(s.events.some(e => e.t==='ultimateReady')).toBe(true);
+    expect(caster.castAt).toBeUndefined();
+    s.units.push({...target,uid:102,hp:500});
+    advance(9);
+    expect(s.events.filter(e => e.t==='ultimateReady')).toHaveLength(1);
+    expect(s.events.filter(e => e.t==='ultimate')).toHaveLength(1);
   });
 
   it('repairs the two most wounded allies, capped at max HP', () => {
@@ -100,6 +119,7 @@ describe('automatic ultimates', () => {
     s.config = parseReplay(json).config;
     expect(canonicalReplay(s.config,[])).toBe(json);
     advance(140);
+    expect(s.events.some(e => e.t==='ultimateReady')).toBe(false);
     expect(caster.ultUsed).toBeFalsy();
     expect(caster.barrier).toBeUndefined();
   });

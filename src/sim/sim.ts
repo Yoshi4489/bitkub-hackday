@@ -251,7 +251,13 @@ function hitTower(state: MatchState, u: Unit) {
 function finishBasic(state: MatchState, u: Unit) {
   u.cooldown = hero(u.heroId).attackEvery;
   if (state.config.replayVersion === 5 || u.ultUsed || u.hp <= 0) return;
-  u.energy = Math.min((u.energy ?? 0) + 1, ULTIMATES[u.heroId].hits);
+  const hits = ULTIMATES[u.heroId].hits;
+  const before = u.energy ?? 0;
+  u.energy = Math.min(before + 1, hits);
+  // A killing blow or a tower hit can fill the meter without a legal skill target.
+  if (before < hits && u.energy === hits) {
+    state.events.push({ t:'ultimateReady', tick:state.tick, uid:u.uid, heroId:u.heroId, side:u.side });
+  }
   castUltimate(state,u,damageUnit);
 }
 
