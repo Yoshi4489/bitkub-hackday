@@ -176,15 +176,41 @@ async function main() {
   const w3 = await withdrawProceeds(rival);
   for (const h of w3.ok ? w3.txHashes : []) await waitForTransaction(h);
 
-  // ---- 7. cancel path: the buyer lists the hero they just won, then cancels before any bid ----
-  const relist = await startAuction(buyer, tokenId, price, 300);
-  check('new owner can list the hero they won', relist.ok, relist.ok ? '' : relist.reason);
-  for (const h of relist.ok ? relist.txHashes : []) await waitForTransaction(h);
-  const mine = (await loadAuctions(buyer, Number((await publicClient.getBlock()).timestamp))).find((x) => x.tokenId === tokenId)!;
-  const cancelled = await cancelAuction(buyer, mine);
-  check('seller cancels an auction without bids', cancelled.ok, cancelled.ok ? '' : cancelled.reason);
-  for (const h of cancelled.ok ? cancelled.txHashes : []) await waitForTransaction(h);
-  check('hero is back with the buyer', (await buyer.ownedHeroes(who.buyer.address)).some((h) => h.tokenId === tokenId));
+  // ---- 7. through the app's own player store (the code the Auction screen runs): duplicate-click guard,
+  //         cancel before any bid, and an auction that ends with no bids ----
+  const g = globalThis as Record<string, unknown>;
+  g.window = { ethereum: shim(who.buyer), addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; } };
+  g.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const { connectPlayer, marketAction, player, playerChain } = await import('../src/store/player');
+  await connectPlayer();
+  check('player store connected the buyer through the wallet shim', player.address?.toLowerCase() === who.buyer.address.toLowerCase());
+  check('inventory shows the won hero', player.heroes.some((h) => h.tokenId === tokenId));
+  const stamp = async () => Number((await publicClient.getBlock()).timestamp);
+
+  const twice = await Promise.allSettled([
+    marketAction((m) => startAuction(m, tokenId, price, 300)),
+    marketAction((m) => startAuction(m, tokenId, price, 300)),
+  ]);
+  const accepted = twice.filter((r) => r.status === 'fulfilled' && r.value.ok).length;
+  const refused = twice.filter((r) => r.status === 'rejected' && /already pending/.test(String((r as PromiseRejectedResult).reason?.message))).length;
+  check('double tap: exactly one transaction goes out, the other is refused', accepted === 1 && refused === 1, `accepted ${accepted}, refused ${refused}`);
+  check('only one auction exists for the hero', (await loadAuctions(playerChain(), await stamp())).filter((x) => x.tokenId === tokenId).length === 1);
+  check('inventory no longer lists the escrowed hero', !player.heroes.some((h) => h.tokenId === tokenId));
+
+  const open = (await loadAuctions(playerChain(), await stamp())).find((x) => x.tokenId === tokenId)!;
+  const gone = await marketAction((m) => cancelAuction(m, open));
+  check('seller cancels an auction without bids', gone.ok, gone.ok ? '' : gone.reason);
+  check('hero is back in the inventory after cancel', player.heroes.some((h) => h.tokenId === tokenId));
+
+  const again = await marketAction((m) => startAuction(m, tokenId, price, 300));
+  check('hero listed again for the no-bid test', again.ok);
+  const noBid = (await loadAuctions(playerChain(), await stamp())).find((x) => x.tokenId === tokenId)!;
+  await untilChainTime(noBid.end + 1, 'the no-bid auction to end');
+  const endedView = (await loadAuctions(playerChain(), await stamp())).find((x) => x.tokenId === tokenId)!;
+  const back = await marketAction((m) => settleAuction(m, endedView, noBid.end + 1));
+  check('no-bid auction settles', back.ok, back.ok ? '' : back.reason);
+  check('hero returned to the seller, nothing credited', player.heroes.some((h) => h.tokenId === tokenId) && (await playerChain().pending(who.buyer.address)) === 0n);
+  check('auction list is empty again', !(await playerChain().auctions()).some((x) => x.tokenId === tokenId));
 
   // ---- sweep leftover test KUB back to the funder ----
   for (const a of Object.values(who)) {
